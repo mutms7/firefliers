@@ -615,7 +615,7 @@ let state = 'menu', RT = 0, T = 0, // RT: the run clock, which stops during boss
    kills = 0, endless = false, won = false;
 let P, S, wl, pl, cds;
 let enemies = [], bullets = [], ebullets = [], gems = [], pickups = [], parts = [], texts = [], rings = [], arcs = [];
-let clearWave = null, boss = null, bossCount = 0, nextBoss = 120, nextEvent = 45, spawnAcc = 0;
+let clearWave = null, boss = null, bossCount = 0, nextBoss = 120, spawnAcc = 0;
 let cam = { x: 0, y: 0 }, shakeT = 0, flashT = 0, whiteT = 0, hitstop = 0, banner = null, dieT = 0, winT = 0;
 let src = 'bolt', dmgDone = {}; // which weapon the next hit() comes from, and the damage each one has dealt this run
 let pending = 0, luLock = 0, orbA = 0, frostT = 0, mvx = 0, mvy = 0, xpShow = 0;
@@ -697,7 +697,7 @@ function reset() {
   { const rnd = daily ? mkRng(4, 0) : Math.random; bossOrder = BOSSES.map((b, i) => i); for (let i = bossOrder.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = bossOrder[i]; bossOrder[i] = bossOrder[j]; bossOrder[j] = t; } }
   dmgLog = {}; shocks = []; dark = 0; pathSer = 0; ringSer = 0; ringCd = 0; syncT = 2.4; strayT = 5; jarT = 12; ringsMade = 0; bossKills = 0; killsDawn = -1;
   enemies = []; bullets = []; ebullets = []; gems = []; pickups = []; parts = []; texts = []; rings = []; arcs = [];
-  boss = null; bossCount = 0; nextBoss = 120; nextEvent = 45; spawnAcc = 0;
+  boss = null; bossCount = 0; nextBoss = 120; waveN = -1; waveG = 0; waveFx = 0; spawnAcc = 0;
   cam.x = cam.y = 0; clearWave = null; shakeT = flashT = whiteT = hitstop = 0; pending = 0; orbA = 0; xpShow = 0; winT = 0;
   banner = daily ? { text: 'Daily #' + (dday - DAY0 + 1), sub: 'Same bug, same cards, same waves for everyone today', t: 4.5, max: 4.5 }
     : { text: 'Stay alive until dawn', sub: 'Rescue stray fireflies. Dash, and whatever is between you and your trail burns', t: 4.5, max: 4.5 };
@@ -752,13 +752,14 @@ function mkArc(x0, y0, x1, y1) {
 }
 
 /* ---------- enemies ---------- */
-const hpMult = () => (1 + Math.pow(RT / 60, 1.5) * 0.74) * (nm ? 1.5 : 1);
+// health grows gently so waves stay killable; damage and speed grow faster, so what reaches you hurts
+const hpMult = () => { const m = RT / 60; return (1 + m * .5 + m * m * .07) * (nm ? 1.4 : 1); };
 function spawn(type, x, y, opt) {
   const d = ET[type];
   if (x === undefined) { const a = rand(0, TAU), R = viewR() + 50; x = P.x + Math.cos(a) * R; y = P.y + Math.sin(a) * R; }
-  const e = { type, x, y, r: d.r, hp: d.hp * hpMult(), speed: d.sp * rand(.9, 1.1) * (1 + Math.min(.3, T / 1000)) * (nm ? 1.12 : 1), dmg: d.dmg * (1 + Math.min(.7, T / 600)), xp: d.xp, col: d.col,
+  const e = { type, x, y, r: d.r, hp: d.hp * hpMult(), speed: d.sp * rand(.9, 1.1) * (1 + Math.min(.3, RT / 900)) * (nm ? 1.12 : 1), dmg: d.dmg * (1 + Math.min(1.1, RT / 300)), xp: d.xp, col: d.col,
     flash: 0, orbT: 0, slowT: 0, slowF: 1, kx: 0, ky: 0, t: rand(1, 3), ph: rand(0, TAU), dead: false };
-  if (opt && opt.elite) { e.elite = true; e.hp *= 5; e.r *= 1.35; e.xp = e.xp * 4 + 6; e.dmg *= 1.2; }
+  if (opt && opt.elite) { e.elite = true; e.hp *= 2.5; e.r *= 1.3; e.xp = e.xp * 4 + 6; e.dmg *= 1.5; e.speed *= 1.2; } // elites are fiercer, not just thicker
   if (endless) { const k = endK(); e.hp *= k; e.speed *= k; }
   e.maxhp = e.hp; enemies.push(e); return e;
 }
@@ -848,33 +849,60 @@ function gloomShock(e, pw) {
   e.lastShock = T; shock(e, pw);
 }
 function shock(e, pw) { shocks.push({ x: e.x, y: e.y, r: e.r, max: 440, v: 250, dmg: 12 * pw, hit: false }); sfx('nova'); shake(6); }
-function pickType() {
-  // the newer creatures ramp in over two minutes each, taking part of an older one's share: Burrowers from the ticks, Shieldbacks from the toads, Dragonflies from the gnats
-  const ramp = (from, max) => RT > from ? Math.min(max, (RT - from) / 120 * max) : 0, bur = ramp(100, 2.4), shd = ramp(170, 1.8), drg = ramp(220, 2.2);
-  const w = [['wisp', 10 - bur], ['dart', RT > 25 ? 4 - drg * .8 : 0], ['brute', RT > 75 ? 2 + RT / 150 - shd * .6 : 0], ['spit', RT > 130 ? 2.2 : 0], ['split', RT > 185 ? 2.6 : 0], ['boom', RT > 100 ? 1.6 : 0], ['ghost', RT > 250 ? 1.8 : 0], ['burrow', bur], ['shield', shd], ['drag', drg]];
-  let tot = 0; for (const x of w) tot += x[1];
-  let r = (daily ? drand(2, spawnN) : Math.random()) * tot; for (const x of w) { if ((r -= x[1]) < 0) return x[0]; }
-  return 'wisp';
+/* ---------- waves ----------
+   The night is 18 waves of 20 seconds, the same every run, so players learn them. A wave is a few groups that
+   arrive all at once (g: [seconds into the wave, type, count, formation]) plus a light trickle (tr) so the screen
+   never empties. Enemies stay fragile and hit hard, so a wave you can't clear in time runs you over rather than
+   out-lasting you. Formations: edge (scattered round the screen), ring (all round you), side (one clump),
+   pincer (two clumps from opposite sides), line (a marching wall). */
+const WAVE_LEN = 20;
+// early waves are small enough to clear with a starting weapon; by the last wave every group is twice its listed size
+const waveSize = n => .9 + Math.min(n, WAVES.length - 1) * .07;
+const WAVES = [
+  { g: [[0, 'wisp', 10, 'edge'], [10, 'wisp', 16, 'side']], tr: ['wisp'], rate: 1 },
+  { g: [[0, 'dart', 14, 'ring'], [8, 'dart', 14, 'side'], [15, 'dart', 12, 'side']], tr: ['dart'], rate: 1 }, // rushers only
+  { g: [[0, 'wisp', 28, 'side'], [6, 'boom', 5, 'edge'], [12, 'wisp', 22, 'pincer']], tr: ['wisp', 'wisp', 'boom'], rate: 1.4 },
+  { g: [[0, 'dart', 24, 'pincer'], [7, 'dart', 24, 'ring'], [14, 'dart', 20, 'side']], tr: ['dart'], rate: 1.5 }, // rushers only
+  { g: [[0, 'spit', 8, 'ring'], [4, 'wisp', 26, 'ring'], [12, 'boom', 9, 'side']], tr: ['wisp', 'wisp', 'spit'], rate: 1.6 },
+  { g: [[0, 'burrow', 8, 'edge'], [6, 'dart', 26, 'ring'], [13, 'burrow', 7, 'edge']], tr: ['wisp', 'dart'], rate: 1.7 },
+  // first boss at 2:00
+  { g: [[0, 'drag', 10, 'edge'], [7, 'drag', 10, 'pincer'], [14, 'drag', 9, 'side']], tr: ['drag'], rate: .7 }, // dragonflies only
+  { g: [[0, 'boom', 14, 'side'], [5, 'wisp', 36, 'ring'], [13, 'boom', 12, 'pincer']], tr: ['wisp', 'boom'], rate: 2.1 },
+  { g: [[0, 'dart', 38, 'ring'], [7, 'dart', 32, 'pincer'], [14, 'dart', 38, 'ring']], tr: ['dart'], rate: 2.4 }, // rushers only
+  { g: [[0, 'shield', 8, 'line'], [3, 'spit', 10, 'ring'], [10, 'shield', 8, 'line'], [13, 'dart', 24, 'side']], tr: ['wisp', 'wisp', 'spit'], rate: 2.1 },
+  { g: [[0, 'split', 10, 'edge'], [5, 'ghost', 9, 'ring'], [12, 'ghost', 9, 'pincer']], tr: ['wisp', 'wisp', 'ghost'], rate: 2.3 },
+  { g: [[0, 'drag', 16, 'ring'], [7, 'drag', 14, 'pincer'], [14, 'drag', 14, 'edge']], tr: ['drag'], rate: 1 }, // dragonflies only
+  // second boss at 4:00
+  { g: [[0, 'dart', 46, 'ring'], [5, 'dart', 40, 'ring'], [11, 'dart', 46, 'pincer'], [16, 'dart', 32, 'side']], tr: ['dart'], rate: 3 }, // rushers only
+  { g: [[0, 'ghost', 12, 'ring'], [4, 'boom', 16, 'pincer'], [10, 'ghost', 12, 'edge'], [15, 'boom', 14, 'side']], tr: ['wisp', 'wisp', 'boom'], rate: 2.7 },
+  { g: [[0, 'burrow', 14, 'edge'], [5, 'drag', 10, 'ring'], [11, 'burrow', 10, 'edge'], [14, 'drag', 10, 'pincer']], tr: ['wisp', 'dart'], rate: 2.7 },
+  { g: [[0, 'drag', 22, 'ring'], [6, 'drag', 20, 'edge'], [12, 'drag', 22, 'pincer']], tr: ['drag'], rate: 1.4 }, // dragonflies only
+  { g: [[0, 'wisp', 40, 'ring'], [3, 'spit', 12, 'ring'], [7, 'dart', 32, 'pincer'], [10, 'shield', 8, 'line'], [13, 'boom', 14, 'side'], [16, 'brute', 3, 'side']], tr: ['wisp', 'dart', 'spit'], rate: 3.2 },
+  { g: [[0, 'dart', 50, 'ring'], [4, 'drag', 14, 'edge'], [8, 'ghost', 12, 'ring'], [12, 'dart', 50, 'ring'], [16, 'burrow', 12, 'edge']], tr: ['dart', 'drag'], rate: 3.5 },
+  // last boss at 6:00. The endless night replays waves 7 to 18, a little bigger each time round.
+];
+let waveN = -1, waveG = 0, waveFx = 0;
+const waveIdx = () => Math.floor(RT / WAVE_LEN);
+const waveDef = n => n < WAVES.length ? WAVES[n] : WAVES[6 + (n - WAVES.length) % (WAVES.length - 6)];
+const waveMul = n => n < WAVES.length ? 1 : 1.15 + Math.floor((n - WAVES.length) / (WAVES.length - 6)) * .2;
+function spawnGroup(type, n, f) {
+  const R = viewR() + 50, a0 = rand(0, TAU), el = () => RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .03, at = (x, y) => { spawn(type, x, y, { elite: el() }); spawnN++; };
+  for (let i = 0; i < n && enemies.length < 420; i++) {
+    if (f === 'ring') { const a = a0 + i / n * TAU; at(P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
+    else if (f === 'side' || f === 'pincer') { const a = a0 + (f === 'pincer' && i % 2 ? Math.PI : 0); at(P.x + Math.cos(a) * R + rand(-130, 130), P.y + Math.sin(a) * R + rand(-130, 130)); }
+    else if (f === 'line') { const o = (i - (n - 1) / 2) * 38; at(P.x + Math.cos(a0) * R - Math.sin(a0) * o, P.y + Math.sin(a0) * R + Math.cos(a0) * o); }
+    else at();
+  }
 }
 function director(dt) {
-  let rate = 1.0 + RT * 0.03 + (RT > 180 ? (RT - 180) * 0.026 : 0); if (boss) rate *= 0.55; if (nm) rate *= 1.3;
-  spawnAcc += dt * rate;
-  if (enemies.length >= 330) spawnAcc = 0;
-  while (spawnAcc >= 1) { spawnAcc--; spawn(pickType(), undefined, undefined, { elite: RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .03 }); spawnN++; }
-  if (RT >= nextEvent) {
-    const n = Math.floor(nextEvent / 45); nextEvent += 45;
-    if (n % 2) { // ring of darts
-      const c = 14 + Math.min(22, n * 3), R = viewR() + 40;
-      for (let i = 0; i < c; i++) { const a = i / c * TAU; spawn('dart', P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
-      say('They\'re circling!', '', 2);
-    } else { // horde from one side
-      const a = rand(0, TAU), R = viewR() + 60, c = 20 + Math.min(30, n * 4);
-      for (let i = 0; i < c; i++) spawn(RT > 200 && i % 5 === 0 ? 'brute' : 'wisp', P.x + Math.cos(a) * R + rand(-140, 140), P.y + Math.sin(a) * R + rand(-140, 140));
-      say('Swarm!', '', 2);
-    }
-    sfx('warn');
-  }
   if (RT >= nextBoss && !boss) { nextBoss += 120; spawnBoss(); }
+  const n = waveIdx(), W = waveDef(n), mul = waveSize(n) * (nm ? 1.25 : 1) * waveMul(n);
+  waveFx -= dt; if (n !== waveN) { waveN = n; waveG = 0; waveFx = 1.2; if (!boss) sfx('warn'); }
+  // groups wait while a boss is up, since the clock is stopped
+  while (!boss && waveG < W.g.length && RT - n * WAVE_LEN >= W.g[waveG][0]) { const g = W.g[waveG++]; spawnGroup(g[1], Math.round(g[2] * mul), g[3]); }
+  spawnAcc += dt * W.rate * mul * (boss ? .5 : 1);
+  if (enemies.length >= 330) spawnAcc = 0;
+  while (spawnAcc >= 1) { spawnAcc--; spawn(W.tr[Math.floor((daily ? drand(2, spawnN) : Math.random()) * W.tr.length)], undefined, undefined, { elite: RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .03 }); spawnN++; }
   if (RT > 90) {
     jarT -= dt;
     if (jarT <= 0) {
@@ -1801,7 +1829,7 @@ function snapRun() {
   payAmber();
   const up = !!(boss && !boss.dead), chId = Object.keys(CHARS).find(k => CHARS[k] === ch) || 'glow';
   const s = { v: 1, at: Date.now(), daily, dday, nm, ch: chId, TR, RT, T, endT, kills, endless, won, wonW, killsDawn, P, wl, pl, cds, rerolls, flight: flight.length, run, dmgDone, dmgLog, bossOrder,
-    bossCount: up ? bossCount - 1 : bossCount, nextBoss: up ? nextBoss - 120 : nextBoss, nextEvent, ringsMade, bossKills, offerN, spawnN, pending };
+    bossCount: up ? bossCount - 1 : bossCount, nextBoss: up ? nextBoss - 120 : nextBoss, waveN, waveG, ringsMade, bossKills, offerN, spawnN, pending };
   try { localStorage.setItem(RUN_KEY, JSON.stringify(s)); } catch (e) {}
 }
 function resumeRun() {
@@ -1810,7 +1838,7 @@ function resumeRun() {
   reset();
   nm = s.nm; TR = s.TR || {}; ch = CHARS[s.ch] || ch; RT = s.RT; T = s.T; endT = s.endT || 0; kills = s.kills; endless = s.endless; won = s.won; wonW = s.wonW || 0; killsDawn = s.killsDawn;
   wl = s.wl; pl = s.pl; cds = s.cds; rerolls = s.rerolls; run = s.run; dmgDone = s.dmgDone || {}; dmgLog = s.dmgLog || {}; bossOrder = s.bossOrder;
-  bossCount = s.bossCount; nextBoss = s.nextBoss; nextEvent = s.nextEvent; ringsMade = s.ringsMade || 0; bossKills = s.bossKills || 0; offerN = s.offerN || 0; spawnN = s.spawnN || 0; pending = s.pending || 0;
+  bossCount = s.bossCount; nextBoss = s.nextBoss; if (typeof s.waveN === 'number') { waveN = s.waveN; waveG = s.waveG || 0; } else { waveN = waveIdx(); waveG = WAVES[waveN] ? WAVES[waveN].g.filter(g => RT - waveN * WAVE_LEN >= g[0]).length : 0; } ringsMade = s.ringsMade || 0; bossKills = s.bossKills || 0; offerN = s.offerN || 0; spawnN = s.spawnN || 0; pending = s.pending || 0;
   Object.assign(P, s.P, { x: 0, y: 0, inv: 2, dashT: 0 }); recompute(); P.hp = Math.min(P.maxhp, s.P.hp);
   flight = Array.from({ length: s.flight }, () => ({ x: 0, y: 0, fl: 0 })); path = [{ x: 0, y: 0, s: 0 }];
   banner = { text: 'Welcome back', sub: 'Your run picks up right where you left it', t: 3.5, max: 3.5 };
@@ -3554,7 +3582,9 @@ function render() {
   const tcx = narrow ? (Math.max(96, nW * (ws + 3)) + 24 + VW - 96) / 2 : VW / 2;
   ctx.textAlign = 'center'; ctx.font = (narrow ? 33 : 40) + 'px ' + F; txt(fmt(RT), tcx, 40, boss ? '#8d9491' : '#e9e4d6', 3);
   if (boss && !tut) { ctx.font = '15px ' + F; txt('CLOCK PAUSED · BOSS ' + fmt(T - boss.born), tcx, 64, '#f2c14e', 1); }
-  else if (!won && !tut) { ctx.font = '15px ' + F; txt(RT < 360 ? 'DAWN AT 6:00' : 'BEAT THE LAST BOSS', tcx, 64, '#8d9491', 1); }
+  else if (!tut) { // the wave counter, which lights up for a moment as each new wave starts
+    const wn = waveIdx() + 1, lit = waveFx > 0, tail = endless || won || narrow ? '' : RT < 360 ? ' · DAWN AT 6:00' : ' · BEAT THE LAST BOSS';
+    ctx.font = (lit ? 17 : 15) + 'px ' + F; txt('WAVE ' + wn + (wn <= WAVES.length ? '/' + WAVES.length : '') + tail, tcx, 64, lit ? '#f2c14e' : '#8d9491', 1); }
   // boss bar, with corner brackets
   if (boss) {
     const w = Math.min(440, VW - 140), x = VW / 2 - w / 2, y = narrow ? 130 : 82, f = Math.max(0, boss.hp / boss.maxhp);
