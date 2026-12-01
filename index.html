@@ -1768,10 +1768,13 @@ function saveBest() {
   return nb;
 }
 function bestLine() { return best.time > 0 ? 'Best: ' + (best.score ? num(best.score) + ' pts · ' : '') + fmt(best.time) + ' · ' + num(best.kills) + ' squashed' + (best.won ? ' ★ saw the dawn' : '') : ''; }
-const DMG_SRC = { flare: ['Dash flare', '#ffe9a0'], dash: ['Dash', '#ffd76a'], flight: ['Firefly flash', '#fff3b0'], power: ['Pickups', '#ff9a4d'], ember: ['Ember Dash', '#ff8a3a'], swarm: ['Trail Shots', '#fff3b0'] };
+const DMG_GROUP = { flare: 'dashAll', dash: 'dashAll', flight: 'dashAll' };
+const DMG_SRC = { dashAll: ['Dash & fireflies', '#ffd76a'], flare: ['Dash flare', '#ffe9a0'], dash: ['Dash', '#ffd76a'], flight: ['Firefly flash', '#fff3b0'], power: ['Pickups', '#ff9a4d'], ember: ['Ember Dash', '#ff8a3a'], swarm: ['Trail Shots', '#fff3b0'] };
 // bars for every source of damage this run, biggest first
 function dmgHTML() {
-  const rows = Object.entries(dmgDone).filter(r => r[1] >= 1).sort((a, b) => b[1] - a[1]), top = rows.length ? rows[0][1] : 1, tot = rows.reduce((a, r) => a + r[1], 0) || 1;
+  // Firefly flash, Dash and Dash flare are small, so they share one row
+  const src = {}; for (const k in dmgDone) { const g = DMG_GROUP[k] || k; src[g] = (src[g] || 0) + dmgDone[k]; }
+  const rows = Object.entries(src).filter(r => r[1] >= 1).sort((a, b) => b[1] - a[1]), top = rows.length ? rows[0][1] : 1, tot = rows.reduce((a, r) => a + r[1], 0) || 1;
   if (!rows.length) return '<div class="dmgEmpty">Nothing hit yet.</div>';
   return rows.map(([k, v]) => {
     const w = WEAPONS[k], nm = w ? (wl[k] >= 7 && EVO[k] ? EVO[k].name : w.name) : DMG_SRC[k] ? DMG_SRC[k][0] : k, col = w ? w.col : DMG_SRC[k] ? DMG_SRC[k][1] : '#ffffff', ic = w ? iconImg(weaponIcon(k), 1) : '✦';
