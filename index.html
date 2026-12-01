@@ -127,6 +127,7 @@
   .sr-nodes{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .tree-help{font-size:17px;color:var(--mute);margin:2px 0 0}
   /* settings */
+  #settings{z-index:6} /* opens from the pause screen and the haven, so it has to sit above them */
   .panel.set{width:min(460px,100%);display:grid;gap:16px}
   #setBody{display:grid;gap:16px}
   .field{display:grid;grid-template-columns:84px minmax(0,1fr) 36px;gap:12px;align-items:center;font-size:20px;text-align:left}
@@ -643,7 +644,7 @@ save.tree = save.tree.filter(id => ART_TREE_IDS.includes(id)); // Static was cut
 if (!Array.isArray(save.off)) save.off = [];
 // nodes that unlock things rather than boost them: they can't be switched off, and Nightmare keeps them
 const UNLOCKS = new Set(['first', 'moth', 'beetle', 'chain', 'thorn', 'spores', 'chill']);
-save.set = Object.assign({ music: 100, sfx: 100, shake: true }, save.set);
+save.set = Object.assign({ music: 100, sfx: 100, shake: true, fixedJoy: false }, save.set);
 const grown = id => save.tree.includes(id);
 const hasBug = id => id === 'glow' || grown(id) || !!save.unlocked[id]; // bugs unlocked before the tree stay unlocked
 if (!CHARS[save.char] || !hasBug(save.char)) save.char = 'glow';
@@ -1374,6 +1375,9 @@ function choose(i, force) {
 /* ---------- update ---------- */
 const keys = {};
 let joy = null, touchUI = false;
+// Fixed joystick (a setting, touch only): the stick sits in one spot in the bottom-left corner instead of
+// appearing under your thumb and following it. Steering is the direction from the stick to your finger.
+function joyAnchor() { return save.set.fixedJoy ? { x: 100, y: innerHeight - 120 } : null; }
 function dash() {
   if (state !== 'play' || P.dashN <= 0 || P.dashT > 0) return;
   let dx = mvx, dy = mvy; if (!dx && !dy) { dx = Math.cos(P.face); dy = Math.sin(P.face); }
@@ -1919,11 +1923,13 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' && !touchUI) { touchUI = true; if (state === 'play') $('dashBtn').classList.remove('hidden'); }
   if (e.button === 2) { dash(); return; }
   if (joy && e.pointerType === 'touch') { dash(); return; }
-  joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+  const a = e.pointerType === 'touch' && joyAnchor();
+  joy = a ? { id: e.pointerId, x0: a.x, y0: a.y, x: e.clientX, y: e.clientY, fixed: true } : { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 });
 cv.addEventListener('pointermove', e => {
   if (!joy || e.pointerId !== joy.id) return; joy.x = e.clientX; joy.y = e.clientY;
+  if (joy.fixed) return; // a fixed stick never moves, only the knob does
   const dx = joy.x - joy.x0, dy = joy.y - joy.y0, d = Math.hypot(dx, dy); if (d > 70) { joy.x0 = joy.x - dx / d * 70; joy.y0 = joy.y - dy / d * 70; }
 });
 const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null; };
@@ -3595,9 +3601,16 @@ function render() {
     for (const [cx, d] of [[x - 4, 1], [x + w + 4, -1]]) { ctx.beginPath(); ctx.moveTo(cx + d * 9, y - 4); ctx.lineTo(cx, y - 4); ctx.lineTo(cx, y + 14); ctx.lineTo(cx + d * 9, y + 14); ctx.stroke(); }
   }
   // joystick
+  const ja = touchUI && state === 'play' && joyAnchor();
+  if (ja && !(joy && joy.fixed)) { // the fixed stick stays on screen, dimmed, while you're not touching it
+    ctx.strokeStyle = 'rgba(233,228,214,.16)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(ja.x, ja.y, 55, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(ja.x, ja.y, 49, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(233,228,214,.16)'; ctx.beginPath(); ctx.arc(ja.x, ja.y, 20, 0, TAU); ctx.fill();
+  }
   if (joy && state === 'play') {
+    let kx = joy.x, ky = joy.y; const kd = Math.hypot(kx - joy.x0, ky - joy.y0);
+    if (joy.fixed && kd > 55) { kx = joy.x0 + (kx - joy.x0) / kd * 55; ky = joy.y0 + (ky - joy.y0) / kd * 55; } // keep the knob inside the ring
     ctx.strokeStyle = 'rgba(233,228,214,.28)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 55, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(joy.x0, joy.y0, 49, 0, TAU); ctx.stroke();
-    ctx.fillStyle = 'rgba(233,228,214,.3)'; ctx.beginPath(); ctx.arc(joy.x, joy.y, 20, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(233,228,214,.3)'; ctx.beginPath(); ctx.arc(kx, ky, 20, 0, TAU); ctx.fill();
   }
   // banner
   if (banner && (state === 'play' || state === 'dying')) {
@@ -4031,10 +4044,11 @@ const PELL_THOUGHTS = [
   "Shellby asked what I'd sell, if I had a shop. I said quiet. She laughed. I still think it'd sell.",
 ];
 
-// ---- settings: Music, Sounds and Screen shake. The game already follows the device's reduce-motion setting. ----
+// ---- settings: Music, Sounds, Screen shake and (on touch screens) Fixed joystick. The game already follows the device's reduce-motion setting. ----
 function openSettings() {
   const s = save.set, slider = (k, label) => '<label class="field"><span>' + label + '</span><div class="k-slider"><div class="tr"></div><div class="fi"></div><div class="kn"></div><input type="range" min="0" max="100" step="5" value="' + s[k] + '" data-k="' + k + '" aria-label="' + label + '"></div><output>' + s[k] + '</output></label>';
-  $('setBody').innerHTML = slider('music', 'Music') + slider('sfx', 'Sounds') + '<label class="opt"><input id="setShake" class="k-toggle" type="checkbox"' + (s.shake ? ' checked' : '') + '> Screen shake</label>';
+  $('setBody').innerHTML = slider('music', 'Music') + slider('sfx', 'Sounds') + '<label class="opt"><input id="setShake" class="k-toggle" type="checkbox"' + (s.shake ? ' checked' : '') + '> Screen shake</label>'
+    + (touchUI || matchMedia('(pointer: coarse)').matches ? '<label class="opt"><input id="setJoy" class="k-toggle" type="checkbox"' + (s.fixedJoy ? ' checked' : '') + '> Fixed joystick</label>' : '');
   $('setBody').querySelectorAll('.k-slider').forEach(sl => {
     const inp = sl.querySelector('input'), out = sl.parentElement.querySelector('output');
     const paint = () => { const v = +inp.value; sl.querySelector('.fi').style.width = 'calc(' + v + '% - ' + (v / 100 * 6) + 'px)'; sl.querySelector('.kn').style.left = 'calc(' + v + '% + ' + (3.5 - v / 100 * 7) * 3 + 'px)'; out.textContent = v; };
@@ -4043,6 +4057,7 @@ function openSettings() {
     paint();
   });
   $('setShake').onchange = e => { s.shake = e.target.checked; persist(); };
+  if ($('setJoy')) $('setJoy').onchange = e => { s.fixedJoy = e.target.checked; persist(); };
   $('settings').classList.remove('hidden'); if (hollow) hollow.pause(true);
   $('setDone').focus();
 }
