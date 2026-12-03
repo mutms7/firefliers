@@ -238,6 +238,8 @@
   .chip{font-size:16px;padding:3px 9px 3px 3px;border-radius:2px;background:#0c1011;border:1px solid var(--line);color:var(--dim);display:inline-flex;gap:7px;align-items:center}
   .chip i{width:24px;height:24px;display:grid;place-items:center;font-style:normal;color:var(--c);background:#070909;border:1px solid color-mix(in srgb,var(--c) 50%,#000)}
   .chip b{color:var(--ink);font-weight:400}
+  #chipCard{position:fixed;z-index:8;display:none;width:min(400px,calc(100vw - 16px));grid-template-columns:60px minmax(0,1fr);pointer-events:none;background:#0e1213;box-shadow:0 14px 34px -10px #000}
+  #chipCard:hover{transform:none}
   .chip.syn{border-color:var(--gold);box-shadow:0 0 16px -4px var(--gold);color:var(--ink);background:#2a2412}
 
   #toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(14,18,19,.96);border:1px solid #7c6630;border-left:3px solid var(--gold);border-radius:2px;
@@ -577,15 +579,15 @@ const CHARS = {
 // weapons the Root Tree has to grow before they show up on level-up cards (the daily always offers everything)
 const W_NODE = { zap: 'chain', thorn: 'thorn', spore: 'spores', frost: 'chill' };
 const PASSIVES = {
-  vigor:  { name: 'Big Heart', icon: '♥', col: '#ff6b8a', max: 5, desc: '+15 max health, and heal 15 right now' },
-  swift:  { name: 'Quick Wings', icon: '»', col: '#8affd4', max: 5, desc: '+6% move speed' },
-  magnet: { name: 'Magnet', icon: '◎', col: '#6fd3ff', max: 4, desc: 'Pull in sparks from 35% farther away' },
+  vigor:  { name: 'Big Heart', icon: '♥', col: '#ff6b8a', max: 5, desc: '+25 max health, and heal 25 right now' },
+  swift:  { name: 'Quick Wings', icon: '»', col: '#8affd4', max: 5, desc: '+9% move speed' },
+  magnet: { name: 'Magnet', icon: '◎', col: '#6fd3ff', max: 4, desc: 'Pull in sparks from 40% farther away' },
   power:  { name: 'Power', icon: '▲', col: '#ff9a4d', max: 5, desc: '+5% damage on everything' },
   haste:  { name: 'Haste', icon: '◷', col: '#ffe066', max: 5, desc: 'Everything fires and ticks 4% faster' },
   reach:  { name: 'Reach', icon: '⬡', col: '#c59cff', max: 4, desc: '+12% area and range' },
   crit:   { name: 'Lucky Star', icon: '★', col: '#fff2a8', max: 5, desc: '+5% crit chance. Crits burst into stars that hit 3 nearby' },
-  regen:  { name: 'Regrowth', icon: '✚', col: '#7dff9a', max: 4, desc: 'Recover 0.3 health every second' },
-  wise:   { name: 'Bright Mind', icon: '✧', col: '#a8c8ff', max: 4, desc: '+12% XP from sparks' },
+  regen:  { name: 'Regrowth', icon: '✚', col: '#7dff9a', max: 4, desc: 'Recover 0.7 health every second' },
+  wise:   { name: 'Bright Mind', icon: '✧', col: '#a8c8ff', max: 4, desc: '+15% XP from sparks' },
 };
 const ET = {
   wisp:  { hp: 12, sp: 60, r: 10, dmg: 9, xp: 1, col: '#ff5f8f' },
@@ -710,8 +712,8 @@ function reset() {
 const pv = k => pl[k] || 0;
 function recompute() {
   S.dmg = (1 + .05 * pv('power')) * (ch.dmg || 1) * (TR.bright ? 1.1 : 1); S.cd = Math.pow(.96, pv('haste')); S.area = 1 + .12 * pv('reach');
-  S.crit = .05 + .05 * pv('crit'); S.regen = .3 * pv('regen'); S.xp = (1 + .12 * pv('wise')) * (ch.xp || 1);
-  S.magnet = 90 * (1 + .35 * pv('magnet')); P.maxhp = ch.hp + 15 * pv('vigor') + (TR.shell ? 15 : 0); P.speed = 190 * (ch.sp || 1) * (1 + .06 * pv('swift'));
+  S.crit = .05 + .05 * pv('crit'); S.regen = .7 * pv('regen'); S.xp = (1 + .15 * pv('wise')) * (ch.xp || 1);
+  S.magnet = 90 * (1 + .4 * pv('magnet')); P.maxhp = ch.hp + 25 * pv('vigor') + (TR.shell ? 15 : 0); P.speed = 190 * (ch.sp || 1) * (1 + .09 * pv('swift'));
 }
 
 /* ---------- spatial grid ---------- */
@@ -776,7 +778,7 @@ function spawn(type, x, y, opt) {
     e.elite = true; e.hp *= 4; e.r *= 1.3; e.xp = e.xp * 5 + 8; e.dmg *= 1.5; e.speed *= 1.2; // elites are fiercer and much thicker
     // most elites past the first boss are warded against whatever weapon is doing your heavy lifting, so you have to beat them another way
     const w = !tut && RT > 75 && (daily ? drand(5, spawnN) : Math.random()) < .6 ? topWeapon() : null;
-    if (w) { e.ward = w; if (!run.wardSeen) { run.wardSeen = true; say('Warded elite', 'It shrugs off your ' + wName(w) + '. Kill it another way', 3.2); } }
+    if (w) e.ward = w; // the struck-through weapon icon over its head says it all
   }
   if (endless) { const k = endK(); e.hp *= k; e.speed *= k; }
   e.maxhp = e.hp; enemies.push(e); return e;
@@ -1512,7 +1514,7 @@ function synLight(list) {
   if (list) for (const id of list.split(',')) document.querySelectorAll('[data-id="' + id + '"]').forEach(n => n.classList.add('syn'));
 }
 function buildHTML() {
-  const chip = (d, label, c, id, syn) => '<span class="chip" tabindex="0" data-id="' + id + '" data-syn="' + syn + '" style="--c:' + c + '" title="' + (typeof d.desc === 'string' ? d.desc : '') + '"><i>' + iconImg(id[0] === 'w' ? weaponIcon(id.slice(2)) : ART.PASSIVE_ICONS[id.slice(2)], 1) + '</i><b>' + d.name + '</b>' + label + '</span>';
+  const chip = (d, label, c, id, syn) => '<span class="chip" tabindex="0" data-id="' + id + '" data-syn="' + syn + '" style="--c:' + c + '"><i>' + iconImg(id[0] === 'w' ? weaponIcon(id.slice(2)) : ART.PASSIVE_ICONS[id.slice(2)], 1) + '</i><b>' + d.name + '</b>' + label + '</span>';
   let h = '<div class="build-h">Your build</div><div class="build">';
   for (const k in wl) { const l = wl[k], d = WEAPONS[k]; h += l >= 7 ? chip({ icon: d.icon, name: EVO[k].name, desc: EVO[k].desc }, '★ evolved', '#ffd76a', 'w:' + k, '') : chip(d, l >= 6 ? 'MAX' : 'Lv ' + l, d.col, 'w:' + k, synOf('w', k)); }
   for (const k in pl) { const d = PASSIVES[k]; h += chip(d, pl[k] >= d.max ? 'MAX' : '×' + pl[k], d.col, 'p:' + k, synOf('p', k)); }
@@ -1544,7 +1546,7 @@ function choose(i, force) {
   const c = curChoices[i]; if (!c) return;
   if (c.kind === 'w') wl[c.id] = (wl[c.id] || 0) + 1;
   else if (c.kind === 'e') { wl[c.id] = 7; if (!tut) { award('evo1'); if (Object.values(wl).filter(v => v >= 7).length >= 3) award('evo3'); } { const nw = daily || tut ? null : Object.keys(W_NODE).find(k => !grown(W_NODE[k]) && !run.extraW.includes(k)); if (nw) run.extraW.push(nw); say(EVO[c.id].name + '!', WEAPONS[c.id].name + ' evolved. Room for one more weapon' + (nw ? ', and ' + WEAPONS[nw].name + ' joins the pool' : ''), 3.2); } whiteT = .2; sfx('win'); }
-  else if (c.kind === 'p') { pl[c.id] = pv(c.id) + 1; recompute(); if (c.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 15); }
+  else if (c.kind === 'p') { pl[c.id] = pv(c.id) + 1; recompute(); if (c.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 25); }
   else P.hp = Math.min(P.maxhp, P.hp + 40);
   if (tut) { tut.picked = c; tut.lvl = false; tut.offer = null; }
   sfx('select'); pending--; $('levelup').classList.add('hidden');
@@ -2079,7 +2081,31 @@ $('statsBack').onclick = () => { $('stats').classList.add('hidden'); if (statsFr
 for (const id of ['luBuild', 'pauseBuild']) {
   const el = $(id), over = e => { const c = e.target.closest ? e.target.closest('.chip') : null; synLight(c ? c.dataset.syn : ''); };
   el.addEventListener('mouseover', over); el.addEventListener('focusin', over); el.addEventListener('mouseleave', () => synLight('')); el.addEventListener('focusout', () => synLight(''));
+  const show = e => { const c = e.target.closest ? e.target.closest('.chip') : null; if (c) chipCard(c); else chipCardHide(); };
+  el.addEventListener('mouseover', show); el.addEventListener('focusin', show); el.addEventListener('mouseleave', chipCardHide); el.addEventListener('focusout', chipCardHide);
 }
+// hovering (or tapping) an item in your build shows its full card, the same one the level-up screen uses
+function chipCard(c) {
+  const [kind, id] = c.dataset.id.split(':'); let d, lv, ds, icv, evo = false;
+  if (kind === 'w' && wl[id] >= 7) { d = { name: EVO[id].name, col: '#ffe066' }; lv = 'Evolved ' + WEAPONS[id].name; ds = EVO[id].desc; icv = ART.EVOLVED_ICONS[id]; evo = true; }
+  else if (kind === 'w') {
+    d = WEAPONS[id]; const l = wl[id] || 0, have = pv(EVO[id].req) > 0; lv = l >= d.max ? 'Level ' + l + ', max' : 'Level ' + l + ' of ' + d.max; icv = ART.WEAPON_ICONS[id];
+    ds = d.desc(1) + (l < d.max ? '<br>Next level: ' + d.desc(l + 1).replace(/^./, s => s.toLowerCase()) : '') + '<br><span class="ev' + (have ? ' have' : '') + '">' + (l >= d.max ? 'Evolves' : 'Evolves at max level') + ' with ' + PASSIVES[EVO[id].req].name + (have ? ' ✓ in your build' : '') + '</span>';
+  } else {
+    d = PASSIVES[id]; const l = pv(id); lv = l >= d.max ? 'Level ' + l + ', max' : 'Level ' + l + ' of ' + d.max; icv = ART.PASSIVE_ICONS[id]; ds = 'Each level: ' + d.desc;
+    const mine = Object.keys(EVO).filter(k => EVO[k].req === id && wl[k] && wl[k] < 7).map(k => WEAPONS[k].name); if (mine.length) ds += '<br><span class="ev have">Evolves your ' + mine.join(' and ') + '</span>';
+  }
+  let t = $('chipCard'); if (!t) { t = document.createElement('div'); t.id = 'chipCard'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
+  t.className = 'card' + (evo ? ' evo' : ''); t.style.setProperty('--c', d.col);
+  t.innerHTML = '<span class="ic">' + iconImg(icv, 2) + '</span><span class="tx"><span class="nm">' + d.name + (evo ? '<span class="new">EVOLVED</span>' : '<span class="lv">' + lv + '</span>') + '</span><span class="ds">' + ds + '</span></span>';
+  t.style.display = 'grid'; chipCard.on = c;
+  const r = c.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, vw = innerWidth;
+  t.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
+  t.style.top = (r.top - h - 10 >= 8 ? r.top - h - 10 : r.bottom + 10) + 'px';
+}
+function chipCardHide() { const t = $('chipCard'); if (t) t.style.display = 'none'; chipCard.on = null; }
+// the screens rebuild or close under the pointer, so drop the card once its chip is gone
+(function chipWatch() { if (chipCard.on && !chipCard.on.isConnected || chipCard.on && chipCard.on.offsetParent === null) chipCardHide(); requestAnimationFrame(chipWatch); })();
 const tutSkipHold = () => { if (tut && !tut.end && tut.hold != null && state === 'play' && performance.now() >= tut.readAt) tutNext(); };
 $('tutGo').onclick = tutSkipHold; $('tutSkip').onclick = () => { save.tut = true; persist(); start(false); };
 $('pauseBtn').onclick = () => togglePause(); $('muteBtn').onclick = toggleMute;
