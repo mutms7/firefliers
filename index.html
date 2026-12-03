@@ -584,7 +584,7 @@ const PASSIVES = {
   magnet: { name: 'Magnet', icon: '◎', col: '#6fd3ff', max: 4, desc: 'Pull in sparks from 40% farther away' },
   power:  { name: 'Power', icon: '▲', col: '#ff9a4d', max: 5, desc: '+5% damage on everything' },
   haste:  { name: 'Haste', icon: '◷', col: '#ffe066', max: 5, desc: 'Everything fires and ticks 4% faster' },
-  reach:  { name: 'Reach', icon: '⬡', col: '#c59cff', max: 4, desc: '+12% area and range' },
+  reach:  { name: 'Reach', icon: '⬡', col: '#c59cff', max: 4, desc: '+9% area and range' },
   crit:   { name: 'Lucky Star', icon: '★', col: '#fff2a8', max: 5, desc: '+5% crit chance. Crits burst into stars that hit 3 nearby' },
   regen:  { name: 'Regrowth', icon: '✚', col: '#7dff9a', max: 4, desc: 'Recover 0.7 health every second' },
   wise:   { name: 'Bright Mind', icon: '✧', col: '#a8c8ff', max: 4, desc: '+15% XP from sparks' },
@@ -711,7 +711,7 @@ function reset() {
 }
 const pv = k => pl[k] || 0;
 function recompute() {
-  S.dmg = (1 + .05 * pv('power')) * (ch.dmg || 1) * (TR.bright ? 1.1 : 1); S.cd = Math.pow(.96, pv('haste')); S.area = 1 + .12 * pv('reach');
+  S.dmg = (1 + .05 * pv('power')) * (ch.dmg || 1) * (TR.bright ? 1.1 : 1); S.cd = Math.pow(.96, pv('haste')); S.area = 1 + .09 * pv('reach');
   S.crit = .05 + .05 * pv('crit'); S.regen = .7 * pv('regen'); S.xp = (1 + .15 * pv('wise')) * (ch.xp || 1);
   S.magnet = 90 * (1 + .4 * pv('magnet')); P.maxhp = ch.hp + 25 * pv('vigor') + (TR.shell ? 15 : 0); P.speed = 190 * (ch.sp || 1) * (1 + .09 * pv('swift'));
 }
@@ -776,8 +776,8 @@ function spawn(type, x, y, opt) {
     flash: 0, orbT: 0, slowT: 0, slowF: 1, kx: 0, ky: 0, t: rand(1, 3), ph: rand(0, TAU), dead: false };
   if (opt && opt.elite) {
     e.elite = true; e.hp *= 4; e.r *= 1.3; e.xp = e.xp * 5 + 8; e.dmg *= 1.5; e.speed *= 1.2; // elites are fiercer and much thicker
-    // most elites past the first boss are warded against whatever weapon is doing your heavy lifting, so you have to beat them another way
-    const w = !tut && RT > 75 && (daily ? drand(5, spawnN) : Math.random()) < .6 ? topWeapon() : null;
+    // most elites past the first boss are warded against one of your weapons, rolled per elite and weighted toward your heavy hitters, so you have to beat them another way
+    const w = !tut && RT > 75 && (daily ? drand(5, spawnN) : Math.random()) < .6 ? wardPick(daily ? drand(6, spawnN) : Math.random()) : null;
     if (w) e.ward = w; // the struck-through weapon icon over its head says it all
   }
   if (endless) { const k = endK(); e.hp *= k; e.speed *= k; }
@@ -786,10 +786,12 @@ function spawn(type, x, y, opt) {
 // the weapon that has done the most damage lately, if it carries a real share of it
 let dmgRecent = {};
 const wName = k => wl[k] >= 7 ? EVO[k].name : WEAPONS[k].name;
-function topWeapon() {
-  let best = null, bv = 0, tot = 0;
-  for (const k in dmgRecent) { tot += dmgRecent[k]; if (WEAPONS[k] && wl[k] && dmgRecent[k] > bv) { bv = dmgRecent[k]; best = k; } }
-  return best && bv > tot * .3 ? best : null;
+// a weapon for an elite to shrug off: any weapon doing a real share of your damage, picked by that share
+function wardPick(r) {
+  const ks = Object.keys(wl).filter(k => WEAPONS[k] && (dmgRecent[k] || 0) > 0), tot = ks.reduce((a, k) => a + dmgRecent[k], 0);
+  const pool = ks.filter(k => dmgRecent[k] >= tot * .1); if (!pool.length) return null;
+  const sum = pool.reduce((a, k) => a + dmgRecent[k], 0); let x = r * sum;
+  for (const k of pool) { x -= dmgRecent[k]; if (x <= 0) return k; } return pool[pool.length - 1];
 }
 const WARD = .1; // a warded elite takes a tenth of the damage from its weapon
 const pwOf = e => [.8, 1, 1.2][Math.min(e.tier, 2)] * (1 + Math.max(0, e.tier - 2) * .25);
@@ -1204,7 +1206,7 @@ function kill(e) {
     dropPickup(e.x - 24, e.y, 'heart'); if (!nm) dropPickup(e.x + 24, e.y, 'magnet');
     ebullets.length = 0;
     { const secs = T - e.born, bp = Math.round((300 + Math.max(0, 120 - secs) * 10) * (1 + Math.min(e.tier, 4) * .5)); if (endless) { run.endPts += bp * (endK() - 1); } run.bossPts += bp; // faster kills pay more
-      if (e.tier === WIN_TIER && !won) winT = 1.6; say(e.name + ' is down!', '+' + num(bp) + ' points for ' + Math.round(secs) + ' seconds', 2.4); }
+      if (e.tier === WIN_TIER && !won) winT = DAWN_LEN; say(e.name + ' is down!', '+' + num(bp) + ' points for ' + Math.round(secs) + ' seconds', 2.4); }
     if (TR.roots && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + P.maxhp * .5); texts.push({ x: P.x, y: P.y - 30, t: 'Deep Roots', life: 1.2, max: 1.2, heal: true }); }
   } else {
     if (e.carry) { award('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU) }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
@@ -1214,7 +1216,7 @@ function kill(e) {
 }
 let dmgLog = {};
 function hurtPlayer(d, src) {
-  if (P.inv > 0 || state !== 'play' || tut) return;
+  if (P.inv > 0 || state !== 'play' || tut || winT > 0) return;
   d *= endK(); // everything hits harder deeper into the endless night
   if (boss) run.bossHurt = true;
   const dealt = Math.max(2, d - P.armor); dmgLog[src || 'other'] = (dmgLog[src || 'other'] || 0) + dealt; // per-source totals, used when tuning balance
@@ -1267,6 +1269,41 @@ function dieUpdate(dt) {
 }
 // after the light is out, any key or tap skips the rest
 const skipDie = () => { if (state === 'dying' && dieFx && dieFx.t > DIE_LAND) dieT = Math.min(dieT, .05); };
+/* ---------- dawn ----------
+   The last boss falls, a beat of quiet, then the sun climbs up from the bottom of the screen and burns away whatever
+   is left. The results wait a couple of seconds after it's fully up, so you get to sit in the light for a moment. */
+const DAWN_LEN = 6.6, DAWN_AT = 1.1, DAWN_RISE = 2.9;
+const dawnP = () => winT > 0 ? clamp((DAWN_LEN - winT - DAWN_AT) / DAWN_RISE, 0, 1) : 0;
+function dawnUpdate(t0, t1) {
+  if (t0 < DAWN_AT && t1 >= DAWN_AT) { say('Dawn breaks', 'The night is over, and your light made it through', 3.6); sfx('win'); }
+  const p = dawnP(); if (p <= 0) return;
+  // the light line climbs the screen and burns up every bug below it
+  const line = cam.y + (VH / 2 - VH * p * 1.15) / zoom;
+  for (const e of enemies) if (!e.dead && e.y > line) { e.dead = true; burst(e.x, e.y, '#ffd890', 6, 90); }
+  ebullets.length = 0;
+}
+function drawDawn(ctx) {
+  const p = dawnP(); if (p <= 0) return;
+  const e = p * p * (3 - 2 * p), top = VH * (1 - e * 1.15), sx = VW / 2, sy = VH + VH * .2 - e * VH * .45;
+  ctx.globalCompositeOperation = 'lighter';
+  // the sky warming from the horizon up
+  const g = ctx.createLinearGradient(0, VH, 0, Math.max(-VH * .2, top - VH * .25));
+  g.addColorStop(0, 'rgba(255,170,90,' + (.5 * e).toFixed(3) + ')'); g.addColorStop(.55, 'rgba(255,205,130,' + (.22 * e).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,220,160,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, VW, VH);
+  // the sun, and a fan of slow rays out of it
+  const R = Math.max(VW, VH) * (.35 + .25 * e), sg = ctx.createRadialGradient(sx, sy, 0, sx, sy, R);
+  sg.addColorStop(0, 'rgba(255,236,180,' + (.7 * e).toFixed(3) + ')'); sg.addColorStop(.25, 'rgba(255,190,110,' + (.35 * e).toFixed(3) + ')'); sg.addColorStop(1, 'rgba(255,150,80,0)');
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, VW, VH);
+  const L = Math.hypot(VW, VH) * 1.2;
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI / 2 + (i - 4) * .26 + Math.sin(T * .35 + i * 1.7) * .05, w = .05 + (i % 3) * .02;
+    ctx.fillStyle = 'rgba(255,225,160,' + (.075 * e).toFixed(3) + ')';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + Math.cos(a - w) * L, sy + Math.sin(a - w) * L); ctx.lineTo(sx + Math.cos(a + w) * L, sy + Math.sin(a + w) * L); ctx.closePath(); ctx.fill();
+  }
+  // a bright seam along the line where night is burning off
+  if (e < 1) { const sg2 = ctx.createLinearGradient(0, top - 30, 0, top + 30); sg2.addColorStop(0, 'rgba(255,230,170,0)'); sg2.addColorStop(.5, 'rgba(255,230,170,' + (.25 * (1 - e)).toFixed(3) + ')'); sg2.addColorStop(1, 'rgba(255,230,170,0)'); ctx.fillStyle = sg2; ctx.fillRect(0, top - 30, VW, 60); }
+  ctx.globalCompositeOperation = 'source-over';
+}
 function drawDying(ctx) {
   const D = dieFx; if (!D) return; const t = D.t;
   // the scattering fireflies, fading into the dark
@@ -1603,7 +1640,7 @@ function update(dt) {
   if (tut && mag) tut.moved += P.speed * dt;
   if (S.regen) P.hp = Math.min(P.maxhp, P.hp + S.regen * dt);
 
-  if (tut) tutorialUpdate(dt); else director(dt);
+  if (tut) tutorialUpdate(dt); else if (!(winT > 0)) director(dt); // nothing new comes once dawn is on its way
   buildGrid(); focus = guardFocus();
 
   // enemies
@@ -1667,7 +1704,7 @@ function update(dt) {
           const lx = P.x + mvx * P.speed * .3 - e.x, ly = P.y + mvy * P.speed * .3 - e.y, ld = Math.hypot(lx, ly) || 1; vx = lx / ld * sp; vy = ly / ld * sp;
           if (d < 26 || (e.t <= 0 && d < 70)) { e.mode = 'rise'; e.t = .7; }
         } else if (e.mode === 'rise') { vx = vy = 0; if (e.t <= 0) { e.mode = 'up'; e.under = false; e.t = 2.4; burst(e.x, e.y, '#8a5a32', 14, 160); shake(3); sfx('hit'); if (d < 50 + P.r) hurtPlayer(e.dmg * 1.6, 'burrower'); } }
-        else if (e.mode === 'up') { vx *= .45; vy *= .45; if (e.t <= 0) { e.mode = 'dive'; e.t = .35; } }
+        else if (e.mode === 'up') { vx *= .75; vy *= .75; if (e.t <= 0) { e.mode = 'dive'; e.t = .35; } } // out of the ground it keeps crawling at you
         else if (e.mode === 'dive') { vx = vy = 0; if (e.t <= 0) { e.mode = 'dig'; e.under = true; e.t = rand(2.4, 3.6); burst(e.x, e.y, '#6a4026', 8, 100); } }
       } else if (e.type === 'shield') {
         // turns slowly, so you can get round the side of the plate
@@ -1797,7 +1834,7 @@ function update(dt) {
   const dk = boss ? BOSSES[boss.kind].dark * (boss.stun > 0 ? .3 : 1) : 0; dark += (dk - dark) * Math.min(1, dt * 1.5);
   cam.x += (P.x - cam.x) * Math.min(1, dt * 9); cam.y += (P.y - cam.y) * Math.min(1, dt * 9);
 
-  if (winT > 0 && state === 'play') { winT -= dt; if (winT <= 0) { won = true; finish(true); return; } }
+  if (winT > 0 && state === 'play') { const was = DAWN_LEN - winT; winT -= dt; dawnUpdate(was, DAWN_LEN - winT); if (winT <= 0) { won = true; finish(true); return; } }
   if (pending > 0 && state === 'play' && !(tut && tut.end)) openLevelUp();
 }
 
@@ -3811,6 +3848,7 @@ function render() {
     dg.addColorStop(0, 'rgba(2,3,8,0)'); dg.addColorStop(1, 'rgba(2,3,8,' + (dark * .92).toFixed(3) + ')');
     ctx.fillStyle = dg; ctx.fillRect(0, 0, VW, VH);
   }
+  drawDawn(ctx);
   if (flashT > 0) { ctx.fillStyle = 'rgba(255,40,80,' + flashT * .9 + ')'; ctx.fillRect(0, 0, VW, VH); }
   if (whiteT > 0) { ctx.fillStyle = 'rgba(255,255,255,' + whiteT * 1.6 + ')'; ctx.fillRect(0, 0, VW, VH); }
   if (alive && P.hp / P.maxhp < .3) { ctx.strokeStyle = 'rgba(255,40,80,' + (.25 + Math.sin(T * 8) * .15) + ')'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, VW, VH); }
