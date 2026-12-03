@@ -2081,12 +2081,12 @@ $('statsBack').onclick = () => { $('stats').classList.add('hidden'); if (statsFr
 for (const id of ['luBuild', 'pauseBuild']) {
   const el = $(id), over = e => { const c = e.target.closest ? e.target.closest('.chip') : null; synLight(c ? c.dataset.syn : ''); };
   el.addEventListener('mouseover', over); el.addEventListener('focusin', over); el.addEventListener('mouseleave', () => synLight('')); el.addEventListener('focusout', () => synLight(''));
-  const show = e => { const c = e.target.closest ? e.target.closest('.chip') : null; if (c) chipCard(c); else chipCardHide(); };
+  const show = e => { const c = e.target.closest ? e.target.closest('.chip') : null; if (c) chipCard(c.dataset.id, c.getBoundingClientRect(), c); else chipCardHide(); };
   el.addEventListener('mouseover', show); el.addEventListener('focusin', show); el.addEventListener('mouseleave', chipCardHide); el.addEventListener('focusout', chipCardHide);
 }
 // hovering (or tapping) an item in your build shows its full card, the same one the level-up screen uses
-function chipCard(c) {
-  const [kind, id] = c.dataset.id.split(':'); let d, lv, ds, icv, evo = false;
+function chipCard(key, r, c) {
+  const [kind, id] = key.split(':'); let d, lv, ds, icv, evo = false;
   if (kind === 'w' && wl[id] >= 7) { d = { name: EVO[id].name, col: '#ffe066' }; lv = 'Evolved ' + WEAPONS[id].name; ds = EVO[id].desc; icv = ART.EVOLVED_ICONS[id]; evo = true; }
   else if (kind === 'w') {
     d = WEAPONS[id]; const l = wl[id] || 0, have = pv(EVO[id].req) > 0; lv = l >= d.max ? 'Level ' + l + ', max' : 'Level ' + l + ' of ' + d.max; icv = ART.WEAPON_ICONS[id];
@@ -2098,14 +2098,22 @@ function chipCard(c) {
   let t = $('chipCard'); if (!t) { t = document.createElement('div'); t.id = 'chipCard'; t.setAttribute('role', 'tooltip'); document.body.appendChild(t); }
   t.className = 'card' + (evo ? ' evo' : ''); t.style.setProperty('--c', d.col);
   t.innerHTML = '<span class="ic">' + iconImg(icv, 2) + '</span><span class="tx"><span class="nm">' + d.name + (evo ? '<span class="new">EVOLVED</span>' : '<span class="lv">' + lv + '</span>') + '</span><span class="ds">' + ds + '</span></span>';
-  t.style.display = 'grid'; chipCard.on = c;
-  const r = c.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, vw = innerWidth;
+  t.style.display = 'grid'; chipCard.on = c || null; chipCard.key = key;
+  const w = t.offsetWidth, h = t.offsetHeight, vw = innerWidth;
   t.style.left = Math.max(8, Math.min(vw - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
   t.style.top = (r.top - h - 10 >= 8 ? r.top - h - 10 : r.bottom + 10) + 'px';
 }
-function chipCardHide() { const t = $('chipCard'); if (t) t.style.display = 'none'; chipCard.on = null; }
+function chipCardHide() { const t = $('chipCard'); if (t) t.style.display = 'none'; chipCard.on = null; chipCard.key = null; chipCard.hud = false; }
+// the in-game inventory is drawn on the canvas, so hovering it is tested against the slot boxes the HUD drew last frame
+let hudSlots = [];
+addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch') return;
+  const s = state === 'play' && e.target === cv ? hudSlots.find(q => e.clientX >= q.x && e.clientX < q.x + q.s && e.clientY >= q.y && e.clientY < q.y + q.s) : null;
+  if (s) { if (chipCard.key !== s.id) { chipCard(s.id, { left: s.x, right: s.x + s.s, top: s.y, bottom: s.y + s.s, width: s.s }); chipCard.hud = true; } }
+  else if (chipCard.hud) chipCardHide();
+});
 // the screens rebuild or close under the pointer, so drop the card once its chip is gone
-(function chipWatch() { if (chipCard.on && !chipCard.on.isConnected || chipCard.on && chipCard.on.offsetParent === null) chipCardHide(); requestAnimationFrame(chipWatch); })();
+(function chipWatch() { if (chipCard.hud && state !== 'play') chipCardHide(); if (chipCard.on && !chipCard.on.isConnected || chipCard.on && chipCard.on.offsetParent === null) chipCardHide(); requestAnimationFrame(chipWatch); })();
 const tutSkipHold = () => { if (tut && !tut.end && tut.hold != null && state === 'play' && performance.now() >= tut.readAt) tutNext(); };
 $('tutGo').onclick = tutSkipHold; $('tutSkip').onclick = () => { save.tut = true; persist(); start(false); };
 $('pauseBtn').onclick = () => togglePause(); $('muteBtn').onclick = toggleMute;
@@ -3844,9 +3852,9 @@ function render() {
     if (icon) { const k = Math.max(1, Math.floor((sz - 6) / Math.max(icon.width, icon.height))); ctx.imageSmoothingEnabled = false; ctx.drawImage(icon, Math.round(x + (sz - icon.width * k) / 2), Math.round(y + (sz - icon.height * k) / 2), icon.width * k, icon.height * k); }
     if (lab) { ctx.textAlign = 'right'; ctx.font = (sz > 24 ? 13 : 12) + 'px ' + F; txt(lab, x + sz - 2, y + sz - 5, gold ? '#f2c14e' : '#e9e4d6', 1); }
   };
-  const ws = narrow ? 24 : 30, ps = narrow ? 20 : 24, nW = Object.keys(wl).length;
-  { let x = 12; for (const k in wl) { const d = WEAPONS[k], l = wl[k]; slot(x, 44, ws, d.col, weaponIcon(k), l >= 7 ? '★' : l >= d.max ? 'M' : '' + l, l >= 7); x += ws + 3; }
-    x = 12; for (const k in pl) { const d = PASSIVES[k]; slot(x, 47 + ws, ps, d.col, ART.PASSIVE_ICONS[k], '' + pl[k], false); x += ps + 3; } }
+  const ws = narrow ? 24 : 30, ps = narrow ? 20 : 24, nW = Object.keys(wl).length; hudSlots = [];
+  { let x = 12; for (const k in wl) { const d = WEAPONS[k], l = wl[k]; slot(x, 44, ws, d.col, weaponIcon(k), l >= 7 ? '★' : l >= d.max ? 'M' : '' + l, l >= 7); hudSlots.push({ x, y: 44, s: ws, id: 'w:' + k }); x += ws + 3; }
+    x = 12; for (const k in pl) { const d = PASSIVES[k]; slot(x, 47 + ws, ps, d.col, ART.PASSIVE_ICONS[k], '' + pl[k], false); hudSlots.push({ x, y: 47 + ws, s: ps, id: 'p:' + k }); x += ps + 3; } }
   // score and counters, under the pause and sound buttons
   ctx.textAlign = 'right';
   ctx.font = '23px ' + F; txt(num(calcScore(false)) + ' pts', VW - 12, 76, '#f2c14e');
