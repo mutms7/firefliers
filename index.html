@@ -328,6 +328,7 @@
   <div class="row">
     <button class="btn" id="resumeBtn">Resume</button>
     <button class="btn ghost" id="restartBtn">Restart</button>
+    <button class="btn ghost" id="endBtn">End run</button>
     <button class="btn ghost" id="setBtn">Settings</button>
     <button class="btn ghost" id="quitBtn">Menu</button>
   </div>
@@ -427,7 +428,7 @@ function noise(d, v, freq) {
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
   s.connect(f); f.connect(g); g.connect(sfxBus); s.start(t); s.stop(t + d + 0.03);
 }
-const sfxLast = {}, sfxGap = { shoot: 70, hit: 55, kill: 45, gem: 28, zap: 90 };
+const sfxLast = {}, sfxGap = { shoot: 70, hit: 55, kill: 45, gem: 28, zap: 90, crit: 60 };
 let gemCombo = 0, gemComboT = 0;
 function sfx(n) {
   if (!AC || muted) return;
@@ -451,6 +452,9 @@ function sfx(n) {
     case 'ring': [523, 659, 784, 1047].forEach((f, i) => tone(f, .3, 'triangle', .09, 0, i * .03)); noise(.25, .08, 3000); break;
     case 'jar': tone(1500, .28, 'sawtooth', .05, -800); break;
     case 'snatch': tone(520, .22, 'square', .06, -320); break;
+    case 'die': tone(150, .28, 'sawtooth', .16, -90); noise(.2, .14, 900); [880, 740, 587, 440].forEach((f, i) => tone(f, .32, 'triangle', .09, -60, .25 + i * .26)); break;
+    case 'crit': tone(1320, .08, 'triangle', .05); tone(1760, .12, 'sine', .04, 0, .04); break;
+    case 'thud': noise(.22, .16, 420); tone(70, .3, 'sine', .22, -30); break;
   }
 }
 /* ---------- music ----------
@@ -543,7 +547,7 @@ function music() {
 
 /* ---------- data ---------- */
 const WEAPONS = {
-  bolt:  { name: 'Spark Shot', icon: '➤', col: '#ffe066', max: 6, desc: l => ['', 'Fires sparks at the nearest enemy', 'More damage, faster fire', 'Fires 2 sparks', 'Sparks pierce through an enemy', 'Fires 3 sparks', 'Fires 4 sparks that pierce twice'][l] },
+  bolt:  { name: 'Spark Shot', icon: '➤', col: '#ffe066', max: 6, desc: l => ['', 'Fires sparks at the nearest enemy', 'More damage, faster fire', 'Fires 2 sparks that pierce twice', 'More damage, faster fire', 'Fires 3 sparks', 'More damage, faster fire'][l] },
   orbit: { name: 'Moon Guard', icon: '◉', col: '#7ad7ff', max: 6, desc: l => l === 1 ? '2 moon scythes sweep around you and cut whatever they pass' : (l % 2 ? '+1 scythe, ' : '') + 'more damage, longer blades' },
   nova:  { name: 'Pulse', icon: '✺', col: '#ff7ad9', max: 6, desc: l => l === 1 ? 'A shockwave bursts out of you and shoves enemies back' : 'Bigger blasts, more often' },
   zap:   { name: 'Chain Zap', icon: '⚡', col: '#b69cff', max: 6, desc: l => l === 1 ? 'Lightning jumps between 3 enemies' : '+1 jump, more damage' },
@@ -555,7 +559,7 @@ Object.assign(WEAPONS, {
   spore: { name: 'Spore Trail', icon: '☁', col: '#d6ff5c', max: 6, desc: l => l === 1 ? 'You leave toxic clouds behind you as you move' : 'Bigger clouds that last longer and hurt more' },
 });
 const EVO = {
-  bolt:  { name: 'Starstorm', req: 'haste', desc: 'Six piercing sparks at a blistering pace' },
+  bolt:  { name: 'Starstorm', req: 'haste', desc: 'Five piercing sparks at a quick pace' },
   orbit: { name: 'Harvest Moon', req: 'reach', desc: 'Five huge scythes sweep a giant circle and hit far harder' },
   nova:  { name: 'Supernova', req: 'power', desc: 'A huge blast every second and a half' },
   zap:   { name: 'Thunderhead', req: 'crit', desc: 'Lightning jumps 12 times and bursts on every strike' },
@@ -573,31 +577,31 @@ const CHARS = {
 // weapons the Root Tree has to grow before they show up on level-up cards (the daily always offers everything)
 const W_NODE = { zap: 'chain', thorn: 'thorn', spore: 'spores', frost: 'chill' };
 const PASSIVES = {
-  vigor:  { name: 'Big Heart', icon: '♥', col: '#ff6b8a', max: 5, desc: '+25 max health, and heal 25 right now' },
-  swift:  { name: 'Quick Wings', icon: '»', col: '#8affd4', max: 5, desc: '+9% move speed' },
-  magnet: { name: 'Magnet', icon: '◎', col: '#6fd3ff', max: 4, desc: 'Pull in sparks from 40% farther away' },
-  power:  { name: 'Power', icon: '▲', col: '#ff9a4d', max: 5, desc: '+15% damage on everything' },
-  haste:  { name: 'Haste', icon: '◷', col: '#ffe066', max: 5, desc: 'All weapons fire 9% faster' },
+  vigor:  { name: 'Big Heart', icon: '♥', col: '#ff6b8a', max: 5, desc: '+15 max health, and heal 15 right now' },
+  swift:  { name: 'Quick Wings', icon: '»', col: '#8affd4', max: 5, desc: '+6% move speed' },
+  magnet: { name: 'Magnet', icon: '◎', col: '#6fd3ff', max: 4, desc: 'Pull in sparks from 35% farther away' },
+  power:  { name: 'Power', icon: '▲', col: '#ff9a4d', max: 5, desc: '+5% damage on everything' },
+  haste:  { name: 'Haste', icon: '◷', col: '#ffe066', max: 5, desc: 'Everything fires and ticks 4% faster' },
   reach:  { name: 'Reach', icon: '⬡', col: '#c59cff', max: 4, desc: '+12% area and range' },
-  crit:   { name: 'Lucky Star', icon: '★', col: '#fff2a8', max: 5, desc: '+10% chance to deal double damage' },
-  regen:  { name: 'Regrowth', icon: '✚', col: '#7dff9a', max: 4, desc: 'Recover 0.7 health every second' },
-  wise:   { name: 'Bright Mind', icon: '✧', col: '#a8c8ff', max: 4, desc: '+15% XP from sparks' },
+  crit:   { name: 'Lucky Star', icon: '★', col: '#fff2a8', max: 5, desc: '+5% crit chance. Crits burst into stars that hit 3 nearby' },
+  regen:  { name: 'Regrowth', icon: '✚', col: '#7dff9a', max: 4, desc: 'Recover 0.3 health every second' },
+  wise:   { name: 'Bright Mind', icon: '✧', col: '#a8c8ff', max: 4, desc: '+12% XP from sparks' },
 };
 const ET = {
-  wisp:  { hp: 10, sp: 58, r: 10, dmg: 8, xp: 1, col: '#ff5f8f' },
-  dart:  { hp: 7, sp: 125, r: 8, dmg: 6, xp: 1, col: '#ffd34d' },
-  brute: { hp: 75, sp: 40, r: 19, dmg: 13, xp: 6, col: '#b06bff' },
-  spit:  { hp: 26, sp: 55, r: 12, dmg: 8, xp: 3, col: '#ff9a4d' },
-  split: { hp: 42, sp: 62, r: 15, dmg: 10, xp: 3, col: '#5fe08a' },
-  mini:  { hp: 9, sp: 100, r: 7, dmg: 5, xp: 1, col: '#5fe08a' },
-  boom:  { hp: 18, sp: 88, r: 11, dmg: 6, xp: 2, col: '#ff7b3b' },
-  ghost: { hp: 30, sp: 52, r: 12, dmg: 14, xp: 3, col: '#8fa8ff' },
+  wisp:  { hp: 12, sp: 60, r: 10, dmg: 9, xp: 1, col: '#ff5f8f' },
+  dart:  { hp: 7.5, sp: 130, r: 8, dmg: 7, xp: 1, col: '#ffd34d' },
+  brute: { hp: 110, sp: 42, r: 19, dmg: 16, xp: 7, col: '#b06bff' },
+  spit:  { hp: 36, sp: 55, r: 12, dmg: 9, xp: 3, col: '#ff9a4d' },
+  split: { hp: 58, sp: 64, r: 15, dmg: 11, xp: 3, col: '#5fe08a' },
+  mini:  { hp: 12, sp: 105, r: 7, dmg: 6, xp: 1, col: '#5fe08a' },
+  boom:  { hp: 24, sp: 92, r: 11, dmg: 7, xp: 2, col: '#ff7b3b' },
+  ghost: { hp: 42, sp: 54, r: 12, dmg: 16, xp: 3, col: '#8fa8ff' },
   jar:   { hp: 28, sp: 235, r: 13, dmg: 0, xp: 4, col: '#7d6cf0' },
-  gloomling: { hp: 14, sp: 96, r: 9, dmg: 7, xp: 1, col: '#b06bff' },
-  drone: { hp: 26, sp: 0, r: 10, dmg: 10, xp: 0, col: '#ffd34d' },
-  burrow: { hp: 34, sp: 150, r: 11, dmg: 12, xp: 3, col: '#c8782a' }, // mole cricket: tunnels under you, can't be hit while buried
-  shield: { hp: 46, sp: 44, r: 14, dmg: 12, xp: 4, col: '#aebcc4' }, // shieldback: marches in a line behind a steel plate
-  drag: { hp: 18, sp: 140, r: 10, dmg: 11, xp: 3, col: '#4ec8a8' }, // dragonfly: circles, then strikes along a line it draws first
+  gloomling: { hp: 19, sp: 100, r: 9, dmg: 8, xp: 1, col: '#b06bff' },
+  drone: { hp: 26, sp: 0, r: 10, dmg: 11, xp: 0, col: '#ffd34d' },
+  burrow: { hp: 46, sp: 175, r: 11, dmg: 14, xp: 3, col: '#c8782a' }, // mole cricket: tunnels right under you, can't be hit while buried
+  shield: { hp: 150, sp: 42, r: 14, dmg: 14, xp: 8, col: '#aebcc4' }, // shieldback: a slow, very thick wall that marches in a line behind a steel plate
+  drag: { hp: 25, sp: 145, r: 10, dmg: 13, xp: 3, col: '#4ec8a8' }, // dragonfly: circles, then strikes along a line it draws first
   boss:  { hp: 800, sp: 48, r: 42, dmg: 24, xp: 0, col: '#ff3b5c' },
 };
 const BOSSES = [
@@ -608,7 +612,7 @@ const BOSSES = [
   { name: 'The Shade', col: '#8a8cff', tip: 'It walks the trail you leave. Never double back', r: 34, sp: 0, dmg: 22, dark: .25 },
   { name: 'The Hive', col: '#ffc93b', tip: 'Flare its drones away to strip its shield', r: 52, sp: 54, dmg: 22, dark: 0 },
 ];
-const BOSS_HP = [950, 2000, 7200];
+const BOSS_HP = [2900, 6450, 23100]; // three times what they were, now that each fight has guards to break
 const WIN_TIER = 2;
 
 /* ---------- state ---------- */
@@ -686,7 +690,7 @@ function copyResult() {
 function reset() {
   nm = !daily && !tut && !!(save.nm && save.won);
   TR = {}; if (!daily && !tut) for (const id of save.tree) if (UNLOCKS.has(id) || (!nm && !save.off.includes(id))) TR[id] = true; // Nightmare keeps unlocks only
-  dmgDone = {}; src = 'bolt';
+  dmgDone = {}; dmgRecent = {}; src = 'bolt';
   T = 0; RT = 0; endT = 0; kills = 0; endless = false; won = false;
   ch = daily ? CHARS[dailyCharId(dday)] : CHARS[save.char] || CHARS.glow; offerN = 0; spawnN = 0;
   P = { x: 0, y: 0, r: 12, hp: 100, maxhp: 100, speed: 190, inv: 0, dashT: 0, dashCd: 0, dvx: 1, dvy: 0, face: 0, level: 1, xp: 0, next: 6, wing: 0, armor: ch.armor || 0, dashN: TR.double ? 2 : 1, dashMax: TR.double ? 2 : 1, dashCdMax: TR.wings ? 1.35 : 1.6 };
@@ -705,9 +709,9 @@ function reset() {
 }
 const pv = k => pl[k] || 0;
 function recompute() {
-  S.dmg = (1 + .15 * pv('power')) * (ch.dmg || 1) * (TR.bright ? 1.1 : 1); S.cd = Math.pow(.91, pv('haste')); S.area = 1 + .12 * pv('reach');
-  S.crit = .05 + .1 * pv('crit'); S.regen = .7 * pv('regen'); S.xp = (1 + .15 * pv('wise')) * (ch.xp || 1);
-  S.magnet = 90 * (1 + .4 * pv('magnet')); P.maxhp = ch.hp + 25 * pv('vigor') + (TR.shell ? 15 : 0); P.speed = 190 * (ch.sp || 1) * (1 + .09 * pv('swift'));
+  S.dmg = (1 + .05 * pv('power')) * (ch.dmg || 1) * (TR.bright ? 1.1 : 1); S.cd = Math.pow(.96, pv('haste')); S.area = 1 + .12 * pv('reach');
+  S.crit = .05 + .05 * pv('crit'); S.regen = .3 * pv('regen'); S.xp = (1 + .12 * pv('wise')) * (ch.xp || 1);
+  S.magnet = 90 * (1 + .35 * pv('magnet')); P.maxhp = ch.hp + 15 * pv('vigor') + (TR.shell ? 15 : 0); P.speed = 190 * (ch.sp || 1) * (1 + .06 * pv('swift'));
 }
 
 /* ---------- spatial grid ---------- */
@@ -728,7 +732,15 @@ function near(x, y, r, fn) {
     for (let i = 0; i < a.length; i++) if (!a[i].dead) fn(a[i]);
   }
 }
+// while you stand where a boss's crosshair asks, aimed weapons lock onto it (or onto its drones), so breaking a guard isn't a fight with the crowd
+let focus = null;
+function guardFocus() {
+  const b = boss; if (!b || b.dead || !b.guard || b.mode === 'warp') return null;
+  if (b.guard.kind === 'drones') { let q = null, qd = 1e12; for (const dr of b.slots) if (dr && !dr.dead) { const d = (dr.x - P.x) ** 2 + (dr.y - P.y) ** 2; if (d < qd) { qd = d; q = dr; } } return q; }
+  return b.guard.kind !== 'flare' && b.guard.kind !== 'dash' && guardOK(b) ? b : null;
+}
 function nearest(x, y, maxR, skip) {
+  if (focus && !skip && !focus.dead && (focus.x - x) ** 2 + (focus.y - y) ** 2 < maxR * maxR) return focus;
   let b = null, bd = maxR * maxR;
   for (const e of enemies) {
     if (e.dead || e.under || (skip && skip.includes(e))) continue;
@@ -754,16 +766,30 @@ function mkArc(x0, y0, x1, y1) {
 
 /* ---------- enemies ---------- */
 // health grows gently so waves stay killable; damage and speed grow faster, so what reaches you hurts
-const hpMult = () => { const m = RT / 60; return (1 + m * .5 + m * m * .07) * (nm ? 1.4 : 1); };
+const hpMult = () => { const m = RT / 60; return (1 + m * .52 + m * m * .075) * (nm ? 1.4 : 1); };
 function spawn(type, x, y, opt) {
   const d = ET[type];
   if (x === undefined) { const a = rand(0, TAU), R = viewR() + 50; x = P.x + Math.cos(a) * R; y = P.y + Math.sin(a) * R; }
-  const e = { type, x, y, r: d.r, hp: d.hp * hpMult(), speed: d.sp * rand(.9, 1.1) * (1 + Math.min(.3, RT / 900)) * (nm ? 1.12 : 1), dmg: d.dmg * (1 + Math.min(1.1, RT / 300)), xp: d.xp, col: d.col,
+  const e = { type, x, y, r: d.r, hp: d.hp * hpMult(), speed: d.sp * rand(.9, 1.1) * (1 + Math.min(.3, RT / 900)) * (nm ? 1.12 : 1), dmg: d.dmg * (1 + Math.min(1.2, RT / 285)), xp: d.xp, col: d.col,
     flash: 0, orbT: 0, slowT: 0, slowF: 1, kx: 0, ky: 0, t: rand(1, 3), ph: rand(0, TAU), dead: false };
-  if (opt && opt.elite) { e.elite = true; e.hp *= 2.5; e.r *= 1.3; e.xp = e.xp * 4 + 6; e.dmg *= 1.5; e.speed *= 1.2; } // elites are fiercer, not just thicker
+  if (opt && opt.elite) {
+    e.elite = true; e.hp *= 4; e.r *= 1.3; e.xp = e.xp * 5 + 8; e.dmg *= 1.5; e.speed *= 1.2; // elites are fiercer and much thicker
+    // most elites past the first boss are warded against whatever weapon is doing your heavy lifting, so you have to beat them another way
+    const w = !tut && RT > 75 && (daily ? drand(5, spawnN) : Math.random()) < .6 ? topWeapon() : null;
+    if (w) { e.ward = w; if (!run.wardSeen) { run.wardSeen = true; say('Warded elite', 'It shrugs off your ' + wName(w) + '. Kill it another way', 3.2); } }
+  }
   if (endless) { const k = endK(); e.hp *= k; e.speed *= k; }
   e.maxhp = e.hp; enemies.push(e); return e;
 }
+// the weapon that has done the most damage lately, if it carries a real share of it
+let dmgRecent = {};
+const wName = k => wl[k] >= 7 ? EVO[k].name : WEAPONS[k].name;
+function topWeapon() {
+  let best = null, bv = 0, tot = 0;
+  for (const k in dmgRecent) { tot += dmgRecent[k]; if (WEAPONS[k] && wl[k] && dmgRecent[k] > bv) { bv = dmgRecent[k]; best = k; } }
+  return best && bv > tot * .3 ? best : null;
+}
+const WARD = .1; // a warded elite takes a tenth of the damage from its weapon
 const pwOf = e => [.8, 1, 1.2][Math.min(e.tier, 2)] * (1 + Math.max(0, e.tier - 2) * .25);
 function hiveDrone(h, slot) {
   const dr = spawn('drone', h.x, h.y); dr.hive = h; dr.slot = slot; dr.hp = dr.maxhp = 20 * (1 + T / 200); dr.dmg = 10 * pwOf(h); return dr;
@@ -780,11 +806,13 @@ function pathBehind(dist) {
 }
 function spawnBoss() {
   const tier = bossCount++, kind = bossOrder[tier % bossOrder.length], B = BOSSES[kind], a = rand(0, TAU), R = viewR() + 80, late = Math.max(0, tier - 2);
+  // the boss's arrival scatters the small fry (elites and jars stay), so a long fight is about the boss and its guards
+  for (const o of enemies) if (!o.dead && !o.elite && !o.boss && o.type !== 'jar') { o.dead = true; burst(o.x, o.y, o.col, 3, 120); }
   const e = spawn('boss', P.x + Math.cos(a) * R, P.y + Math.sin(a) * R);
   e.boss = true; e.tier = tier; e.kind = kind; e.col = B.col;
   e.name = B.name + (tier >= BOSSES.length ? ' ' + 'I'.repeat(Math.floor(tier / BOSSES.length) + 1) : '');
-  e.hp = e.maxhp = (tier <= 2 ? BOSS_HP[tier] : 7200 * Math.pow(1.7, tier - 2)) * (nm ? 1.3 : 1);
-  e.r = B.r; e.speed = B.sp * (1 + late * .1); e.dmg = B.dmg * [.85, 1, 1.15][Math.min(tier, 2)];
+  e.hp = e.maxhp = (tier <= 2 ? BOSS_HP[tier] : 23100 * Math.pow(1.7, tier - 2)) * (nm ? 1.3 : 1);
+  e.r = B.r; e.speed = B.sp * 1.2 * (1 + late * .1); e.gi = 0; e.dmg = B.dmg * [.85, 1, 1.15][Math.min(tier, 2)];
   e.mode = 'walk'; e.t = 2.5; e.phase = 0; e.ct = 0; e.split = 0; e.echo = 0; e.belly = 0; e.eat = 0; e.vol = 0;
   e.beam = 0; e.bt = 2.5; e.ba = rand(0, TAU); e.bdir = 1; e.stun = 0; e.born = T;
   e.gap = 380; e.da = 0; e.slots = []; e.drT = 3.5; e.nd = 0; e.ndPrev = 8; e.shield = false; e.tx = e.x; e.ty = e.y;
@@ -857,8 +885,8 @@ function shock(e, pw) { shocks.push({ x: e.x, y: e.y, r: e.r, max: 440, v: 250, 
    out-lasting you. Formations: edge (scattered round the screen), ring (all round you), side (one clump),
    pincer (two clumps from opposite sides), line (a marching wall). */
 const WAVE_LEN = 20;
-// early waves are small enough to clear with a starting weapon; by the last wave every group is twice its listed size
-const waveSize = n => .9 + Math.min(n, WAVES.length - 1) * .07;
+// early waves are small enough to clear with a starting weapon; by the last wave every group is about 2.4 times its listed size
+const waveSize = n => .93 + Math.min(n, WAVES.length - 1) * .085;
 const WAVES = [
   { g: [[0, 'wisp', 10, 'edge'], [10, 'wisp', 16, 'side']], tr: ['wisp'], rate: 1 },
   { g: [[0, 'dart', 14, 'ring'], [8, 'dart', 14, 'side'], [15, 'dart', 12, 'side']], tr: ['dart'], rate: 1 }, // rushers only
@@ -887,7 +915,7 @@ const waveIdx = () => Math.floor(RT / WAVE_LEN);
 const waveDef = n => n < WAVES.length ? WAVES[n] : WAVES[6 + (n - WAVES.length) % (WAVES.length - 6)];
 const waveMul = n => n < WAVES.length ? 1 : 1.15 + Math.floor((n - WAVES.length) / (WAVES.length - 6)) * .2;
 function spawnGroup(type, n, f) {
-  const R = viewR() + 50, a0 = rand(0, TAU), el = () => RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .03, at = (x, y) => { spawn(type, x, y, { elite: el() }); spawnN++; };
+  const R = viewR() + 50, a0 = rand(0, TAU), el = () => RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .04, at = (x, y) => { spawn(type, x, y, { elite: el() }); spawnN++; };
   for (let i = 0; i < n && enemies.length < 420; i++) {
     if (f === 'ring') { const a = a0 + i / n * TAU; at(P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
     else if (f === 'side' || f === 'pincer') { const a = a0 + (f === 'pincer' && i % 2 ? Math.PI : 0); at(P.x + Math.cos(a) * R + rand(-130, 130), P.y + Math.sin(a) * R + rand(-130, 130)); }
@@ -901,9 +929,9 @@ function director(dt) {
   waveFx -= dt; if (n !== waveN) { waveN = n; waveG = 0; waveFx = 1.2; if (!boss) sfx('warn'); }
   // groups wait while a boss is up, since the clock is stopped
   while (!boss && waveG < W.g.length && RT - n * WAVE_LEN >= W.g[waveG][0]) { const g = W.g[waveG++]; spawnGroup(g[1], Math.round(g[2] * mul), g[3]); }
-  spawnAcc += dt * W.rate * mul * (boss ? .5 : 1);
+  spawnAcc += dt * W.rate * 1.1 * mul * (boss ? .15 : 1); // boss fights run long now, so the trickle nearly stops and the fight is about the boss
   if (enemies.length >= 330) spawnAcc = 0;
-  while (spawnAcc >= 1) { spawnAcc--; spawn(W.tr[Math.floor((daily ? drand(2, spawnN) : Math.random()) * W.tr.length)], undefined, undefined, { elite: RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .03 }); spawnN++; }
+  while (spawnAcc >= 1) { spawnAcc--; spawn(W.tr[Math.floor((daily ? drand(2, spawnN) : Math.random()) * W.tr.length)], undefined, undefined, { elite: RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .04 }); spawnN++; }
   if (RT > 90) {
     jarT -= dt;
     if (jarT <= 0) {
@@ -911,6 +939,51 @@ function director(dt) {
       if (flight.length >= 3) { const e = spawn('jar'); e.hp = e.maxhp = 22 * (1 + RT / 120) * (nm ? 1.4 : 1); sfx('jar'); }
     }
   }
+}
+/* ---------- guards ----------
+   A guarded foe takes no damage until you do what its crosshair asks. Every guard uses the same gold crosshair,
+   a pale shell with a gold bar filling round it, and a line under the boss bar saying what to do.
+   Breaking it stuns the foe and leaves it exposed (half again as much damage) for a few seconds. */
+const GUARD_AT = [.7, .35];
+const GUARD_OF = ['side', 'back', 'flare', 'dash', 'close', 'drones']; // Gloom, Maw, Eclipse, Weaver, Shade, Hive
+const GUARD_TIP = { side: 'Hit it while you stand on the marked side', back: 'It sits still and turns slowly. Get behind it and hit its back', flare: 'Catch it inside a dash flare',
+  dash: 'Dash straight through its cocoon 3 times', close: 'Stand still and let it come. It only feels hits inside the ring', drones: 'Pop 5 of its marked drones' };
+const GUARD_NAME = { side: 'Shadow shell', back: 'Clamped shut', flare: 'Total eclipse', dash: 'Silk cocoon', close: 'Faded out', drones: 'Swarm wall' };
+const GUARD_CLOSE = 150, GUARD_ARC = 1.05;
+function guardUp(e, kind, need) {
+  e.guard = { kind, got: 0, need: need || (kind === 'flare' ? 1 : kind === 'dash' ? 3 : kind === 'drones' ? 5 : e.maxhp * (e.boss ? .04 : .12)), ang: Math.atan2(P.y - e.y, P.x - e.x) + Math.PI, t: 0 };
+  if (kind === 'back') e.face = Math.atan2(P.y - e.y, P.x - e.x);
+  if (kind === 'drones') { const n = e.tier >= 2 ? 8 : 6; for (let i = 0; i < n; i++) if (!e.slots[i] || e.slots[i].dead) e.slots[i] = hiveDrone(e, i); e.drT = 8; }
+  e.stun = 0; rings.push({ x: e.x, y: e.y, r0: e.r, r1: e.r * 2.4, life: .45, max: .45, col: '#e4eef2', w: 6 }); sfx('charge'); shake(6);
+  if (e.boss) say(GUARD_NAME[kind], GUARD_TIP[kind], 3.4);
+}
+// whether a hit landing now counts toward breaking the guard
+function guardOK(e) {
+  const g = e.guard, a = Math.atan2(P.y - e.y, P.x - e.x), off = t => Math.abs(Math.atan2(Math.sin(a - t), Math.cos(a - t)));
+  if (g.kind === 'side') return off(g.ang) < GUARD_ARC;
+  if (g.kind === 'back') return off(e.face + Math.PI) < GUARD_ARC;
+  if (g.kind === 'close') return (P.x - e.x) ** 2 + (P.y - e.y) ** 2 < (e.r + GUARD_CLOSE) ** 2;
+  if (g.kind === 'dash') return src === 'dash';
+  return false; // flare and drones are broken by events, not hits
+}
+function guardTick(e, dt) {
+  const g = e.guard; g.t += dt;
+  if (g.kind === 'side') g.ang += dt * (e.boss ? .45 : .25); // the weak side creeps round, so you keep moving
+  if (g.kind === 'back') { const want = Math.atan2(P.y - e.y, P.x - e.x), da = Math.atan2(Math.sin(want - e.face), Math.cos(want - e.face)); e.face += clamp(da, -.75 * dt, .75 * dt); }
+  if (e.boss && g.t > 25) guardBreak(e, false); // it can't hold forever (say, an Eclipse guard with no fireflies to flare)
+}
+function guardProgress(e, v) {
+  const g = e.guard; g.got += v; e.flash = .08;
+  if (g.kind === 'dash' || g.kind === 'drones') { if (texts.length < 80) texts.push({ x: e.x, y: e.y - e.r - 16, t: Math.min(g.got, g.need) + '/' + g.need, life: .9, max: .9, crit: true }); sfx('pick'); }
+  if (g.got >= g.need) guardBreak(e, true);
+}
+function guardBreak(e, earned) {
+  e.guard = null; if (!earned) { rings.push({ x: e.x, y: e.y, r0: e.r * 2, r1: e.r, life: .4, max: .4, col: '#8d9491', w: 4 }); return; }
+  if (e.boss) { e.stun = 2.2; e.mode = e.mode === 'warp' ? 'warp' : 'walk'; } else e.frz = 2.2;
+  e.exposed = 5; hitstop = Math.max(hitstop, .12); shake(10); sfx('ring'); burst(e.x, e.y, '#f2c14e', 40, 320);
+  rings.push({ x: e.x, y: e.y, r0: e.r, r1: e.r * 3.2, life: .5, max: .5, col: '#f2c14e', w: 8 });
+  if (texts.length < 80) texts.push({ x: e.x, y: e.y - e.r - 26, t: 'GUARD BROKEN', life: 1.6, max: 1.6, crit: true });
+  if (tut) tut.broke = true;
 }
 function ebullet(x, y, a, sp) { if (quietT > 0) return; ebullets.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, life: 6 }); }
 function bossAI(e, dt, dx, dy, d) {
@@ -922,8 +995,10 @@ function bossAI(e, dt, dx, dy, d) {
     if (e.ct <= 0) warpLand(e, pw);
     return [0, 0];
   }
+  // twice a fight (at 70% and 35% health) it raises its guard, and only the thing its crosshair asks for gets through
+  if (!e.guard && e.gi < GUARD_AT.length && hpf < GUARD_AT[e.gi]) { e.gi++; guardUp(e, GUARD_OF[k]); }
   if (e.stun > 0) { e.stun -= dt; return [0, 0]; }
-  if (e.mode === 'charge') { e.ct -= dt; if (e.ct <= 0) e.mode = 'walk'; if (Math.random() < .6) burst(e.x, e.y, e.col, 1, 60); return [e.cx * 470, e.cy * 470]; }
+  if (e.mode === 'charge') { e.ct -= dt; if (e.ct <= 0) e.mode = 'walk'; if (Math.random() < .6) burst(e.x, e.y, e.col, 1, 60); return [e.cx * 540, e.cy * 540]; }
   if (e.mode === 'wind') { e.ct -= dt; e.cx = dx; e.cy = dy; if (e.ct <= 0) { e.mode = 'charge'; e.ct = .6; } return [0, 0]; }
 
   if (k === 0) { // The Gloom: shockwaves to dash through, and it splits as it's hurt
@@ -943,6 +1018,10 @@ function bossAI(e, dt, dx, dy, d) {
   }
 
   if (k === 1) { // The Maw: inhales to drag you in and eat your fireflies, then spits and charges
+    if (e.guard && e.guard.kind === 'back') { // clamped shut: it plants itself, turns slowly after you, and spits short fans
+      e.t -= dt; if (e.t <= 0) { e.t = 1.7; const a0 = e.face; for (let i = -1; i <= 1; i++) ebullet(e.x, e.y, a0 + i * .22, 150 * Math.min(1.4, pw)); sfx('zap'); }
+      return [0, 0];
+    }
     if (e.mode === 'inhale') {
       e.ct -= dt; e.eat -= dt;
       if (d < 540 && P.dashT <= 0) { P.x -= dx * 95 * dt; P.y -= dy * 95 * dt; }
@@ -996,7 +1075,7 @@ function bossAI(e, dt, dx, dy, d) {
   }
 
   if (k === 4) { // The Shade: your own shadow, walking the trail you leave behind you
-    e.gap = clamp(e.gap - (162 * pw + (hpf < .5 ? 20 : 0)) * dt + frameMove, 0, 320);
+    e.gap = clamp(e.gap - (162 * pw + (hpf < .5 ? 20 : 0)) * dt + frameMove, e.guard && e.guard.kind === 'close' ? 90 : 0, 320); // while faded out it stops just inside the ring
     if (d < e.r + 16) { e.gap = 360; burst(e.x, e.y, e.col, 14, 200); }
     const pt = pathBehind(e.gap), q = Math.min(1, dt * 10); e.x += (pt.x - e.x) * q; e.y += (pt.y - e.y) * q;
     e.t -= dt;
@@ -1047,19 +1126,42 @@ function bossAI(e, dt, dx, dy, d) {
 }
 function hit(e, base, kx, ky, quiet) {
   if (e.dead || e.under) return 0;
-  let d = base * S.dmg; const crit = !quiet && Math.random() < S.crit; if (crit) d *= 2;
+  if (e.guard) {
+    if (guardOK(e)) guardProgress(e, e.guard.kind === 'dash' ? 1 : base * S.dmg);
+    else if (!quiet && texts.length < 60 && Math.random() < .3) texts.push({ x: e.x + rand(-16, 16), y: e.y - e.r - 4, t: 'guarded', life: .5, max: .5, col: '#8d9491' });
+    if (!quiet) sfx('hit'); return 0;
+  }
+  let d = base * S.dmg; const crit = !e.starSplash && Math.random() < S.crit; if (crit) d *= CRIT_X;
+  const warded = e.ward && e.ward === src; if (warded) d *= WARD;
   if (e.boss && e.mode === 'inhale') d *= 1.5;
+  if (e.exposed > 0) d *= 1.5; // just had its guard broken
   if (e.type === 'shield' && kx !== undefined && (kx || ky)) { const kl = Math.hypot(kx, ky); if ((kx * Math.cos(e.hd) + ky * Math.sin(e.hd)) / kl < -.35) { d *= .3; kx *= .15; ky *= .15; if (!quiet && Math.random() < .3) burst(e.x + Math.cos(e.hd) * e.r, e.y + Math.sin(e.hd) * e.r, '#e4eef2', 3, 120); } }
   if (e.boss && e.shield) d *= .8; // the Hive behind its drones // the Maw is soft while its mouth is open
-  dmgDone[src] = (dmgDone[src] || 0) + Math.min(d, Math.max(0, e.hp));
+  dmgDone[src] = (dmgDone[src] || 0) + Math.min(d, Math.max(0, e.hp)); dmgRecent[src] = (dmgRecent[src] || 0) + (warded ? d / WARD : d);
   e.hp -= d; e.flash = .08; if (!quiet && P) P.joy = .4; // your bug smiles when an attack lands
   if (!e.boss && kx !== undefined) { const kb = endless ? Math.pow(.9, Math.floor(endT / 60)) : 1; e.kx += kx * kb; e.ky += ky * kb; } // heavier in the endless night
   if (!quiet) {
-    if (texts.length < 60) texts.push({ x: e.x + rand(-8, 8), y: e.y - e.r - 2, t: Math.round(d), life: .55, max: .55, crit });
+    if (texts.length < 60) texts.push({ x: e.x + rand(-8, 8), y: e.y - e.r - 2, t: Math.round(d), life: .55, max: .55, crit, col: warded ? '#8d9491' : undefined });
     sfx('hit');
   }
+  if (crit && !quiet) starburst(e, d);
   if (e.hp <= 0) kill(e);
   return d;
+}
+// A crit hits half again as hard, and a loud one (not an aura tick) bursts into a little gold star: its points fly out
+// to the nearest few enemies and each takes half the hit. Splash hits can't crit, so it never chains.
+const CRIT_X = 1.5, STAR_N = 3, STAR_R = 90, STAR_K = .5;
+function starburst(e, d) {
+  const x = e.x, y = e.y, tg = [];
+  near(x, y, STAR_R + 30, o => { if (o !== e && !o.dead && !o.under && (o.x - x) ** 2 + (o.y - y) ** 2 < (STAR_R + o.r) ** 2) tg.push(o); });
+  tg.sort((a, b) => ((a.x - x) ** 2 + (a.y - y) ** 2) - ((b.x - x) ** 2 + (b.y - y) ** 2));
+  for (let i = 0; i < 5 && parts.length < 600; i++) { const a = i / 5 * TAU - Math.PI / 2; parts.push({ x, y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, life: .28, max: .28, col: '#fff2a8', s: 4 }); }
+  sfx('crit');
+  for (const o of tg.slice(0, STAR_N)) {
+    arcs.push(Object.assign(mkArc(x, y, o.x, o.y), { col: '#ffe7a0' }));
+    o.starSplash = true; hit(o, d * STAR_K / S.dmg, undefined, undefined, true); o.starSplash = false;
+    if (texts.length < 70) texts.push({ x: o.x + rand(-6, 6), y: o.y - o.r - 2, t: Math.round(d * STAR_K), life: .5, max: .5, col: '#ffe7a0' });
+  }
 }
 // small, steady damage (auras, clouds) shows as one number every couple of ticks instead of a flood of tiny ones
 function tickNum(e, d, key, col) {
@@ -1073,15 +1175,18 @@ function dropGem(x, y, v) {
 // pickup kinds: icon, colour, and the word shown when you grab an attack one
 const PICK = { heart: ['♥', '#ff6b8a'], magnet: ['◎', '#6fd3ff'], zap: ['⚡', '#b69cff', 'Thunderclap!'], blast: ['✹', '#ff9a4d', 'Fire ring!'], freeze: ['❄', '#9ff0ff', 'Cold snap!'], frenzy: ['»', '#ffe066', 'Frenzy!'] };
 const crowdK = () => clamp(40 / Math.max(40, enemies.length), .12, 1);
+// drops thin out much faster than the heart mix does, so big waves don't bury the field in pickups
+const dropK = () => clamp(Math.pow(40 / Math.max(40, enemies.length), 1.5), .03, 1), PICK_MAX = 6, PICK_LIFE = 30;
 function dropPickup(x, y, kind) {
   // hearts make up less of the mix in a big crowd, and half as much again in the endless night, so it can still kill you
   if (!kind) { const h = .4 * Math.sqrt(crowdK()) * (endless ? .5 : 1); let r = Math.random() * (1 - .4 + h); kind = r < h ? 'heart' : (r -= h) < .22 ? 'magnet' : r < .32 ? 'zap' : r < .42 ? 'blast' : r < .51 ? 'freeze' : 'frenzy'; }
-  pickups.push({ x, y, kind, ph: rand(0, TAU) });
+  pickups.push({ x, y, kind, ph: rand(0, TAU), life: PICK_LIFE });
 }
 function kill(e) {
   e.dead = true; if (e.type === 'burrow' || e.type === 'shield' || e.type === 'drag') { run.foes = run.foes || {}; run.foes[e.type] = 1; if (Object.keys(run.foes).length === 3) award('foes3'); }
   if (endless && !e.boss && e.type !== 'drone') run.endPts += endK(); // a squash is worth 1 point, like before dawn, times the endless multiplier
   if (e.type !== 'drone') { kills++; if (kills === 1000) award('k1000'); } sfx('kill');
+  if (e.type === 'drone' && e.hive && e.hive.guard && e.hive.guard.kind === 'drones') guardProgress(e.hive, 1);
   burst(e.x, e.y, e.col, e.boss ? 90 : e.elite ? 22 : 7, e.boss ? 420 : 170);
   if (e.type === 'split' && !e.noSplit) for (let i = 0; i < 3; i++) spawn('mini', e.x + rand(-12, 12), e.y + rand(-12, 12));
   if (e.boss) {
@@ -1102,7 +1207,7 @@ function kill(e) {
   } else {
     if (e.carry) { award('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU) }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
     if (e.xp > 0) dropGem(e.x, e.y, e.xp);
-    const r = Math.random() * (nm ? 2 : 1), ck = crowdK(); if (!e.noDrop && ((e.elite && r < .45 * Math.max(.3, ck)) || r < .011 * ck)) dropPickup(e.x, e.y); // Nightmare drops half as often, and crowds drop less
+    const r = Math.random() * (nm ? 2 : 1), ck = dropK(); if (!e.noDrop && pickups.length < PICK_MAX && ((e.elite && r < .4 * Math.max(.12, ck)) || r < .01 * ck)) dropPickup(e.x, e.y); // Nightmare drops half as often, crowds drop far less, and only a few lie around at once
   }
 }
 let dmgLog = {};
@@ -1118,30 +1223,102 @@ function hurtPlayer(d, src) {
     for (const e of enemies) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 300 && !e.boss) { e.kx += dx / d * 700; e.ky += dy / d * 700; } }
     rings.push({ x: P.x, y: P.y, r0: 10, r1: 300, life: .6, max: .6, col: '#ff6b8a', w: 8 }); say('Second Wind', 'Up again, once', 2); sfx('level');
   }
-  if (P.hp <= 0) {
-    P.hp = 0; state = 'dying'; dropRun(); dieT = 1.1; shake(20); sfx('boom');
-    burst(P.x, P.y, '#ffe066', 70, 380); rings.push({ x: P.x, y: P.y, r0: 10, r1: 260, life: .6, max: .6, col: '#ffe066', w: 8 });
+  if (P.hp <= 0) die('over');
+}
+// Dying takes a few seconds so you see it happen: the world freezes, your light sputters and goes out, your
+// fireflies scatter into the dark, the bug flips over and drops, and one last spark drifts up from where it fell.
+// End run and Restart in the pause menu go through the same thing. after: 'over' shows the results, 'restart' flies again.
+const DIE_T = 4.2, DIE_FALL = 1.5, DIE_LAND = 2.3;
+let dieAfter = 'over', dieFx = null;
+function die(after) {
+  if (!P || !['play', 'pause', 'levelup'].includes(state)) return;
+  for (const id of ['pause', 'levelup']) $(id).classList.add('hidden');
+  $('topbtns').classList.add('hidden'); $('dashBtn').classList.add('hidden');
+  P.hp = 0; P.dashT = 0; P.joy = 0; state = 'dying'; dropRun(); dieT = DIE_T; dieAfter = after || 'over'; hitstop = 0; joy = null;
+  shake(16); flashT = .45; whiteT = .18; sfx('die');
+  burst(P.x, P.y, '#ff5f8f', 24, 240); burst(P.x, P.y, '#ffe066', 30, 320);
+  rings.push({ x: P.x, y: P.y, r0: 10, r1: 150, life: .5, max: .5, col: '#ffe066', w: 6 });
+  // each firefly in your trail flees outward, away from where you fell
+  dieFx = { t: 0, wing: P.wing, y: 0, landed: false, spark: null, banner: false, flip: Math.cos(P.face) < 0,
+    flies: flight.map(f => { const a = Math.atan2(f.y - P.y, f.x - P.x) + rand(-.7, .7), v = rand(70, 150); return { x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 25, ph: rand(0, TAU), fade: rand(1.6, 2.6) }; }) };
+}
+function dieUpdate(dt) {
+  const D = dieFx; if (!D) return; dieT -= dt; D.t += dt; const t = D.t;
+  fx(dt);
+  D.wing += dt * 30 * Math.max(0, 1 - t / DIE_FALL); // the wings slow and stop
+  for (const f of D.flies) { f.x += f.vx * dt; f.y += f.vy * dt + Math.sin(t * 6 + f.ph) * 12 * dt; f.vx *= 1 - .5 * dt; f.vy *= 1 - .5 * dt; }
+  // bits of light flake off while it sputters
+  if (t < DIE_FALL && Math.random() < dt * 14 * (1 - t / DIE_FALL) && parts.length < 600) parts.push({ x: P.x + rand(-8, 8), y: P.y + rand(-6, 4), vx: rand(-30, 30), vy: rand(20, 70), life: .7, max: .7, col: '#ffe066', s: rand(2, 3.5) });
+  D.y = t < DIE_FALL ? 0 : 34 * Math.min(1, ((t - DIE_FALL) / (DIE_LAND - DIE_FALL)) ** 2);
+  if (t >= DIE_LAND && !D.landed) { // it hits the ground
+    D.landed = true; shake(5); sfx('thud');
+    for (let i = 0; i < 14 && parts.length < 600; i++) { const a = rand(Math.PI * 1.05, Math.PI * 1.95), v = rand(30, 90); parts.push({ x: P.x + rand(-10, 10), y: P.y + D.y + 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .5, life: .8, max: .8, col: '#55605a', s: rand(2.5, 4.5) }); }
+    D.spark = { x: P.x, y: P.y + D.y - 4, life: 1.8, max: 1.8 };
+  }
+  if (D.spark) { D.spark.life -= dt; D.spark.y -= 26 * dt; D.spark.x += Math.sin(t * 3) * 10 * dt; }
+  if (t >= .9 && !D.banner) { D.banner = true; say('Your light went out', dieAfter === 'restart' ? 'Flying out again' : '', DIE_T - .9); }
+  dark += (.9 * Math.min(1, t / 2.2) - dark) * Math.min(1, dt * 3); // the night closes in around the body
+  if (dieT <= 0) {
+    dieFx = null; dark = 0;
+    if (dieAfter === 'restart') { finish(false); start(daily); } else finish(false);
   }
 }
+// after the light is out, any key or tap skips the rest
+const skipDie = () => { if (state === 'dying' && dieFx && dieFx.t > DIE_LAND) dieT = Math.min(dieT, .05); };
+function drawDying(ctx) {
+  const D = dieFx; if (!D) return; const t = D.t;
+  // the scattering fireflies, fading into the dark
+  for (const f of D.flies) {
+    const a = clamp(1 - t / f.fade, 0, 1); if (a <= 0) continue;
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .8; ctx.drawImage(glow('#ffe9a0'), f.x - 13, f.y - 13, 26, 26);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; const ff = ART.FIREFLY[Math.floor(t * 10 + f.ph) % 2]; ctx.drawImage(ff, Math.round(f.x - ff.width), Math.round(f.y - ff.height), ff.width * 2, ff.height * 2);
+  }
+  ctx.globalAlpha = 1;
+  // the light sputters like a bulb going out: on, off, dimmer each time, then gone
+  const fade = Math.max(0, 1 - t / DIE_FALL), on = Math.sin(t * 41) * Math.sin(t * 17 + 1) > -.25 || t < .15, lit = fade * (on ? 1 : .12);
+  const by = P.y + D.y;
+  if (lit > .01) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = .28 * lit; ctx.drawImage(glow('#ffd34d'), P.x - 330 * lit, by - 330 * lit, 660 * lit, 660 * lit);
+    ctx.globalAlpha = lit; ctx.drawImage(glow(ch.col), P.x - 32, by - 32, 64, 64);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
+  // the bug: shivers, greys out, flips onto its back as it drops
+  const id = Object.keys(CHARS).find(key => CHARS[key] === ch) || 'glow', fr = ART.BUGS[BUG_OF[id]][Math.sin(D.wing) > 0 ? 0 : 1];
+  const grey = clamp((t - .3) / 1.6, 0, 1), sh = t < DIE_FALL ? Math.sin(t * 60) * 1.6 * (t / DIE_FALL) : 0, upside = t >= DIE_FALL + .12;
+  const tc = deadTint.c; if (tc.width !== fr.width || tc.height !== fr.height) { tc.width = fr.width; tc.height = fr.height; }
+  const c2 = deadTint.x; c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, tc.width, tc.height); c2.drawImage(fr, 0, 0);
+  c2.globalCompositeOperation = 'source-atop'; c2.fillStyle = 'rgba(132,138,134,' + (grey * .7).toFixed(3) + ')'; // drains to ash grey c2.fillRect(0, 0, tc.width, tc.height);
+  ctx.save(); ctx.translate(P.x + sh, by); ctx.imageSmoothingEnabled = false; ctx.scale(D.flip ? -1 : 1, upside ? -1 : 1);
+  ctx.globalAlpha = D.landed ? Math.max(.6, 1 - (t - DIE_LAND) * .25) : 1;
+  ctx.drawImage(tc, -fr.width * PX / 2, -fr.height * PX / 2 - 2, fr.width * PX, fr.height * PX); ctx.restore(); ctx.globalAlpha = 1;
+  // one last spark leaves the body and drifts up
+  if (D.spark && D.spark.life > 0) {
+    const s = D.spark, k = s.life / s.max, b = k * (.75 + .25 * Math.sin(t * 9));
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = b; ctx.drawImage(glow('#ffe9a0'), s.x - 22, s.y - 22, 44, 44);
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#fff6cf'; ctx.fillRect(Math.round(s.x) - 1.5, Math.round(s.y) - 1.5, 3, 3); ctx.globalAlpha = 1;
+  }
+}
+const deadTint = (() => { const c = document.createElement('canvas'); c.width = c.height = 1; return { c, x: c.getContext('2d') }; })();
 
 /* ---------- weapons ---------- */
 function fireBolt() {
   const l = wl.bolt, t = nearest(P.x, P.y, 540 * S.area); if (!t) return false;
-  const n = [1, 1, 2, 2, 3, 4, 6][l - 1] + (TR.twin ? 1 : 0), a0 = Math.atan2(t.y - P.y, t.x - P.x);
+  const n = [1, 1, 2, 2, 3, 3, 5][l - 1] + (TR.twin ? 1 : 0), a0 = Math.atan2(t.y - P.y, t.x - P.x);
   for (let i = 0; i < n; i++) {
     const a = a0 + (i - (n - 1) / 2) * .13;
-    bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 5, dmg: [12, 15, 16, 19, 21, 24, 22][l - 1], pierce: [1, 1, 2, 2, 3, 3, 3][l - 1], life: .95, hit: [] });
+    bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 5, dmg: [13, 15, 16, 17, 18, 19, 18][l - 1], pierce: [1, 1, 2, 2, 2, 2, 2][l - 1], life: .95, hit: [] });
   }
   sfx('shoot'); return true;
 }
 function fireNova() {
-  const l = wl.nova, ev = l >= 7, R = (ev ? 300 : 110 + 26 * l) * S.area, dmg = ev ? 100 : 18 + 10 * l;
+  const l = wl.nova, ev = l >= 7, R = (ev ? 300 : 110 + 26 * l) * S.area, dmg = ev ? 88 : 16 + 9 * l;
   src = 'nova'; near(P.x, P.y, R + 50, e => { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < R + e.r) hit(e, dmg, dx / d * 430, dy / d * 430); });
   rings.push({ x: P.x, y: P.y, r0: 10, r1: R, life: .35, max: .35, col: '#ff7ad9', w: 7 }); sfx('nova'); shake(3);
 }
 function fireZap() {
   const l = wl.zap; let cur = nearest(P.x, P.y, 330 * S.area); if (!cur) return false;
-  const ev = l >= 7, done = [], dmg = ev ? 55 : 12 + 6 * l; let px = P.x, py = P.y;
+  const ev = l >= 7, done = [], dmg = ev ? 46 : 17 + 7 * l; let px = P.x, py = P.y;
   for (let i = 0; i < (ev ? 12 : 3 + l) && cur; i++) {
     arcs.push(mkArc(px, py, cur.x, cur.y)); done.push(cur); px = cur.x; py = cur.y;
     src = 'zap'; hit(cur, dmg); burst(px, py, '#b69cff', 3, 120);
@@ -1154,36 +1331,36 @@ function fireFly() {
   const l = wl.fly, n = [2, 2, 3, 3, 4, 5, 7][l - 1]; if (!enemies.length) return false;
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU);
-    bullets.push({ k: 'fly', x: P.x, y: P.y, a, sp: 340, vx: 0, vy: 0, r: 6, dmg: 14 + 6 * l, boom: l >= 2, pierce: 0, life: 3, hit: [], tg: null });
+    bullets.push({ k: 'fly', x: P.x, y: P.y, a, sp: 340, vx: 0, vy: 0, r: 6, dmg: l >= 7 ? 44 : 16 + 4.5 * l, boom: l >= 2, pierce: 0, life: 3, hit: [], tg: null });
   }
   return true;
 }
 function fireThorn() {
   const l = wl.thorn, ev = l >= 7, t = nearest(P.x, P.y, 600 * S.area); if (!t) return false;
   const n = ev ? 3 : l >= 4 ? 2 : 1, a0 = Math.atan2(t.y - P.y, t.x - P.x);
-  for (let i = 0; i < n; i++) bullets.push({ k: 'thorn', x: P.x, y: P.y, a: a0 + (i - (n - 1) / 2) * .55, v: 900, vx: 0, vy: 0, r: (ev ? 28 : 16 + 1.6 * l) * S.area, dmg: ev ? 42 : 11 + 5 * l, pierce: 1e9, life: 3, hit: [], back: false, rot: 0 });
+  for (let i = 0; i < n; i++) bullets.push({ k: 'thorn', x: P.x, y: P.y, a: a0 + (i - (n - 1) / 2) * .55, v: 900, vx: 0, vy: 0, r: (ev ? 28 : 16 + 1.6 * l) * S.area, dmg: ev ? 48 : 12 + 5.5 * l, pierce: 1e9, life: 3, hit: [], back: false, rot: 0 });
   sfx('shoot'); return true;
 }
 function dropSpore() {
   const l = wl.spore, ev = l >= 7, life = ev ? 4.5 : 2.6 + .2 * l, r = (ev ? 100 : 46 + 7 * l) * S.area, z = zones[zones.length - 1];
   if (z && !ev && (z.x - P.x) ** 2 + (z.y - P.y) ** 2 < r * r * .8) { z.life = z.max; return; }
-  zones.push({ x: P.x, y: P.y, r, life, max: life, tick: 0, dps: ev ? 54 : 8 + 5.5 * l, bloom: ev });
+  zones.push({ x: P.x, y: P.y, r, life, max: life, tick: 0, dps: ev ? 44 : 7 + 4.5 * l, bloom: ev });
 }
 // scythe blades only cover the outer half of their reach, so anything that gets in close slips under them
-const orbSpec = () => { const o = wl.orbit >= 7 ? { n: 5, R: 190 * S.area, dmg: 70, w: .5 } : { n: 2 + ((wl.orbit - 1) >> 1), R: (100 + 8 * wl.orbit) * S.area, dmg: 14 + 6 * (wl.orbit - 1), w: .45 }; o.Ri = o.R * .5; return o; };
+const orbSpec = () => { const o = wl.orbit >= 7 ? { n: 5, R: 190 * S.area, dmg: 58, w: .5 } : { n: 2 + ((wl.orbit - 1) >> 1), R: (100 + 8 * wl.orbit) * S.area, dmg: 14 + 6 * (wl.orbit - 1), w: .45 }; o.Ri = o.R * .5; return o; };
 const frostR = () => (wl.frost >= 7 ? 190 : 85 + 14 * wl.frost) * S.area;
 function weapons(dt) {
   quietT -= dt; const hs = frenzyT > 0 ? 2 : 1; for (const k in cds) cds[k] -= dt * hs;
-  if (wl.bolt && cds.bolt <= 0) cds.bolt = fireBolt() ? [.68, .56, .5, .46, .42, .36, .24][wl.bolt - 1] * S.cd : .1;
+  if (wl.bolt && cds.bolt <= 0) cds.bolt = fireBolt() ? [.68, .56, .5, .47, .45, .42, .3][wl.bolt - 1] * S.cd : .1;
   if (wl.nova && cds.nova <= 0) { fireNova(); cds.nova = (wl.nova >= 7 ? 1.5 : 3.3 - .3 * wl.nova) * S.cd; }
   if (wl.thorn && cds.thorn <= 0) cds.thorn = fireThorn() ? (wl.thorn >= 7 ? 1.1 : 1.6) * S.cd : .15;
-  if (wl.spore && cds.spore <= 0) { dropSpore(); cds.spore = (wl.spore >= 7 ? 1.4 : .5) * S.cd; } // Full Bloom's clouds roam, so fewer of them at once
+  if (wl.spore && cds.spore <= 0) { dropSpore(); cds.spore = (wl.spore >= 7 ? 1.6 : .6) * S.cd; } // Full Bloom's clouds roam, so fewer of them at once
   if (wl.frost >= 7 && cds.freeze <= 0) {
     cds.freeze = 4 * S.cd; const R = frostR(); rings.push({ x: P.x, y: P.y, r0: 10, r1: R, life: .4, max: .4, col: '#9ff0ff', w: 8 }); sfx('nova');
     near(P.x, P.y, R + 50, e => { if (!e.boss && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < (R + e.r) ** 2) e.frz = 1.2; });
   }
-  if (wl.zap && cds.zap <= 0) cds.zap = fireZap() ? (wl.zap >= 7 ? 1 : 1.5) * S.cd : .15;
-  if (wl.fly && cds.fly <= 0) cds.fly = fireFly() ? 1.5 * S.cd : .2;
+  if (wl.zap && cds.zap <= 0) cds.zap = fireZap() ? (wl.zap >= 7 ? 1 : 1.25) * S.cd : .15;
+  if (wl.fly && cds.fly <= 0) cds.fly = fireFly() ? 1.3 * S.cd : .2;
   if (TR.swarm && flight.length && (swarmT -= dt * hs) <= 0) { // Swarm: up to five of your fireflies take a shot
     swarmT = 1.6 * S.cd; const n = Math.min(5, flight.length), step = flight.length / n;
     for (let i = 0; i < n; i++) { const f = flight[Math.floor(i * step)], t = nearest(f.x, f.y, 340); if (!t) continue; const a = Math.atan2(t.y - f.y, t.x - f.x); bullets.push({ k: 'bolt', sw: true, x: f.x, y: f.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 4, dmg: 8 + P.level * .5, pierce: 1, life: .7, hit: [] }); }
@@ -1203,7 +1380,7 @@ function weapons(dt) {
     if (frostT <= 0) {
       // cooldown reduction makes the aura tick faster, not harder
       frostT = .25 * S.cd; const l = wl.frost, R = frostR();
-      src = 'frost'; near(P.x, P.y, R + 50, e => { if ((e.x - P.x) ** 2 + (e.y - P.y) ** 2 < (R + e.r) ** 2) { e.slowT = .5; e.slowF = e.boss ? .85 : 1 - (.25 + .05 * l); tickNum(e, hit(e, (8 + 6 * l) * .25, undefined, undefined, true), 'fa', '#9ff0ff'); } });
+      src = 'frost'; near(P.x, P.y, R + 50, e => { if ((e.x - P.x) ** 2 + (e.y - P.y) ** 2 < (R + e.r) ** 2) { e.slowT = .5; e.slowF = e.boss ? .85 : 1 - (.25 + .05 * l); tickNum(e, hit(e, (l >= 7 ? 60 : 8 + 6 * l) * .25, undefined, undefined, true), 'fa', '#9ff0ff'); } });
     }
   }
 }
@@ -1233,6 +1410,7 @@ function ringOfLight(poly) {
   for (const e of enemies.slice()) if (!e.dead && !e.under && inPoly(e.x, e.y, poly)) {
     c++; const ready = e.boss && !(e.flareCd > T), corona = ready && e.kind === 2; // bosses shrug off the special effect for a while after it lands
     if (corona) { e.stun = 2.5; e.beam = 0; e.bt = 3; e.flareCd = T + 9; say('Corona broken!', '', 1.6); } else if (ready && e.kind === 4) { e.stun = 1.5; e.flareCd = T + 6; }
+    if (e.guard && e.guard.kind === 'flare') guardProgress(e, 1);
     src = 'flare'; hit(e, tut ? 99999 : corona ? dmg * 3 : dmg);
   }
   webs = webs.filter(w => !inPoly(w.x, w.y, poly));
@@ -1266,7 +1444,7 @@ function flightUpdate(dt) {
   // every few seconds the whole flight flashes in sync and stings whatever is near each firefly
   syncT -= dt;
   if (syncT <= 0) {
-    syncT = 2.4;
+    syncT = 2.4 * S.cd;
     if (flight.length) {
       const dmg = 5 + .4 * flight.length;
       src = 'flight'; for (const f of flight) { f.fl = .3; near(f.x, f.y, 90, e => { if ((e.x - f.x) ** 2 + (e.y - f.y) ** 2 < (40 + e.r) ** 2) hit(e, dmg, undefined, undefined, true); }); }
@@ -1292,7 +1470,7 @@ function flightUpdate(dt) {
 function gainXP(v) {
   P.xp += v * S.xp;
   if (tut && !tut.lvl) { P.xp = Math.min(P.xp, P.next - 1); return; } // the tutorial hands out levels itself
-  while (P.xp >= P.next) { P.xp -= P.next; P.level++; P.next = Math.floor(5 + P.level * 4 + P.level * P.level * .35); pending++; }
+  while (P.xp >= P.next) { P.xp -= P.next; P.level++; P.next = Math.floor(5 + P.level * 4.2 + P.level * P.level * .38); pending++; } // bigger waves drop more sparks, so levels cost a little more
 }
 function choices() {
   const ws = [], ps = [];
@@ -1307,9 +1485,13 @@ function choices() {
   for (const k in PASSIVES) if (pv(k) < PASSIVES[k].max) ps.push({ kind: 'p', id: k });
   const rnd = daily ? mkRng(1, offerN++) : Math.random;
   const sh = a => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+  // a weapon at its top level still waiting on its boost: that boost is offered for sure the first time, then stays three times as likely
+  const want = new Set(Object.keys(wl).filter(k => wl[k] >= evoAt && wl[k] < 7 && !pv(EVO[k].req)).map(k => EVO[k].req));
   // anything you already own is four times as likely to be offered as something new, so builds fill out before they spread
-  const wt = c => (c.kind === 'w' ? (wl[c.id] || 0) : pv(c.id)) > 0 ? 4 : 1, pool = ws.concat(ps), out = [];
+  const wt = c => (c.kind === 'p' && want.has(c.id) ? 3 : 1) * ((c.kind === 'w' ? (wl[c.id] || 0) : pv(c.id)) > 0 ? 4 : 1), pool = ws.concat(ps), out = [];
   if (evs.length) out.push(sh(evs).pop());
+  run.evoHint = run.evoHint || [];
+  for (const id of want) if (!run.evoHint.includes(id) && out.length < nC) { const i = pool.findIndex(c => c.kind === 'p' && c.id === id); if (i >= 0) { out.push(pool.splice(i, 1)[0]); run.evoHint.push(id); } }
   while (out.length < nC && pool.length) { let r = rnd() * pool.reduce((a, c) => a + wt(c), 0), i = 0; for (; i < pool.length - 1; i++) if ((r -= wt(pool[i])) < 0) break; out.push(pool.splice(i, 1)[0]); }
   while (out.length < nC) out.push({ kind: 'heal', id: 'heal' + out.length });
   // the tutorial's second level-up makes sure your starting weapon is on offer, so you can level it
@@ -1362,7 +1544,7 @@ function choose(i, force) {
   const c = curChoices[i]; if (!c) return;
   if (c.kind === 'w') wl[c.id] = (wl[c.id] || 0) + 1;
   else if (c.kind === 'e') { wl[c.id] = 7; if (!tut) { award('evo1'); if (Object.values(wl).filter(v => v >= 7).length >= 3) award('evo3'); } { const nw = daily || tut ? null : Object.keys(W_NODE).find(k => !grown(W_NODE[k]) && !run.extraW.includes(k)); if (nw) run.extraW.push(nw); say(EVO[c.id].name + '!', WEAPONS[c.id].name + ' evolved. Room for one more weapon' + (nw ? ', and ' + WEAPONS[nw].name + ' joins the pool' : ''), 3.2); } whiteT = .2; sfx('win'); }
-  else if (c.kind === 'p') { pl[c.id] = pv(c.id) + 1; recompute(); if (c.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 25); }
+  else if (c.kind === 'p') { pl[c.id] = pv(c.id) + 1; recompute(); if (c.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 15); }
   else P.hp = Math.min(P.maxhp, P.hp + 40);
   if (tut) { tut.picked = c; tut.lvl = false; tut.offer = null; }
   sfx('select'); pending--; $('levelup').classList.add('hidden');
@@ -1396,7 +1578,7 @@ function fx(dt) {
   if (banner && (banner.t -= dt) <= 0) banner = null;
 }
 function update(dt) {
-  T += dt; if (!boss) RT += dt; if (endless) { endT += dt; if (endT >= 300) award('endless5'); } if (killsDawn < 0 && RT >= 360) killsDawn = kills;
+  T += dt; if (!boss) RT += dt; { const f = Math.exp(-dt / 25); for (const k in dmgRecent) dmgRecent[k] *= f; } if (endless) { endT += dt; if (endT >= 300) award('endless5'); } if (killsDawn < 0 && RT >= 360) killsDawn = kills;
   // input
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let iy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
@@ -1420,13 +1602,13 @@ function update(dt) {
   if (S.regen) P.hp = Math.min(P.maxhp, P.hp + S.regen * dt);
 
   if (tut) tutorialUpdate(dt); else director(dt);
-  buildGrid();
+  buildGrid(); focus = guardFocus();
 
   // enemies
   const farR = viewR() * 2.1, pr = P.r - 2;
   for (const e of enemies) {
     if (e.dead) continue;
-    e.flash -= dt; e.orbT -= dt; e.slowT -= dt;
+    e.flash -= dt; e.orbT -= dt; e.slowT -= dt; if (e.exposed > 0) e.exposed -= dt; if (e.guard) guardTick(e, dt);
     let dx = P.x - e.x, dy = P.y - e.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
     if (e.type === 'drone') { // drones ride a ring around their hive
       const h = e.hive; if (!h || h.dead) { e.dead = true; continue; }
@@ -1459,29 +1641,30 @@ function update(dt) {
         e.hd = Math.atan2(vy, vx);
       } else if (e.type === 'spit') {
         if (d < 210) { vx = -dx * sp * .7; vy = -dy * sp * .7; } else if (d < 290) { vx = -dy * sp * .6; vy = dx * sp * .6; }
-        e.t -= dt; if (e.t <= 0 && d < 420 && !(e.frz > 0)) { e.t = 2.6; ebullet(e.x, e.y, Math.atan2(dy, dx), 170); }
+        e.t -= dt; if (e.t <= 0 && d < 440 && !(e.frz > 0)) { e.t = 2.1; ebullet(e.x, e.y, Math.atan2(dy, dx), 205); }
       } else if (e.type === 'boom') {
         if (e.fuse > 0) {
           e.fuse -= dt; vx *= .2; vy *= .2;
           if (e.fuse <= 0) {
-            rings.push({ x: e.x, y: e.y, r0: 10, r1: 88, life: .3, max: .3, col: '#ff7b3b', w: 9 }); sfx('nova'); shake(5);
-            if (d < 88 + P.r) hurtPlayer(12 * (1 + Math.min(.7, T / 600)), 'bomber blast');
+            rings.push({ x: e.x, y: e.y, r0: 10, r1: 100, life: .3, max: .3, col: '#ff7b3b', w: 9 }); sfx('nova'); shake(5);
+            if (d < 100 + P.r) hurtPlayer(14 * (1 + Math.min(.8, T / 540)), 'bomber blast');
             e.xp = 0; kill(e); continue;
           }
-        } else if (d < 72) e.fuse = .8;
+        } else if (d < 80) e.fuse = .7;
       } else if (e.type === 'ghost') {
         e.t -= dt;
         if (e.mode === 'wind') { vx = vy = 0; if (e.t <= 0) { e.mode = 'lunge'; e.t = .45; } }
-        else if (e.mode === 'lunge') { vx = e.cx * 380; vy = e.cy * 380; if (e.t <= 0) { e.mode = ''; e.t = 2.2; } }
-        else if (d < 250 && e.t <= 0) { e.mode = 'wind'; e.t = .65; e.cx = dx; e.cy = dy; }
+        else if (e.mode === 'lunge') { vx = e.cx * 450; vy = e.cy * 450; if (e.t <= 0) { e.mode = ''; e.t = 1.8; } }
+        else if (d < 270 && e.t <= 0) { e.mode = 'wind'; e.t = .55; e.cx = dx; e.cy = dy; }
       } else if (e.type === 'burrow') {
-        // tunnels toward you, surfaces where you were standing after a visible crack, then dives again
+        // tunnels to where you're heading, comes up right underneath you after a visible crack, then dives again
         e.t -= dt;
         if (!e.mode) { e.mode = 'dig'; e.under = true; e.t = rand(2.2, 3.4); }
         if (e.mode === 'dig') {
           if (Math.random() < dt * 14 && parts.length < 600) parts.push({ x: e.x + rand(-5, 5), y: e.y + rand(-3, 3), vx: rand(-20, 20), vy: rand(-40, -10), life: .45, max: .45, col: '#6a4026', s: 3 });
-          if ((d < 46 || e.t <= 0) && d < 420) { e.mode = 'rise'; e.t = .8; }
-        } else if (e.mode === 'rise') { vx = vy = 0; if (e.t <= 0) { e.mode = 'up'; e.under = false; e.t = 2.4; burst(e.x, e.y, '#8a5a32', 14, 160); shake(3); sfx('hit'); if (d < 46 + P.r) hurtPlayer(e.dmg * 1.3, 'burrower'); } }
+          const lx = P.x + mvx * P.speed * .3 - e.x, ly = P.y + mvy * P.speed * .3 - e.y, ld = Math.hypot(lx, ly) || 1; vx = lx / ld * sp; vy = ly / ld * sp;
+          if (d < 26 || (e.t <= 0 && d < 70)) { e.mode = 'rise'; e.t = .7; }
+        } else if (e.mode === 'rise') { vx = vy = 0; if (e.t <= 0) { e.mode = 'up'; e.under = false; e.t = 2.4; burst(e.x, e.y, '#8a5a32', 14, 160); shake(3); sfx('hit'); if (d < 50 + P.r) hurtPlayer(e.dmg * 1.6, 'burrower'); } }
         else if (e.mode === 'up') { vx *= .45; vy *= .45; if (e.t <= 0) { e.mode = 'dive'; e.t = .35; } }
         else if (e.mode === 'dive') { vx = vy = 0; if (e.t <= 0) { e.mode = 'dig'; e.under = true; e.t = rand(2.4, 3.6); burst(e.x, e.y, '#6a4026', 8, 100); } }
       } else if (e.type === 'shield') {
@@ -1493,9 +1676,9 @@ function update(dt) {
         // circles at range, stops to line up a strike (the line shows), then shoots along it
         e.t -= dt;
         if (!e.mode) { e.mode = 'hover'; e.t = rand(1.5, 2.8); e.orb = Math.random() < .5 ? 1 : -1; }
-        if (e.mode === 'hover') { const want = d > 240 ? 1 : d < 180 ? -1 : 0; vx = dx * sp * want - dy * sp * e.orb * .9; vy = dy * sp * want + dx * sp * e.orb * .9 + Math.sin(T * 9 + e.ph) * 40; if (e.t <= 0 && d < 420) { e.mode = 'aim'; e.t = .6; e.cx = dx; e.cy = dy; } }
+        if (e.mode === 'hover') { const want = d > 240 ? 1 : d < 180 ? -1 : 0; vx = dx * sp * want - dy * sp * e.orb * .9; vy = dy * sp * want + dx * sp * e.orb * .9 + Math.sin(T * 9 + e.ph) * 40; if (e.t <= 0 && d < 420) { e.mode = 'aim'; e.t = .55; e.cx = dx; e.cy = dy; } }
         else if (e.mode === 'aim') { vx = vy = 0; if (e.t <= 0) { e.mode = 'strike'; e.t = .55; sfx('dash'); } }
-        else if (e.mode === 'strike') { vx = e.cx * 640; vy = e.cy * 640; if (Math.random() < .6 && parts.length < 600) parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: .25, max: .25, col: '#4ec8a8', s: 4 }); if (e.t <= 0) { e.mode = 'hover'; e.t = rand(2.2, 3.2); } }
+        else if (e.mode === 'strike') { vx = e.cx * 700; vy = e.cy * 700; if (Math.random() < .6 && parts.length < 600) parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: .25, max: .25, col: '#4ec8a8', s: 4 }); if (e.t <= 0) { e.mode = 'hover'; e.t = rand(2.2, 3.2); } }
       } else if (e.type === 'dart') { const w = Math.sin(T * 5 + e.ph) * .5; vx += -dy * sp * w; vy += dx * sp * w; }
       near(e.x, e.y, e.r + 22, o => {
         if (o === e || e.under) return; const ax = e.x - o.x, ay = e.y - o.y, dd = ax * ax + ay * ay, rr = (e.r + o.r) * .92;
@@ -1534,7 +1717,7 @@ function update(dt) {
         src = b.sw ? 'swarm' : b.k; hit(e, b.dmg, b.vx * .12, b.vy * .12);
         if (b.boom) {
           const R = 70 * S.area; rings.push({ x: b.x, y: b.y, r0: 6, r1: R, life: .22, max: .22, col: '#9dff8a', w: 4 });
-          near(b.x, b.y, R + 50, o => { if (o !== e && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < (R + o.r) ** 2) hit(o, b.dmg * .8); });
+          near(b.x, b.y, R + 50, o => { if (o !== e && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < (R + o.r) ** 2) hit(o, b.dmg * .6); });
         }
         if (b.pierce-- > 0) b.hit.push(e); else b.dead = true;
       }
@@ -1558,18 +1741,19 @@ function update(dt) {
   for (const z of zones) {
     z.life -= dt; z.tick -= dt;
     if (z.tick <= 0) { z.tick = .25 * S.cd; src = 'spore'; near(z.x, z.y, z.r + 50, e => { if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 < (z.r + e.r) ** 2) tickNum(e, hit(e, z.dps * .25, undefined, undefined, true), 'sa', '#d6ff5c'); }); }
-    { const t = nearest(z.x, z.y, z.bloom ? 340 : 260, sporeTaken) || nearest(z.x, z.y, z.bloom ? 340 : 260); if (t) { sporeTaken.push(t); const dx = t.x - z.x, dy = t.y - z.y, dd = Math.hypot(dx, dy) || 1, v = (z.bloom ? 110 : 70) * dt; if (dd > 6) { z.x += dx / dd * Math.min(v, dd); z.y += dy / dd * Math.min(v, dd); } } }
+    // once every target has a cloud, spares drift over slowly, so a lone boss can't be buried under all of them at once
+    { const fr = nearest(z.x, z.y, z.bloom ? 340 : 260, sporeTaken), t = fr || nearest(z.x, z.y, z.bloom ? 340 : 260); if (t) { sporeTaken.push(t); const dx = t.x - z.x, dy = t.y - z.y, dd = Math.hypot(dx, dy) || 1, v = (z.bloom ? 110 : 70) * (fr ? 1 : .3) * dt; if (dd > 6) { z.x += dx / dd * Math.min(v, dd); z.y += dy / dd * Math.min(v, dd); } } }
   }
   zones = zones.filter(z => z.life > 0);
   for (const z of embers) {
     z.life -= dt; z.tick -= dt;
-    if (z.tick <= 0) { z.tick = .25; src = 'ember'; near(z.x, z.y, z.r + 50, e => { if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 < (z.r + e.r) ** 2) hit(e, z.dps * .25, undefined, undefined, true); }); }
+    if (z.tick <= 0) { z.tick = .25 * S.cd; src = 'ember'; near(z.x, z.y, z.r + 50, e => { if ((e.x - z.x) ** 2 + (e.y - z.y) ** 2 < (z.r + e.r) ** 2) hit(e, z.dps * .25, undefined, undefined, true); }); }
   }
   embers = embers.filter(z => z.life > 0);
   // enemy bullets
   for (const b of ebullets) {
     b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
-    if ((b.x - P.x) ** 2 + (b.y - P.y) ** 2 < (b.r + P.r - 3) ** 2 && P.inv <= 0) { hurtPlayer(9 + Math.min(7, T / 60), 'bullet'); b.life = 0; }
+    if ((b.x - P.x) ** 2 + (b.y - P.y) ** 2 < (b.r + P.r - 3) ** 2 && P.inv <= 0) { hurtPlayer(11 + Math.min(9, T / 45), 'bullet'); b.life = 0; }
   }
   // gems
   gemComboT -= dt; if (gemComboT <= 0) gemCombo = 0;
@@ -1584,6 +1768,7 @@ function update(dt) {
   }
   // pickups
   for (const k of pickups) {
+    if ((k.life -= dt) <= 0) { k.dead = true; continue; }
     if ((k.x - P.x) ** 2 + (k.y - P.y) ** 2 < (P.r + 20) ** 2) {
       k.dead = true; sfx('pick');
       if (k.kind === 'heart') { P.hp = Math.min(P.maxhp, P.hp + 50); burst(P.x, P.y, '#ff6b8a', 16, 180); texts.push({ x: P.x, y: P.y - 24, t: '+50', life: .9, max: .9, heal: true }); }
@@ -1686,13 +1871,18 @@ function tutSpawn(n, type, speed) {
   for (let i = 0; i < n; i++) { const a = rand(0, TAU), R = rand(240, 320), e = spawn(type, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); e.speed = speed; }
 }
 // a tight cluster of tough, motionless targets for practising rings
+// a guarded toad for the vulnerabilities step: it sits still while its weak side creeps round
+function tutGuard() {
+  for (const e of enemies) e.dead = true;
+  const a = rand(.5, Math.PI - .5), e = spawn('brute', P.x + Math.cos(a) * 200, P.y + Math.sin(a) * 200); e.speed = 0; e.hp = e.maxhp = 500; guardUp(e, 'side', 70); // below you, clear of the tutorial box
+}
 function tutDummies() {
   const a = rand(0, TAU), cx = P.x + Math.cos(a) * 220, cy = P.y + Math.sin(a) * 220;
   for (let i = 0; i < 3; i++) { const b = i / 3 * TAU, e = spawn('brute', cx + Math.cos(b) * 20, cy + Math.sin(b) * 20); e.speed = 0; e.hp = e.maxhp = 600; }
 }
 // Each step shows its line, waits until you've done the thing, then gives you a few seconds to play with it
 // (the gold bar counts that time down) before the next line types in. Levels only come when a step hands one out.
-const wName = () => WEAPONS[ch.w].name, partner = () => PASSIVES[EVO[ch.w].req].name;
+const chW = () => WEAPONS[ch.w].name, partner = () => PASSIVES[EVO[ch.w].req].name;
 function tutLevel(offer) { tut.lvl = true; tut.offer = offer || null; P.xp = 0; P.level++; P.next = Math.floor(5 + P.level * 4 + P.level * P.level * .35); pending = 1; }
 const TUT = [
   { text: () => isTouch() ? 'Drag anywhere on the screen to fly around.' : 'Fly around with <b>WASD</b> or the arrow keys. Clicking and dragging works too.',
@@ -1708,11 +1898,14 @@ const TUT = [
   { text: () => 'Your fireflies trail behind you. Fly a curve around these sleeping brutes, then <b>dash</b>. Whatever is between you and your trail burns.',
     enter: () => { while (flight.length < 16) flight.push({ x: P.x, y: P.y, fl: .4 }); tutDummies(); }, dummies: true, done: t => ringsMade > t.r0,
     after: 10, then: () => 'That\'s a ring. It\'s your strongest move when a crowd closes in.' },
+  { text: () => 'All bosses have <b>vulnerabilities</b>. When one is guarded, nothing hurts it until you do what its ' + iconImg(cross(), 2) + ' <b>crosshair</b> asks. This toad only feels hits from the marked side, so fly round to it.',
+    enter: () => tutGuard(), guardDummy: true, done: t => t.broke,
+    after: 9, then: () => 'Guard broken! It\'s stunned and takes extra damage for a moment. Every boss guards its own way, and the crosshair and the line under its health bar always show you how.' },
   { text: () => 'When the bar fills, you <b>level up</b> and pick an upgrade. Weapons attack on their own, and boosts make everything you have better. Pick one.',
     enter: () => { tut.lvlAfterRead = 'any'; }, done: t => t.picked, keep: ['wisp', 45, 5], after: 10, then: () => 'That\'s yours now. Give it a few seconds on these.' },
-  { text: () => 'Picking something you already own <b>levels it up</b>, and the things you own come up more often. Level up your ' + wName() + ' this time.',
+  { text: () => 'Picking something you already own <b>levels it up</b>, and the things you own come up more often. Level up your ' + chW() + ' this time.',
     enter: () => { tut.lvlAfterRead = 'own'; }, done: t => t.picked, keep: ['wisp', 45, 5], after: 10, then: () => 'Every weapon goes up to <b>level 6</b> and gets stronger each time.' },
-  { text: () => 'Every weapon has a <b>partner boost</b>. Get a weapon to level 6 while you own its partner and it <b>evolves</b>. Your ' + wName() + ' is ready, and ' + partner() + ' is its partner, so pick the evolution.',
+  { text: () => 'Every weapon has a <b>partner boost</b>. Get a weapon to level 6 while you own its partner and it <b>evolves</b>. Your ' + chW() + ' is ready, and ' + partner() + ' is its partner, so pick the evolution.',
     enter: () => { wl[ch.w] = 6; pl[EVO[ch.w].req] = Math.max(1, pv(EVO[ch.w].req)); recompute(); tut.lvlAfterRead = 'any'; }, done: t => t.picked,
     keep: ['wisp', 50, 8], after: 10, then: () => isTouch() ? 'Evolutions are a big jump, so it pays to plan your picks around each weapon and its partner.' : 'Evolutions are a big jump. When you pick upgrades, hover a card and its partner lights up, so you can plan ahead.' },
   { text: () => 'That\'s everything. Play around for a bit before the real night starts.',
@@ -1723,12 +1916,12 @@ let tutTypeT = 0;
 function tutType(html) {
   const el = $('tutText'), letters = []; clearInterval(tutTypeT); el.innerHTML = html;
   if (tut) tut.readAt = performance.now() + (reduceMotion ? 0 : el.textContent.length * 14) + Math.max(4400, el.textContent.length * 50);
-  const walk = n => { for (const c of [...n.childNodes]) { if (c.nodeType === 3) { const f = document.createDocumentFragment(); for (const q of c.textContent) { const sp = document.createElement('span'); sp.className = 'u'; sp.textContent = q; f.appendChild(sp); letters.push(sp); } c.replaceWith(f); } else walk(c); } };
+  const walk = n => { for (const c of [...n.childNodes]) { if (c.nodeType === 3) { const f = document.createDocumentFragment(); for (const q of c.textContent) { const sp = document.createElement('span'); sp.className = 'u'; sp.textContent = q; f.appendChild(sp); letters.push(sp); } c.replaceWith(f); } else if (c.tagName === 'IMG') { c.classList.add('u'); letters.push(c); } else walk(c); } };
   if (reduceMotion) return; walk(el);
-  let i = 0; tutTypeT = setInterval(() => { for (let k = 0; k < 2 && i < letters.length; k++) letters[i++].className = ''; if (i >= letters.length) clearInterval(tutTypeT); }, 28);
+  let i = 0; tutTypeT = setInterval(() => { for (let k = 0; k < 2 && i < letters.length; k++) letters[i++].classList.remove('u'); if (i >= letters.length) clearInterval(tutTypeT); }, 28);
 }
 function tutNext() {
-  tut.step++; tut.dashed = false; tut.moved = 0; tut.time = 0; tut.hold = null; tut.picked = null; tut.met = false; tut.lvlAfterRead = null; tut.k0 = kills; tut.x0 = P.level * 1e4 + P.xp; tut.f0 = flight.length; tut.r0 = ringsMade;
+  tut.step++; tut.broke = false; tut.dashed = false; tut.moved = 0; tut.time = 0; tut.hold = null; tut.picked = null; tut.met = false; tut.lvlAfterRead = null; tut.k0 = kills; tut.x0 = P.level * 1e4 + P.xp; tut.f0 = flight.length; tut.r0 = ringsMade;
   $('tutGo').classList.remove('on');
   if (tut.step >= TUT.length) {
     tut.end = 4; save.tut = true; persist(); sfx('win'); award('first');
@@ -1743,6 +1936,7 @@ function tutorialUpdate(dt) {
   const st = TUT[tut.step]; tut.time += dt;
   if (st.keep && enemies.length < st.keep[2]) tutSpawn(1, st.keep[0], st.keep[1]);
   if (st.dummies && !enemies.length && tut.hold == null) tutDummies();
+  if (st.guardDummy && !tut.broke && !enemies.some(e => e.guard && !e.dead)) tutGuard();
   const read = performance.now() >= tut.readAt; // nothing new appears until the current line has been read
   if (tut.lvlAfterRead && read) { tutLevel(tut.lvlAfterRead === 'own' ? 'own' : null); tut.lvlAfterRead = null; }
   if (tut.hold != null) { // practice time after the goal
@@ -1872,7 +2066,8 @@ function toggleMute() {
   $('muteBtn').style.opacity = muted ? .4 : 1; try { localStorage.setItem('firefliers.muted', muted ? '1' : '0'); } catch (e) {}
 }
 $('muteBtn').style.opacity = muted ? .4 : 1;
-$('againBtn').onclick = () => start(daily); $('restartBtn').onclick = () => { payAmber(); start(daily); }; $('shareBtn').onclick = copyResult;
+$('againBtn').onclick = () => start(daily); $('restartBtn').onclick = () => { if (tut) { start(daily); return; } die('restart'); };
+$('endBtn').onclick = () => { if (tut) { toMenu(); return; } die('over'); }; $('shareBtn').onclick = copyResult;
 $('resumeBtn').onclick = () => togglePause(false);
 $('dmgBtn').onclick = () => { const h = $('overDmg').classList.toggle('hidden'); $('dmgBtn').textContent = h ? 'Damage' : 'Hide damage'; };
 $('menuBtn').onclick = toMenu; $('havenGoBtn').onclick = () => toHaven();
@@ -1916,12 +2111,14 @@ addEventListener('keydown', e => {
   } else if (state === 'pause') { if (e.code === 'Escape' || e.code === 'KeyP') togglePause(); }
   else if (state === 'levelup') { const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Numpad1', 'Numpad2', 'Numpad3', 'Numpad4'].indexOf(e.code); if (n >= 0) choose(n % 4); else if (e.code === 'KeyR') reroll(); }
   else if (state === 'over') { if (e.code === 'Enter') start(daily); }
+  else if (state === 'dying') skipDie();
   if (e.code === 'KeyM') toggleMute();
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; joy = null; togglePause(true); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { togglePause(true); snapRun(); } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointerdown', skipDie);
 cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' && !touchUI) { touchUI = true; if (state === 'play') $('dashBtn').classList.remove('hidden'); }
   if (e.button === 2) { dash(); return; }
@@ -3333,14 +3530,53 @@ function drawEnemy(e) {
     if (e.type === 'jar' && e.carry) { ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow('#ffe9a0'), e.x - 16, e.y - 16, 32, 32); ctx.globalCompositeOperation = 'source-over'; }
   }
   if (e.slowT > 0 && !e.boss) { ctx.strokeStyle = '#9ff0ff66'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.25, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+  if (!e.boss && e.guard) drawGuard(e);
+  // a warded elite carries the icon of the weapon it shrugs off, struck through in red
+  if (e.ward) {
+    const ic = weaponIcon(e.ward), w = ic.width * 1.3, h = ic.height * 1.3, bx = Math.round(e.x - w / 2), by = Math.round(e.y - r - 16 - h);
+    ctx.fillStyle = 'rgba(5,6,8,.8)'; ctx.fillRect(bx - 2, by - 2, w + 4, h + 4); ctx.strokeStyle = '#e8604c'; ctx.lineWidth = 1.5; ctx.strokeRect(bx - 2, by - 2, w + 4, h + 4);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(ic, bx, by, w, h);
+    ctx.fillStyle = '#e8604c'; for (let i = 0; i < w; i += 2) ctx.fillRect(bx + i, by + h - i * h / w - 2, 2.5, 2.5);
+  }
   if ((e.elite || e.type === 'brute') && e.hp < e.maxhp) { ctx.fillStyle = '#000a'; ctx.fillRect(e.x - r, e.y - r - 10, r * 2, 3); ctx.fillStyle = '#fff'; ctx.fillRect(e.x - r, e.y - r - 10, r * 2 * Math.max(0, e.hp / e.maxhp), 3); }
+}
+// the crosshair: the one symbol for "this is the weak spot" or "do this to break the guard". Gold ring, four ticks, a white pip.
+let CROSS = null;
+const cross = () => CROSS || (CROSS = ART.px(15, 15, (c, dot) => {
+  const gold = new Set();
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) { const d = Math.hypot(x - 7, y - 7); if (Math.abs(d - 5.4) < .62 || ((x === 7 || y === 7) && d > 2.4 && d < 4.6) || ((x === 7 || y === 7) && d > 5.5 && d < 7.2)) gold.add(x + ',' + y); }
+  for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) if (!gold.has(x + ',' + y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => gold.has((x + a) + ',' + (y + b)))) dot(x, y, '#1a1206');
+  for (const q of gold) { const [x, y] = q.split(',').map(Number); dot(x, y, Math.hypot(x - 6, y - 6) < 6 && (x < 7 || y < 7) ? '#ffe7a0' : '#f2c14e'); }
+  dot(7, 7, '#ffffff');
+}));
+function drawCross(x, y, s) { const c = cross(), k = s * (1 + Math.sin(T * 7) * .08), w = c.width * k; ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(x - w / 2), Math.round(y - w / 2), w, w); }
+// a guarded foe: a pale shell with the guard's progress in gold, and the crosshair where it's needed
+function drawGuard(e) {
+  const g = e.guard, x = e.x, y = e.y, R = e.r * 1.45, pl = .5 + .5 * Math.sin(T * 6), f = clamp(g.got / g.need, 0, 1);
+  ctx.strokeStyle = 'rgba(5,6,8,.7)'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = 'rgba(214,226,232,' + (.55 + pl * .3).toFixed(2) + ')'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]); ctx.lineDashOffset = -T * 20; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  if (f > 0) { ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, R, -Math.PI / 2, -Math.PI / 2 + TAU * f); ctx.stroke(); }
+  if (g.kind === 'side' || g.kind === 'back') {
+    const a = g.kind === 'side' ? g.ang : e.face + Math.PI, ok = guardOK(e), far = R + (e.boss ? 140 : 90);
+    ctx.fillStyle = 'rgba(242,193,78,' + (ok ? .2 : .1) + ')'; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, far, a - GUARD_ARC, a + GUARD_ARC); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(242,193,78,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.arc(x, y, far, a - GUARD_ARC, a + GUARD_ARC); ctx.stroke(); ctx.setLineDash([]);
+    drawCross(x + Math.cos(a) * (R + 22), y + Math.sin(a) * (R + 22), 2.4);
+  } else if (g.kind === 'close') {
+    const rr = e.r + GUARD_CLOSE; ctx.fillStyle = 'rgba(242,193,78,' + (guardOK(e) ? .1 : .04) + ')'; ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(242,193,78,.6)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.arc(x, y, rr, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    drawCross(x, y - R - 20, 2.4);
+  } else if (g.kind === 'drones') { for (const dr of e.slots) if (dr && !dr.dead) drawCross(dr.x, dr.y - dr.r - 14, 1.6); }
+  else { // flare and dash: the crosshair sits right on it
+    if (g.kind === 'dash') { ctx.fillStyle = 'rgba(230,250,244,' + (.12 + pl * .08).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill(); }
+    drawCross(x, y, 3.2);
+  }
 }
 function drawBoss(e, left) {
   const k = e.kind, jit = (e.mode === 'wind' || e.mode === 'slam') ? rand(-3, 3) : 0, x = e.x + jit, y = e.y, r = e.r;
   const sp = sprite(['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'][k]), s = sp.px * r / sp.r0;
   let fr = Math.floor(T * sp.fps + e.ph) % 2, flip = false, sx = 1, sy = 1, al, look = e;
   if (k === 0 && e.mode === 'slam') { sx = 1.14; sy = .86; if (Math.floor(T * 20) % 2) look = { flash: 1 }; }
-  if (k === 1) { flip = left; if (e.mode === 'inhale' || e.mode === 'spit') fr = 2; if (e.mode === 'charge') flip = e.cx < 0; if (e.mode === 'wind' && Math.floor(T * 20) % 2) look = { flash: 1 }; }
+  if (k === 1) { flip = e.guard && e.guard.kind === 'back' ? Math.cos(e.face) < 0 : left; if (e.mode === 'inhale' || e.mode === 'spit') fr = 2; if (e.mode === 'charge') flip = e.cx < 0; if (e.mode === 'wind' && Math.floor(T * 20) % 2) look = { flash: 1 }; }
   if (k === 2) {
     const st = e.stun > 0; fr = st ? 2 : fr;
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = st ? .22 : .85 + Math.sin(T * 3) * .1; ctx.drawImage(glow('#ffb347'), x - r * 2.7, y - r * 2.7, r * 5.4, r * 5.4);
@@ -3361,7 +3597,9 @@ function drawBoss(e, left) {
     ctx.lineCap = 'butt'; ctx.globalCompositeOperation = 'source-over';
   }
   if (k === 3 && e.mode === 'crouch') { ctx.strokeStyle = 'rgba(125,224,192,.85)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.arc(e.tx, e.ty, 105, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
-  if (k === 5 && e.shield) { ctx.strokeStyle = 'rgba(255,220,120,' + (.5 + Math.sin(T * 6) * .2).toFixed(2) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r * 1.38, 0, TAU); ctx.stroke(); }
+  if (k === 5 && e.shield && !e.guard) { ctx.strokeStyle = 'rgba(255,220,120,' + (.5 + Math.sin(T * 6) * .2).toFixed(2) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r * 1.38, 0, TAU); ctx.stroke(); }
+  if (e.exposed > 0 && !e.guard) { ctx.strokeStyle = 'rgba(242,193,78,' + (.4 + Math.sin(T * 12) * .25).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, TAU); ctx.stroke(); }
+  if (e.guard) drawGuard(e);
 }
 function render() {
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -3420,6 +3658,7 @@ function render() {
   // pickups
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const k of pickups) {
+    if (k.life < 5 && Math.floor(T * 8) % 2) continue; // blinks for its last few seconds
     const c = PICK[k.kind][1], y = k.y + Math.sin(T * 3 + k.ph) * 3;
     ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow(c), k.x - 34, y - 34, 68, 68); ctx.globalCompositeOperation = 'source-over';
     const bead = ART.PICKUPS[k.kind]; ctx.imageSmoothingEnabled = false; ctx.drawImage(bead, Math.round(k.x - bead.width * .8), Math.round(y - bead.height * .8), bead.width * 1.6, bead.height * 1.6);
@@ -3454,7 +3693,7 @@ function render() {
     ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); if (a) ctx.rotate(a); ctx.drawImage(sp, -sp.width * k / 2, -sp.height * k / 2, sp.width * k, sp.height * k); ctx.restore();
   }
   ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  for (const a of arcs) { ctx.globalAlpha = a.life / a.max; ctx.strokeStyle = '#d9ccff'; ctx.lineWidth = 3; ctx.beginPath(); a.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+  for (const a of arcs) { ctx.globalAlpha = a.life / a.max; ctx.strokeStyle = a.col || '#d9ccff'; ctx.lineWidth = 3; ctx.beginPath(); a.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
   ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   // moons
   if (wl.orbit && alive) {
@@ -3515,7 +3754,7 @@ function render() {
     ctx.fillStyle = 'rgba(5,7,8,.85)'; ctx.fillRect(P.x - 21, P.y + 26, 42, 7);
     ctx.fillStyle = P.hp / P.maxhp < .3 ? '#ff6a50' : '#d9574a'; ctx.fillRect(P.x - 20, P.y + 27, 40 * clamp(P.hp / P.maxhp, 0, 1), 5);
     if (frenzyT > 0) { ctx.fillStyle = '#ffe066'; ctx.fillRect(P.x - 20, P.y + 34, 40 * Math.min(1, frenzyT / 10), 3); }
-  }
+  } else if (state === 'dying') drawDying(ctx);
   // damage numbers
   for (const t of texts) {
     ctx.globalAlpha = Math.min(1, t.life / t.max * 2);
@@ -3602,6 +3841,13 @@ function render() {
     ctx.fillStyle = '#c23b3b'; ctx.fillRect(x + 2, y + 2, (w - 4) * f, 6); ctx.fillStyle = 'rgba(255,190,170,.35)'; ctx.fillRect(x + 2, y + 2, (w - 4) * f, 2);
     ctx.strokeStyle = '#d8d2c2'; ctx.lineWidth = 1.5;
     for (const [cx, d] of [[x - 4, 1], [x + w + 4, -1]]) { ctx.beginPath(); ctx.moveTo(cx + d * 9, y - 4); ctx.lineTo(cx, y - 4); ctx.lineTo(cx, y + 14); ctx.lineTo(cx + d * 9, y + 14); ctx.stroke(); }
+    if (boss.guard) { // the bar greys out and the crosshair line says how to break the guard
+      ctx.fillStyle = 'rgba(141,148,145,.75)'; ctx.fillRect(x + 2, y + 2, (w - 4) * f, 6);
+      ctx.fillStyle = '#f2c14e'; ctx.fillRect(x + 2, y + 9, (w - 4) * clamp(boss.guard.got / boss.guard.need, 0, 1), 3);
+      ctx.font = '18px ' + F; const tip = GUARD_TIP[boss.guard.kind], tw = ctx.measureText(tip).width, c = cross();
+      ctx.imageSmoothingEnabled = false; ctx.drawImage(c, Math.round(VW / 2 - tw / 2 - c.width * 2 - 8), y + 18, c.width * 2, c.width * 2);
+      ctx.textAlign = 'center'; txt(tip, VW / 2 + c.width, y + 33, '#f2c14e');
+    }
   }
   // joystick
   const ja = touchUI && state === 'play' && joyAnchor();
@@ -4078,7 +4324,7 @@ function frame(now) {
     if (hitstop > 0) { hitstop -= dt; dt *= .15; }
     update(dt); music();
   } else if (state === 'levelup') { music();
-  } else if (state === 'dying') { fx(dt * .6); dieT -= dt; if (dieT <= 0) finish(false); }
+  } else if (state === 'dying') dieUpdate(dt);
   if (state !== 'menu' || where === 'menu') render();
   if (state === 'menu' && where === 'menu') { cam.x += dt * 16; cam.y += dt * 6; } // the meadow drifts slowly behind the menu
   requestAnimationFrame(frame);
@@ -4089,7 +4335,7 @@ requestAnimationFrame(frame);
 
 // small hook for automated playtests
 window.__glow = { sprite, SPRITES, get dmgDone() { return dmgDone; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
+  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
 })();
 </script>
 </body>
