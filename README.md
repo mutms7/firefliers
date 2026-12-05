@@ -73,7 +73,9 @@ Then go to http://localhost:8765.
 
 ## How it's built
 
-Everything is in `index.html`: the graphics are drawn on a canvas (the creatures are pixel art, written as small grids of characters and shaded in code when the game loads), the sound effects and music are synthesized with the Web Audio API, and the only thing loaded from outside is the Pixelify Sans font from Google Fonts (it falls back to a system font offline).
+Everything is in `index.html`: the graphics are drawn on a canvas (the creatures are pixel art, written as small grids of characters and shaded in code when the game loads), the sound effects are synthesized with the Web Audio API, and the only thing loaded from outside is the Pixelify Sans font from Google Fonts (it falls back to a system font offline).
+
+The music is the one thing that lives outside that file. It's 19 public-domain (CC0) chiptune tracks in `music/`, credited in [music/CREDITS.md](music/CREDITS.md), and the game picks from a different pool depending on where you are: calm tracks in the menu and the Haven, three stages of run music that get more intense after each boss, boss themes, two harder themes for the last boss, and a short sunrise piece at dawn. Songs crossfade into each other, a shuffle keeps the same one from coming back too soon, pausing muffles whatever's playing, and Settings shows what's on with a button to skip it. If the files can't load, the old built-in synth takes over.
 
 The daily challenge works without a server. The day's bug, upgrade offers, and enemy waves all come from a hash of the UTC date, so two people who open the game on the same day get the same run.
 

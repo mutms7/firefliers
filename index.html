@@ -569,9 +569,9 @@ function music(dt) {
   // a muffled pause, a softer level-up
   const cut = state === 'pause' ? 650 : state === 'levelup' ? 2400 : 20000, duck = state === 'pause' ? .55 : state === 'levelup' ? .8 : 1;
   mFilt.frequency.setTargetAtTime(cut, now, .12); mDuck.gain.setTargetAtTime(duck, now, .15);
-  // a boss, the dawn or silence come in at once; going back to the run waits a moment, so a quick boss rush doesn't churn tracks
+  // every change comes in at once except a boss fight giving way to the run, which waits a moment so a boss rush doesn't churn tracks
   if (want !== mWant) { mWant = want; mWantT = 0; } else mWantT += dt || 0;
-  const urgent = want === null || want === 'boss' || want === 'final' || want === 'dawn' || mMood === null;
+  const urgent = !(want && want.startsWith('run') && (mMood === 'boss' || mMood === 'final'));
   if (want !== mMood || (mHeld && want !== null)) {
     if (want === null) { if (mCur && !mHeld) { deckOut(mCur, state === 'dying' ? 1.6 : .4); mHeld = true; } }
     else if (mHeld && want === mMood && mCur) { // back from a pause in the sound: pick up where it was
