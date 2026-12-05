@@ -18,6 +18,7 @@ const ENEMY_SHOT = (rim, mid, core, size = 7) => px(size + 2, size + 2, (c, dot)
 const ENEMY_SHOTS = {
   'Beetle spit': ENEMY_SHOT('#ff4a8a', '#c0205a', '#3a0418'), 'Maw spit': ENEMY_SHOT('#ff5a4a', '#b01c24', '#2a0408', 9), 'Eclipse ember': ENEMY_SHOT('#ff7a3a', '#c03a10', '#2a0a04'),
   'Shade orb': ENEMY_SHOT('#c8a0ff', '#4a2080', '#0a0418'), 'Hive sting': ENEMY_SHOT('#ffb03a', '#a04a10', '#2a1004', 5), 'Generic shot': ENEMY_SHOT('#ff4a6a', '#a01838', '#24040e'),
+  'Weaver needle': ENEMY_SHOT('#ff5ac8', '#a01878', '#26041c', 5), 'Gloom orb': ENEMY_SHOT('#d070ff', '#6a1a9a', '#14031f', 9),
 };
 const SHOCKWAVE = [0, 1].map(f => px(34, 34, (c, dot) => { const r = 10 + f * 5; for (let a = 0; a < TAU; a += .015) { for (const [dr, col] of [[0, '#ffffff'], [-1, '#c8a0ff'], [1, '#9070e0'], [2, '#4a2080']]) dot(Math.round(17 + Math.cos(a) * (r + dr)), Math.round(17 + Math.sin(a) * (r + dr)), col); } }));
 const WEB = px(26, 26, (c, dot) => { const col = 'rgba(220,255,245,.85)'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let r = 0; r < 12.5; r += .5) dot(Math.round(13 + Math.cos(a) * r), Math.round(13 + Math.sin(a) * r), col); } for (const R of [4, 8, 12]) for (let i = 0; i < 8; i++) { const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU; for (let t = 0; t <= 1; t += .08) dot(Math.round(13 + (Math.cos(a0) * (1 - t) + Math.cos(a1) * t) * R), Math.round(13 + (Math.sin(a0) * (1 - t) + Math.sin(a1) * t) * R), col); } });
