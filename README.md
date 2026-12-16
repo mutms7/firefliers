@@ -8,12 +8,12 @@ I wanted something a friend could open from a link and be playing ten seconds la
 
 ## Why it's fun to come back to
 
-- **A daily challenge you can compare.** Once a day everyone gets the same bug, the same upgrade cards, and the same waves, so the only difference is how you play it. When the run ends you can copy your result and paste it into a group chat.
+- **A daily challenge you can compare.** Once a day everyone gets the same bug, the same upgrade cards, the same waves, and the same luck (crits and pickup drops roll from the day's seed), so the only difference is how you play it. When the run ends you can copy your result and paste it into a group chat.
 - **Your flight is a weapon.** Stray fireflies are lost out in the dark. Rescue them and they trail behind you in a long glowing line. When you dash, everything caught between you and that trail burns, so the shape you fly decides what you hit. Nightjars swoop in to snatch the firefly at the end of the line, and you can chase them down to free it.
 - **Six bosses, three per run, in a random order.** The Gloom slams out shockwaves you have to dash through. The Maw inhales to drag you in and eat fireflies off your rope. The Eclipse sweeps beams across the dark until you catch it in a dash flare to break its corona. The Weaver pins you in sticky webs and pounces. The Shade is your own shadow, walking the trail you leave, so you can never double back. The Hive hides behind a ring of drones, and they only grow back a while after you've cleared every one. Run too far from a boss and it catches up in its own way (the Gloom sinks and bursts up ahead of you, the Eclipse opens a wormhole, the Weaver swings in on a silk line), and when a boss goes down it takes everything else on screen with it.
-- **Stats, history, and achievements.** Every run is logged, with a stats screen and 18 achievements to chase, and the pause and game over screens show how much damage each weapon dealt. These are saved in your browser.
+- **Stats, history, and achievements.** Every run is logged, with a stats screen and 20 achievements to chase (each one pays out amber for the Root Tree), and the pause and game over screens show how much damage each weapon dealt. These are saved in your browser.
 - **Every run is a different build.** There are 8 weapons and you can only carry 5, each one evolves into a stronger form if you pair it with the right boost, and the cards you're offered change every time.
-- **Five bugs to unlock.** Each one starts with a different weapon and plays differently, like the fast, fragile Moth or the slow, armored Beetle. You unlock them by playing well.
+- **A home between runs.** After your first night you can visit the Haven, a little walkable hub where Glim the old moth gives you the tour, Wick keeps your records, and Pell fishes for stars at the pond. The amber you earn in runs grows the Root Tree there, which unlocks new weapons, new tricks for your dash and trail, and two more bugs: the fast, fragile Moth and the slow, armored Beetle, each starting with its own weapon.
 - **It gets harder when you're ready.** Beat the third boss to see the dawn, then keep going in endless mode or turn on Nightmare.
 
 A copied daily result looks like this:
@@ -73,7 +73,7 @@ Then go to http://localhost:8765.
 
 ## How it's built
 
-Everything is in `index.html`: the graphics are drawn on a canvas (the creatures are pixel art, written as small grids of characters and shaded in code when the game loads), the sound effects are synthesized with the Web Audio API, and the only thing loaded from outside is the Pixelify Sans font from Google Fonts (it falls back to a system font offline).
+Everything is in `index.html`: the graphics are drawn on a canvas (the creatures are pixel art, written as small grids of characters and shaded in code when the game loads), the sound effects are synthesized with the Web Audio API, and the only thing loaded from outside is the Jersey 20 font from Google Fonts (it falls back to a system font offline).
 
 The music is the one thing that lives outside that file. It's 19 public-domain (CC0) chiptune tracks in `music/`, credited in [music/CREDITS.md](music/CREDITS.md), and the game picks from a different pool depending on where you are: calm tracks in the menu and the Haven, three stages of run music that get more intense after each boss, boss themes, two harder themes for the last boss, and a short sunrise piece at dawn. Songs crossfade into each other, a shuffle keeps the same one from coming back too soon, pausing muffles whatever's playing, and Settings shows what's on with a button to skip it. If the files can't load, the old built-in synth takes over.
 
@@ -83,4 +83,4 @@ For tuning balance, `window.__glow` exposes the game state and an `update(dt)` s
 
 ## What's next
 
-A shared leaderboard for the daily challenge, permanent upgrades that carry between runs, and new meadows with their own enemies and bosses.
+A shared leaderboard for the daily challenge, opening the Market, the Pond and the Old Road in the Haven, and new meadows with their own enemies and bosses.
