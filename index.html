@@ -4948,17 +4948,24 @@ const ERRANDS = {
   flight: { sum: 0, tiers: [10, 16, 24], text: n => 'Finish a run with ' + n + ' fireflies' },
   last:   { sum: 0, tiers: [150, 240, 0], text: n => 'Last ' + fmt(n) + ' in one run' },
   clean:  { sum: 1, tiers: [0, 0, 1], text: () => 'Beat a boss without getting hit' },
-  dawn:   { sum: 1, tiers: [0, 0, 1], text: () => 'See the dawn' },
+  dawn:   { sum: 1, tiers: [0, 0, 1], text: () => 'See the dawn', ready: () => save.stats.wins >= 3 }, // only once dawns are something you do, not a wall
 };
+const errandReady = k => !ERRANDS[k].ready || ERRANDS[k].ready();
 const ROAD_PAY = [6, 10, 16], ROAD_BONUS = 8;
 function roadToday() {
   const d = today(); let i = 0; const rng = () => hash32(seedOf(d) ^ 0x0ad0ad ^ Math.imul(++i, 0x85EBCA6B)), used = new Set(), list = [];
-  for (let tier = 0; tier < 3; tier++) { const ok = Object.keys(ERRANDS).filter(k => ERRANDS[k].tiers[tier] && !used.has(k)); const k = ok[Math.floor(rng() * ok.length)]; used.add(k); list.push({ k, n: ERRANDS[k].tiers[tier], tier }); }
+  for (let tier = 0; tier < 3; tier++) {
+    const ok = Object.keys(ERRANDS).filter(k => ERRANDS[k].tiers[tier] && !used.has(k)); let k = ok[Math.floor(rng() * ok.length)];
+    // an errand you're not ready for re-rolls from the same seed, so everyone who is ready still gets the same board
+    if (!errandReady(k)) { const rest = ok.filter(errandReady); k = rest[Math.floor(rng() * rest.length)]; }
+    used.add(k); list.push({ k, n: ERRANDS[k].tiers[tier], tier });
+  }
   return { day: d, list };
 }
 function roadState() {
   const d = today(); let r = save.road;
   if (!r || r.day !== d) { const t = roadToday(); r = save.road = { day: d, list: t.list, prog: {}, got: [0, 0, 0], bonus: 0, seen: r ? r.seen : 0 }; persist(); }
+  else if (r.list.some((e, i) => !r.got[i] && !errandReady(e.k))) { const t = roadToday(); r.list = r.list.map((e, i) => r.got[i] || errandReady(e.k) ? e : t.list[i]); persist(); } // a board handed out before you were ready
   return r;
 }
 const roadDone = (r, e) => (r.prog[e.k] || 0) >= e.n;
