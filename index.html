@@ -125,7 +125,7 @@
   .mk-prev{position:static;width:220px;height:172px;background:#080b0c;border:1px solid var(--line);image-rendering:pixelated;touch-action:auto}
   .mk-say{margin:0;min-height:72px;font-size:18px;color:var(--ink);line-height:1.3;text-align:center}
   .mk-tabs{display:flex;gap:6px;margin-bottom:8px}.mk-tabs .btn{flex:1}.mk-tabs .btn[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
-  .mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:min(46vh,360px);overflow:auto;padding:2px}
+  .mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-content:start;gap:8px;height:min(46vh,360px);overflow:auto;padding:2px}
   .mk-item{--c:var(--line2);display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;text-align:left;padding:8px 10px;background:#0c1011;border:1px solid var(--line);border-left:3px solid var(--c);transition:transform .1s,background .1s}
   .mk-item .ic{grid-row:span 2;width:56px;height:56px;display:grid;place-items:center}
   .mk-item b{font-weight:400;font-size:20px;color:var(--ink)}.mk-item span{font-size:18px;color:var(--dim)}
@@ -134,7 +134,7 @@
   .mk-item:hover,.mk-item:focus-visible{background:#141a1a;outline:none;transform:translateY(-2px)}
   .mk-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
   .mk-foot .btn{display:inline-flex;gap:8px;align-items:center;font-size:22px;padding:8px 18px}.mk-foot .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
-  @media (max-width:640px){.mk{grid-template-columns:1fr;gap:8px}.mk-side{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;gap:4px 10px}.mk-prev{grid-row:span 2;width:120px;height:94px}.mk-say{min-height:0;font-size:18px;text-align:left}.mk-grid{grid-template-columns:1fr 1fr;max-height:34vh}.mk-item{padding:6px 8px;gap:2px 8px}.mk-item .ic{width:40px;height:40px}.mk-item .ic img{max-width:40px;height:auto}.mk-foot{margin-top:6px}}
+  @media (max-width:640px){.mk{grid-template-columns:1fr;gap:8px}.mk-side{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;gap:4px 10px}.mk-prev{grid-row:span 2;width:120px;height:94px}.mk-say{min-height:0;font-size:18px;text-align:left}.mk-grid{grid-template-columns:1fr 1fr;height:34vh}.mk-item{padding:6px 8px;gap:2px 8px}.mk-item .ic{width:40px;height:40px}.mk-item .ic img{max-width:40px;height:auto}.mk-foot{margin-top:6px}}
   .hp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px}
   .hp-head h2{margin:0;padding:0;border:0;color:var(--gold);font-size:clamp(28px,5vw,40px)}
   .hp-head .btn{padding:6px 8px!important;display:grid;place-items:center}
@@ -4902,11 +4902,11 @@ function openPond() {
   }
   go.onclick = () => { sfx('select'); if (st === 'idle') cast(); else if (st === 'caught') { st = 'idle'; catchFx = null; pell(pd.casts ? pick(PELL_FISH.ready) : PELL_FISH.none); ui(); } else reel(); go.focus(); };
   wcv.addEventListener('pointerdown', () => { if (!go.disabled) go.click(); });
-  const onKey = e => { if (!ov.isConnected) { removeEventListener('keydown', onKey); return; } if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); go.click(); } };
+  const onKey = e => { if (!wcv.isConnected) { removeEventListener('keydown', onKey); return; } if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); go.click(); } };
   addEventListener('keydown', onKey);
   pell(pd.casts ? pick(PELL_FISH.ready) : PELL_FISH.none); ui();
   function step() {
-    if (!ov.isConnected) return;
+    if (!wcv.isConnected) { delete ov.dataset.st; return; }
     const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), T2 = now / 1000; last = now;
     if (st === 'wait' && (t -= dt) <= 0) { star = pondPick(); const a = rnd(0, TAU); star.x = B[0] + Math.cos(a) * 70; star.y = B[1] + Math.sin(a) * 30; st = 'swim'; t = .9; }
     else if (st === 'swim') { const k = Math.min(1, dt * 3.2); star.x += (B[0] - star.x) * k; star.y += (B[1] + 3 - star.y) * k; if ((t -= dt) <= 0) { st = 'bite'; t = STAR_RARE[star.c.r].win; ripples.push({ x: B[0], y: B[1], r: 1, a: 1 }); sfx('pick'); } }
@@ -5219,9 +5219,9 @@ function glimIntro() {
     { focus: 'gate', reveal: ['gate', 'daily'], say: "The Lantern Gate. Every way out starts here: a normal night, the Daily everyone shares, and Nightmare, once you've earned it." },
     { focus: 'roost', reveal: ['roost'], say: "The Roost. Bugs who'll fly for you rest on those caps. Only the firefly trusts you so far. Grow the right branches and the rest will come." },
     { focus: 'wick', reveal: ['records', 'wick'], say: "That's Wick, by the records board. Ask him how you're doing. Then get comfortable." },
-    { focus: 'shellby', reveal: ['shellby'], say: "Shellby runs the Market. Well. She will. It's been opening any day now for years. She hears everything, though." },
+    { focus: 'shellby', reveal: ['shellby'], say: placeOpen('market') ? "Shellby runs the Market. It was 'opening any day now' for years, and then one day it actually did. She hears everything, too." : "Shellby runs the Market. Well. She will. It's been opening any day now for years. She hears everything, though." },
     { focus: 'pell', reveal: ['pell'], say: "Pell, by the pond. Says very little. Somehow it makes sense by morning." },
-    { focus: 'locked', say: "Those misty paths go places I haven't finished. I'm renovating. I'm a very old moth, so it's slow going." },
+    ...(['market', 'pond', 'road'].some(k => !placeOpen(k)) ? [{ focus: 'locked', say: "Those misty paths go places I haven't finished. I'm renovating. I'm a very old moth, so it's slow going." }] : []),
     { focus: 'glim', say: "That's the tour. If something bugs you, or you've got an idea, tell me. I didn't make the game, but I know who did, and I pass every word along." },
     () => { save.met = true; persist(); hubRefresh(); },
   ], () => { save.met = true; persist(); $('haven').classList.remove('intro'); });
@@ -5232,7 +5232,6 @@ function talkTo(who) {
   ({ glim: talkGlim, shellby: talkShellby, wick: talkWick, pell: talkPell })[who]();
 }
 function talkGlim() {
-  const news = newsSteps('glim'); if (news.length) { talk('glim', [...news, "Anyway. What do you need?"]); return; }
   const menu = say => ({ say, choices: [
     ['Grow the Root Tree', () => { endTalk(); openTree(); }],
     ["I have feedback for the game's maker", () => dlgGo([{ feedback: true, say: "Go on. Good, bad or strange, I'll send it to the one who makes the game. They read all of it." }])],
@@ -5240,6 +5239,7 @@ function talkGlim() {
     ['Call me something else', () => dlgGo([{ ask: 'name', say: "A new name? Fine. I've had three myself. What should I write?" }, "{name}. Done. I crossed out the old one very neatly."])],
     ['Just saying hi', () => dlgGo(["Hello. Mind the lamps on the way out. I just refilled them and they're sulking."])],
   ] });
+  const news = newsSteps('glim'); if (news.length) { talk('glim', [...news, menu("Anyway. What do you need?")]); return; }
   talk('glim', [menu(pickLine('glimHi', ["{name}. Good. The place is too quiet without someone walking around in it. What do you need?", "Ah, {name}. I was just admiring my own work. Bad habit. What can I do for you?", "You're back. Out here, that's the best compliment there is. What can I do for you?"]))]);
 }
 const GLIM_NEWS = [

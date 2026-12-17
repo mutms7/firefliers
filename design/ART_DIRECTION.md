@@ -66,7 +66,8 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
 
 - The game always opens on the main menu (logo, bug cards, every way to play in one "Fly out" box). The Haven is a walkable place you visit from there. It was called the Hollow until 2026-11-25.
 - **Stations:** the Lantern Gate and the Moonstone share the central plaza, because everything to do with playing lives in one spot (the Gate offers Night, Daily, Nightmare and How to play). Around it: the Elder Root (the Root Tree), the Roost (one domed mushroom per bug, with its bug perched on the cap, or a silhouette if it's locked) and the Records board.
-- **Unbuilt places** (the Pond, the Market, the Old Road) are paths into soft, feathered, slowly drifting mist with no hard edges. Their art is finished, so opening one only means lifting its mist.
+- **Places that open later** (the Market after two runs, the Pond after four, the Old Road after your first boss) start as paths into soft, feathered, slowly drifting mist with no hard edges. When one opens, its mist lifts once and its prop swaps to the open version (the stall, the swung gate and jetty, the errand board).
+- **The Haven remembers:** six plinths by the path each get that boss's relic when you first beat it, seven dark lamps down the road light one per dawn, and the Haven's dusk tint warms a little after your first dawn. These are drawn in `design/src/big.js` and placed in `design/src/hubwalk.js`.
 - Every station sits on its own dirt clearing with its own coloured light, joined to the plaza by stepping stones. The space between stations is darker than the stations.
 - The camera is 3x (2x on phones), follows your bug, and can glide to a station when a resident points at it. Entering opens with a circle of light growing from your bug. You can dash in the Haven; it does nothing but look nice.
 
@@ -82,7 +83,7 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
 - Three bugs: the Firefly (steady), the Moth (fast, fragile) and the Beetle (slow, tough). The Moth and the Beetle are grown on the tree.
 - **Residents** (added 2026-11-25, each with their own pixel sprite and lines):
   - **Glim:** an old moth who built the Haven. Proud of it, a bit vain about it, warm but dry, and always "renovating". He gives the first-time tour and takes feedback for the maker.
-  - **Shellby:** a snail by the Market that has been "opening any day now" forever. Brisk, a haggler and an incurable gossip whose gossip is real boss tips.
+  - **Shellby:** a snail who runs the Market, which was "opening any day now" for years until your second night. Brisk, a haggler and an incurable gossip whose gossip is real boss tips.
   - **Wick:** a young firefly with big round glasses who keeps the Records. An overexcited stat nerd.
   - **Pell:** a sleepy frog who fishes for reflected stars at the edge of the Pond and says one slow, odd thought at a time.
 - Don't add more residents lightly. Each one needs a personality that shows in every line.
