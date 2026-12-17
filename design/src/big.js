@@ -108,6 +108,28 @@ function market() {
   return g;
 }
 const MARKET = bake({ C: ['#3a1c10', '#6a3418', '#9a5228', '#c07a40', '#e8a868'], G: '#1a0e08', w: '#e8d8c0', P: P.wood, W: P.wood, d: '#2a160c', h: '#06090a', b: '#6a4026', i: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', c: 'rgba(230,240,240,.5)' }, market());
+// open: Shellby's Market, boards down, lamp lit, jars of trail colours on the shelf and hats on the counter
+function marketOpen(f) {
+  const g = pg(70, 62);
+  ell(g, 35, 14, 34.5, 14, 'C'); rect(g, 1, 14, 68, 19, 'C'); ell(g, 35, 19, 33, 3, 'G');
+  for (const [x, y, r] of [[14, 8, 3], [30, 5, 3.4], [48, 7, 3], [60, 13, 2], [22, 15, 2], [40, 15, 2.2]]) ell(g, x, y, r, r, 'w');
+  for (let x = 3; x < 68; x += 8) ell(g, x + 2, 20.5, 3.4, 1.8, 'C'); // a scalloped edge on the awning
+  rect(g, 8, 22, 11, 59, 'P'); rect(g, 58, 22, 61, 59, 'P');
+  rect(g, 12, 23, 57, 39, 'q'); rect(g, 12, 23, 57, 24, 'h');
+  rect(g, 13, 31, 56, 32, 'P'); // the shelf
+  for (const [x, c] of [[15, 'a'], [21, 'b'], [27, 'c'], [41, 'v'], [47, 'e'], [53, 'b']]) { rect(g, x, 26, x + 3, 30, c); rect(g, x, 25, x + 3, 25, 'l'); put(g, x + 1, 27, 'x'); }
+  line(g, 35, 23, 35, 24, 'k'); rect(g, 32, 25, 38, 25, 'L'); rect(g, 32, 26, 38, 30, f ? 'y' : 'Y'); rect(g, 35, 26, 35, 30, 'L'); rect(g, 32, 31, 38, 31, 'L');
+  rect(g, 6, 40, 63, 59, 'W'); for (const y of [46, 51, 56]) rect(g, 7, y, 62, y, 'd'); rect(g, 6, 40, 63, 41, 'T');
+  // on the counter: an acorn cap, a toadstool cap and a little gold crown
+  rect(g, 15, 37, 19, 39, 'n'); rect(g, 14, 38, 20, 39, 'N'); put(g, 17, 36, 'N');
+  rect(g, 27, 36, 32, 37, 'r'); rect(g, 26, 38, 33, 39, 'r'); put(g, 28, 37, 'x'); put(g, 31, 38, 'x');
+  rect(g, 47, 37, 52, 39, 'Y'); put(g, 47, 36, 'y'); put(g, 49, 36, 'y'); put(g, 51, 36, 'y'); put(g, 49, 38, 'r');
+  // a little hanging sign on the right post
+  line(g, 62, 26, 62, 28, 'k'); line(g, 66, 26, 66, 28, 'k'); rect(g, 61, 29, 67, 35, 'W'); rect(g, 63, 31, 65, 33, 'y');
+  return g;
+}
+const MARKET_OPEN = [0, 1].map(f => bake({ C: ['#3a1c10', '#6a3418', '#9a5228', '#c07a40', '#e8a868'], G: '#1a0e08', w: '#e8d8c0', P: P.wood, W: P.wood, T: '#b88452', d: '#2a160c', q: '#2a1810', h: '#1a0e08', k: '#1a1208',
+  L: P.brass, l: '#a8701c', y: '#fff3a0', Y: '#ffd86a', a: '#ffd84a', b: '#ff8ab4', c: '#7fd6c2', v: '#a888ff', e: '#ff8a3a', x: '#fff6e8', n: '#a8703a', N: '#6a4420', r: '#e8604c' }, marketOpen(f)));
 
 // scenery
 function bigTree(seed) {

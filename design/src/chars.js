@@ -20,6 +20,9 @@ const bugRows = {
     ['................', '...........a..a.', '............aa..', '.........BBHH...', 'sAAdAAdBBBHHHH..', '.AAdAAWWWWWHeH..', '..AdAWWWWWWWHH..', '...AAWWWWWWWH...', '.....WWWWW.l....', '......l.l.l.....']],
 };
 const BUGS = {}; for (const k in bugRows) BUGS[k] = bugRows[k].map(f => bake(bugPal[k], f));
+// the face when your attack lands: the eye squeezes into a happy ^ and a pink blush shows under it
+const joyRows = f => f.map((r, y) => { const a = r.split(''); if (y === 4) a[12] = 'e'; if (y === 5) { a[11] = 'e'; a[12] = 'H'; a[13] = 'e'; } if (y === 6) a[11] = 'p'; return a.join(''); });
+const BUGS_JOY = {}; for (const k in bugRows) BUGS_JOY[k] = bugRows[k].map(f => bake({ ...bugPal[k], p: '#ff8ab4' }, joyRows(f)));
 const BUG_NAMES = { firefly: 'Firefly', moth: 'Moth', beetle: 'Beetle', lantern: 'Lantern', wasp: 'Wasp' };
 
 // Old Glim: an old moth peddler with a jar-pack and a lantern on a staff
@@ -82,3 +85,38 @@ const PELL = [0, 1].map(f => bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85
 // the fireflies that trail behind you, and a lost one waiting to be rescued
 const FIREFLY = [0, 1].map(f => bake({ G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208'));
 const STRAY = [0, 1].map(f => px(9, 9, (c, dot) => { const pts = f ? [[4, 0], [0, 4], [8, 4], [4, 8]] : [[1, 1], [7, 1], [1, 7], [7, 7]]; for (const [x, y] of pts) dot(x, y, 'rgba(255,233,160,.7)'); c.drawImage(FIREFLY[f], 2, 2); }));
+
+// ---------- cosmetics from Shellby's Market (and the Pond) ----------
+// Trails recolour the fireflies that follow you. Each has a five-step ramp for the body, a glow and a rope colour.
+const TRAIL_PAL = {
+  gold: { G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], glow: '#ffe9a0', rope: '255,215,106' },
+  ember: { G: ['#7a2a08', '#c8501a', '#ff8a3a', '#ffc080', '#fff0d8'], glow: '#ffb070', rope: '255,140,70' },
+  frost: { G: ['#1a4a6a', '#3a8ac0', '#7ad7ff', '#c8f0ff', '#ffffff'], glow: '#a8e8ff', rope: '140,210,255' },
+  rose: { G: ['#6a1a4a', '#c84a8a', '#ff8ac4', '#ffc8e4', '#fff0f8'], glow: '#ffb0d8', rope: '255,140,200' },
+  mint: { G: ['#1a5a4a', '#3aa088', '#7fd6c2', '#c0f4e8', '#f0fffa'], glow: '#b0f0e0', rope: '127,214,194' },
+  violet: { G: ['#3a2070', '#6040b0', '#a888ff', '#d8c8ff', '#f8f0ff'], glow: '#c8b0ff', rope: '170,140,255' },
+  star: { G: ['#3a4a7a', '#8aa0d8', '#e8f0ff', '#ffffff', '#ffffff'], glow: '#e8f0ff', rope: '220,230,255' },
+};
+const TRAILS = {}; for (const k in TRAIL_PAL) { const t = TRAIL_PAL[k]; TRAILS[k] = { frames: [0, 1].map(f => bake({ G: t.G, w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208')), glow: t.glow, rope: t.rope }; }
+// Prism walks through the others, one colour per firefly, shifting slowly
+TRAILS.prism = { cycle: ['ember', 'gold', 'mint', 'frost', 'violet', 'rose'], frames: TRAILS.gold.frames, glow: '#ffe9a0', rope: '255,230,200' };
+// Flares recolour the shape that burns when you close a ring: [fill rgb, edge rgb]
+const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'] };
+// Hats sit on the bug's head. Drawn small, in the bug's own pixel size, with the same dark outline.
+const HAT_ROWS = {
+  acorn: [['..s..', '.CCC.', 'CcCcC', 'ccccc'], { C: ['#3a2410', '#6a4420', '#a8703a', '#d8a060', '#ffd8a0'], c: '#5a3418', s: '#3a2410' }],
+  leaf: [['....L', '..LLL', '.LLL.', 'LLL..', 's....'], { L: P.leaf, s: '#2e5a32' }],
+  daisy: [['w.w.w.w', 'wywywyw', 'GGGGGGG'], { w: '#fff6e8', y: '#ffd84a', G: P.leaf }],
+  toad: [['..RRR..', '.RwRRR.', 'RRRRwRR', '.sssss.'], { R: P.red, w: '#fff6e8', s: '#e8dcc0' }],
+  lamp: [['k....', 'k.LLL', 'kLyyL', '.LyyL', '..LLL'], { k: '#2a2018', L: P.brass, y: '#fff3a0' }],
+  crown: [['y.y.y', 'YYYYY', 'YrYbY'], { y: '#fff3a0', Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], r: '#e8604c', b: '#7ad7ff' }],
+  moon: [['..MM', '.M..', 'M...', 'M...', '.M..', '..MM'], { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'] }],
+};
+const HATS = {}; for (const k in HAT_ROWS) { const [r, pal] = HAT_ROWS[k], img = bake(pal, r); HATS[k] = { img, flip: flipX(img) }; }
+// where a hat sits on a bug sprite (in the baked sprite's pixels): centred over the head, its brim on the head's top row
+const HAT_AT = (bugImg, hat, flipped) => { const cx = flipped ? bugImg.width - 13 : 13; return [cx - hat.width / 2, 5 - hat.height]; };
+// the "!" over a resident or a board with something new to say
+const BUBBLE = bake({ c: '#fff4d8', y: '#b8401a', k: '#3a2410' }, ['.ccccc.', 'cccyccc', 'cccyccc', 'cccyccc', 'ccccccc', 'cccyccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+const trailOf = id => TRAILS[id] || TRAILS.gold;
+// which colour the i-th firefly of a trail is at time t (Prism shifts through its colours)
+const trailAt = (tr, i, t) => tr.cycle ? TRAILS[tr.cycle[(i + Math.floor(t * .6)) % tr.cycle.length]] : tr;

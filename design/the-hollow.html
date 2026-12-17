@@ -198,6 +198,9 @@ const bugRows = {
     ['................', '...........a..a.', '............aa..', '.........BBHH...', 'sAAdAAdBBBHHHH..', '.AAdAAWWWWWHeH..', '..AdAWWWWWWWHH..', '...AAWWWWWWWH...', '.....WWWWW.l....', '......l.l.l.....']],
 };
 const BUGS = {}; for (const k in bugRows) BUGS[k] = bugRows[k].map(f => bake(bugPal[k], f));
+// the face when your attack lands: the eye squeezes into a happy ^ and a pink blush shows under it
+const joyRows = f => f.map((r, y) => { const a = r.split(''); if (y === 4) a[12] = 'e'; if (y === 5) { a[11] = 'e'; a[12] = 'H'; a[13] = 'e'; } if (y === 6) a[11] = 'p'; return a.join(''); });
+const BUGS_JOY = {}; for (const k in bugRows) BUGS_JOY[k] = bugRows[k].map(f => bake({ ...bugPal[k], p: '#ff8ab4' }, joyRows(f)));
 const BUG_NAMES = { firefly: 'Firefly', moth: 'Moth', beetle: 'Beetle', lantern: 'Lantern', wasp: 'Wasp' };
 
 // Old Glim: an old moth peddler with a jar-pack and a lantern on a staff
@@ -260,6 +263,41 @@ const PELL = [0, 1].map(f => bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85
 // the fireflies that trail behind you, and a lost one waiting to be rescued
 const FIREFLY = [0, 1].map(f => bake({ G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208'));
 const STRAY = [0, 1].map(f => px(9, 9, (c, dot) => { const pts = f ? [[4, 0], [0, 4], [8, 4], [4, 8]] : [[1, 1], [7, 1], [1, 7], [7, 7]]; for (const [x, y] of pts) dot(x, y, 'rgba(255,233,160,.7)'); c.drawImage(FIREFLY[f], 2, 2); }));
+
+// ---------- cosmetics from Shellby's Market (and the Pond) ----------
+// Trails recolour the fireflies that follow you. Each has a five-step ramp for the body, a glow and a rope colour.
+const TRAIL_PAL = {
+  gold: { G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], glow: '#ffe9a0', rope: '255,215,106' },
+  ember: { G: ['#7a2a08', '#c8501a', '#ff8a3a', '#ffc080', '#fff0d8'], glow: '#ffb070', rope: '255,140,70' },
+  frost: { G: ['#1a4a6a', '#3a8ac0', '#7ad7ff', '#c8f0ff', '#ffffff'], glow: '#a8e8ff', rope: '140,210,255' },
+  rose: { G: ['#6a1a4a', '#c84a8a', '#ff8ac4', '#ffc8e4', '#fff0f8'], glow: '#ffb0d8', rope: '255,140,200' },
+  mint: { G: ['#1a5a4a', '#3aa088', '#7fd6c2', '#c0f4e8', '#f0fffa'], glow: '#b0f0e0', rope: '127,214,194' },
+  violet: { G: ['#3a2070', '#6040b0', '#a888ff', '#d8c8ff', '#f8f0ff'], glow: '#c8b0ff', rope: '170,140,255' },
+  star: { G: ['#3a4a7a', '#8aa0d8', '#e8f0ff', '#ffffff', '#ffffff'], glow: '#e8f0ff', rope: '220,230,255' },
+};
+const TRAILS = {}; for (const k in TRAIL_PAL) { const t = TRAIL_PAL[k]; TRAILS[k] = { frames: [0, 1].map(f => bake({ G: t.G, w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208')), glow: t.glow, rope: t.rope }; }
+// Prism walks through the others, one colour per firefly, shifting slowly
+TRAILS.prism = { cycle: ['ember', 'gold', 'mint', 'frost', 'violet', 'rose'], frames: TRAILS.gold.frames, glow: '#ffe9a0', rope: '255,230,200' };
+// Flares recolour the shape that burns when you close a ring: [fill rgb, edge rgb]
+const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'] };
+// Hats sit on the bug's head. Drawn small, in the bug's own pixel size, with the same dark outline.
+const HAT_ROWS = {
+  acorn: [['..s..', '.CCC.', 'CcCcC', 'ccccc'], { C: ['#3a2410', '#6a4420', '#a8703a', '#d8a060', '#ffd8a0'], c: '#5a3418', s: '#3a2410' }],
+  leaf: [['....L', '..LLL', '.LLL.', 'LLL..', 's....'], { L: P.leaf, s: '#2e5a32' }],
+  daisy: [['w.w.w.w', 'wywywyw', 'GGGGGGG'], { w: '#fff6e8', y: '#ffd84a', G: P.leaf }],
+  toad: [['..RRR..', '.RwRRR.', 'RRRRwRR', '.sssss.'], { R: P.red, w: '#fff6e8', s: '#e8dcc0' }],
+  lamp: [['k....', 'k.LLL', 'kLyyL', '.LyyL', '..LLL'], { k: '#2a2018', L: P.brass, y: '#fff3a0' }],
+  crown: [['y.y.y', 'YYYYY', 'YrYbY'], { y: '#fff3a0', Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], r: '#e8604c', b: '#7ad7ff' }],
+  moon: [['..MM', '.M..', 'M...', 'M...', '.M..', '..MM'], { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'] }],
+};
+const HATS = {}; for (const k in HAT_ROWS) { const [r, pal] = HAT_ROWS[k], img = bake(pal, r); HATS[k] = { img, flip: flipX(img) }; }
+// where a hat sits on a bug sprite (in the baked sprite's pixels): centred over the head, its brim on the head's top row
+const HAT_AT = (bugImg, hat, flipped) => { const cx = flipped ? bugImg.width - 13 : 13; return [cx - hat.width / 2, 5 - hat.height]; };
+// the "!" over a resident or a board with something new to say
+const BUBBLE = bake({ c: '#fff4d8', y: '#b8401a', k: '#3a2410' }, ['.ccccc.', 'cccyccc', 'cccyccc', 'cccyccc', 'ccccccc', 'cccyccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+const trailOf = id => TRAILS[id] || TRAILS.gold;
+// which colour the i-th firefly of a trail is at time t (Prism shifts through its colours)
+const trailAt = (tr, i, t) => tr.cycle ? TRAILS[tr.cycle[(i + Math.floor(t * .6)) % tr.cycle.length]] : tr;
 
 // ---------- hub props ----------
 // The Lantern Gate: an old stone lantern. Walk into its light to fly out on a run.
@@ -368,7 +406,7 @@ function grassTile(seed, flowers, pal = HUB.grass) {
     box(0, 0, 16, 16, pal[2]);
     for (let i = 0; i < 26; i++) dot((rnd() * 16) | 0, (rnd() * 16) | 0, rnd() < .5 ? pal[1] : pal[3]); // speckle
     for (let i = 0; i < 4; i++) tuft(dot, (rnd() * 16) | 0, (rnd() * 16) | 0, pal[4], pal[1]);
-    if (flowers) for (let i = 0; i < 2; i++) { const x = (rnd() * 14 + 1) | 0, y = (rnd() * 14 + 1) | 0, col = ['#ff9ac8', '#a8c8ff', '#ffe066', '#c8b0ff'][(rnd() * 4) | 0]; dot(x, y, col); dot(wrap(x + 1), y, col); dot(x, wrap(y + 1), pal[1]); }
+    if (flowers) for (let i = 0; i < 2; i++) { const x = (rnd() * 14 + 1) | 0, y = (rnd() * 14 + 1) | 0, cols = Array.isArray(flowers) ? flowers : ['#ff9ac8', '#a8c8ff', '#ffe066', '#c8b0ff'], col = cols[(rnd() * cols.length) | 0]; dot(x, y, col); dot(wrap(x + 1), y, col); dot(x, wrap(y + 1), pal[1]); }
   }, seed);
 }
 function dirtTile(seed) { return tile((c, dot, box) => { box(0, 0, 16, 16, HUB.dirt[2]); for (let i = 0; i < 30; i++) dot((rnd() * 16) | 0, (rnd() * 16) | 0, rnd() < .6 ? HUB.dirt[1] : HUB.dirt[3]); for (let i = 0; i < 3; i++) { const x = (rnd() * 15) | 0, y = (rnd() * 15) | 0; dot(x, y, HUB.dirt[4]); dot(x + 1, y, HUB.dirt[3]); dot(x, y + 1, HUB.dirt[0]); dot(x + 1, y + 1, HUB.dirt[1]); } }, seed); }
@@ -405,12 +443,13 @@ const HUB_TILES = {
 };
 
 // the run's meadow: the same ruin as now, but as 16x16 tiles. Darker and colder than the hub, so the creatures pop.
-const RUN = { grass: ['#0a1112', '#0f1918', '#152220', '#1d2e29', '#2a4036'] };
+const RUN_FLOWERS = ['#f4a8cc', '#a8c8f4', '#c4b4f0', '#a8e8cc']; // pastel only, never gold, so they can't be mistaken for XP
+const RUN = { grass: ['#0b1a12', '#10251a', '#173322', '#20452e', '#2f5e3d'] }; // a soft forest green: easy on the eyes, still dark enough that creatures pop
 function runSlab(seed, cracked) { return tile((c, dot, box) => { box(0, 0, 16, 16, RUN.grass[2]); box(1, 1, 14, 14, '#1c2426'); box(1, 1, 14, 1, '#28322f'); box(1, 1, 1, 14, '#28322f'); box(1, 14, 14, 1, '#111819'); box(14, 1, 1, 14, '#111819'); if (cracked) { let x = 5, y = 1; while (y < 15) { dot(x, y, '#0a0f10'); y++; if (rnd() < .4) x += rnd() < .5 ? -1 : 1; } } for (let i = 0; i < 10; i++) dot(1 + ((rnd() * 14) | 0), 1 + ((rnd() * 14) | 0), rnd() < .5 ? '#2e4a34' : '#161e20'); }, seed); }
 function puddle(f) { return tile((c, dot, box) => { box(0, 0, 16, 16, RUN.grass[2]); for (let y = 3; y < 13; y++) for (let x = 2; x < 14; x++) if (((x - 7.5) / 6) ** 2 + ((y - 7.5) / 4.6) ** 2 < 1) dot(x, y, y < 5 ? '#0b1a24' : '#0e2230'); for (let x = 4; x < 12; x++) dot(x, 4, '#05101a'); dot(6 + f, 7, '#3a6a88'); dot(7 + f, 7, '#2a5070'); dot(9 - f, 10, '#2a5070'); }, 81); }
 function rebarTile(seed) { return tile((c, dot, box) => { c.drawImage(grassTile(seed, false, RUN.grass), 0, 0); let x = 2, y = 13; for (let i = 0; i < 12; i++) { dot(x, y, '#4a2c1e'); dot(x, y - 1, '#8a5232'); x++; if (i % 3 === 0) y--; } }, seed); }
 function sporeTile(seed) { return tile((c, dot) => { c.drawImage(grassTile(seed, false, RUN.grass), 0, 0); for (const [x, y, col] of [[4, 5, '#7fb9b0'], [10, 11, '#a99cc4'], [12, 3, '#c2b48a']]) { dot(x, y, col); dot(x + 1, y + 1, col); dot(x - 1, y + 2, col); } }, seed); }
-const RUN_TILES = { grass: [grassTile(91, false, RUN.grass), grassTile(92, false, RUN.grass), grassTile(93, false, RUN.grass), grassTile(94, false, RUN.grass)], slab: [runSlab(101), runSlab(102, true)], puddle: [puddle(0), puddle(1)], rebar: [rebarTile(111)], spores: [sporeTile(121)] };
+const RUN_TILES = { grass: [grassTile(91, false, RUN.grass), grassTile(92, false, RUN.grass), grassTile(93, false, RUN.grass), grassTile(94, RUN_FLOWERS, RUN.grass)], slab: [runSlab(101), runSlab(102, true)], puddle: [puddle(0), puddle(1)], rebar: [rebarTile(111)], spores: [sporeTile(121)] };
 // run props, top-down-ish: a broken pillar stump, a ring of standing stones, a dead lamp post, a mushroom cluster, a root arch
 const STUMP = bake({ S: P.stone, d: '#16181e', m: '#3a6a3a' }, (() => { const g = pg(18, 14); ell(g, 9, 9, 8.5, 5, 'S'); ell(g, 9, 6, 8.5, 5, 'S'); ell(g, 9, 6, 6, 3.4, 'd'); for (let x = 3; x < 15; x += 3) put(g, x, 4 - (x % 2), 'S'); put(g, 4, 9, 'm'); put(g, 13, 10, 'm'); return g; })());
 const STANDING = bake({ S: P.mossStone, m: '#4a7a46' }, (() => { const g = pg(10, 18); polyFill(g, [[2, 17], [1, 5], [4, 0], [8, 3], [9, 17]], 'S'); put(g, 3, 6, 'm'); put(g, 4, 7, 'm'); return g; })());
@@ -536,6 +575,7 @@ const ENEMY_SHOT = (rim, mid, core, size = 7) => px(size + 2, size + 2, (c, dot)
 const ENEMY_SHOTS = {
   'Beetle spit': ENEMY_SHOT('#ff4a8a', '#c0205a', '#3a0418'), 'Maw spit': ENEMY_SHOT('#ff5a4a', '#b01c24', '#2a0408', 9), 'Eclipse ember': ENEMY_SHOT('#ff7a3a', '#c03a10', '#2a0a04'),
   'Shade orb': ENEMY_SHOT('#c8a0ff', '#4a2080', '#0a0418'), 'Hive sting': ENEMY_SHOT('#ffb03a', '#a04a10', '#2a1004', 5), 'Generic shot': ENEMY_SHOT('#ff4a6a', '#a01838', '#24040e'),
+  'Weaver needle': ENEMY_SHOT('#ff5ac8', '#a01878', '#26041c', 5), 'Gloom orb': ENEMY_SHOT('#d070ff', '#6a1a9a', '#14031f', 9),
 };
 const SHOCKWAVE = [0, 1].map(f => px(34, 34, (c, dot) => { const r = 10 + f * 5; for (let a = 0; a < TAU; a += .015) { for (const [dr, col] of [[0, '#ffffff'], [-1, '#c8a0ff'], [1, '#9070e0'], [2, '#4a2080']]) dot(Math.round(17 + Math.cos(a) * (r + dr)), Math.round(17 + Math.sin(a) * (r + dr)), col); } }));
 const WEB = px(26, 26, (c, dot) => { const col = 'rgba(220,255,245,.85)'; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; for (let r = 0; r < 12.5; r += .5) dot(Math.round(13 + Math.cos(a) * r), Math.round(13 + Math.sin(a) * r), col); } for (const R of [4, 8, 12]) for (let i = 0; i < 8; i++) { const a0 = i / 8 * TAU, a1 = (i + 1) / 8 * TAU; for (let t = 0; t <= 1; t += .08) dot(Math.round(13 + (Math.cos(a0) * (1 - t) + Math.cos(a1) * t) * R), Math.round(13 + (Math.sin(a0) * (1 - t) + Math.sin(a1) * t) * R), col); } });
@@ -630,7 +670,7 @@ function kitCSS() {
   .k-selwrap{position:relative;display:block}.k-selwrap::after{content:"";position:absolute;right:14px;top:50%;width:${5 * U}px;height:${3 * U}px;margin-top:${-1.5 * U}px;background:url(${uri(IMG.arrowDown)}) 0 0/100% 100%;image-rendering:pixelated;pointer-events:none}
   .k-bar.boss{${b(KIT.bossBar, 3)}border-width:${3 * U}px}
   .k-bar{position:relative;height:${8 * U}px;${b(KIT.inset, 3)}border-width:${3 * U}px} .k-bar i{position:absolute;inset:0 auto 0 0;display:block}
-  .k-tip{position:relative;display:inline-block;padding:6px 10px 7px;font-size:17px;${b(KIT.tip, 3)}}
+  .k-tip{position:relative;display:inline-block;padding:6px 10px 7px;font-size:18px;${b(KIT.tip, 3)}}
   .k-tip::after{content:"";position:absolute;left:50%;bottom:${-6 * U}px;width:${7 * U}px;height:${5 * U}px;margin-left:${-3.5 * U}px;background:url(${uri(IMG.tipPoint)}) 0 0/100% 100%;image-rendering:pixelated}
   .k-toast{display:inline-flex;gap:10px;align-items:center;padding:6px 14px 8px;${b(KIT.toast, 4)}}
   .k-pips{display:inline-flex;gap:3px} .k-pips i{width:${7 * U}px;height:${7 * U}px;background:url(${uri(IMG.pipOff)}) 0 0/100% 100%;image-rendering:pixelated}
@@ -752,6 +792,28 @@ function market() {
   return g;
 }
 const MARKET = bake({ C: ['#3a1c10', '#6a3418', '#9a5228', '#c07a40', '#e8a868'], G: '#1a0e08', w: '#e8d8c0', P: P.wood, W: P.wood, d: '#2a160c', h: '#06090a', b: '#6a4026', i: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', c: 'rgba(230,240,240,.5)' }, market());
+// open: Shellby's Market, boards down, lamp lit, jars of trail colours on the shelf and hats on the counter
+function marketOpen(f) {
+  const g = pg(70, 62);
+  ell(g, 35, 14, 34.5, 14, 'C'); rect(g, 1, 14, 68, 19, 'C'); ell(g, 35, 19, 33, 3, 'G');
+  for (const [x, y, r] of [[14, 8, 3], [30, 5, 3.4], [48, 7, 3], [60, 13, 2], [22, 15, 2], [40, 15, 2.2]]) ell(g, x, y, r, r, 'w');
+  for (let x = 3; x < 68; x += 8) ell(g, x + 2, 20.5, 3.4, 1.8, 'C'); // a scalloped edge on the awning
+  rect(g, 8, 22, 11, 59, 'P'); rect(g, 58, 22, 61, 59, 'P');
+  rect(g, 12, 23, 57, 39, 'q'); rect(g, 12, 23, 57, 24, 'h');
+  rect(g, 13, 31, 56, 32, 'P'); // the shelf
+  for (const [x, c] of [[15, 'a'], [21, 'b'], [27, 'c'], [41, 'v'], [47, 'e'], [53, 'b']]) { rect(g, x, 26, x + 3, 30, c); rect(g, x, 25, x + 3, 25, 'l'); put(g, x + 1, 27, 'x'); }
+  line(g, 35, 23, 35, 24, 'k'); rect(g, 32, 25, 38, 25, 'L'); rect(g, 32, 26, 38, 30, f ? 'y' : 'Y'); rect(g, 35, 26, 35, 30, 'L'); rect(g, 32, 31, 38, 31, 'L');
+  rect(g, 6, 40, 63, 59, 'W'); for (const y of [46, 51, 56]) rect(g, 7, y, 62, y, 'd'); rect(g, 6, 40, 63, 41, 'T');
+  // on the counter: an acorn cap, a toadstool cap and a little gold crown
+  rect(g, 15, 37, 19, 39, 'n'); rect(g, 14, 38, 20, 39, 'N'); put(g, 17, 36, 'N');
+  rect(g, 27, 36, 32, 37, 'r'); rect(g, 26, 38, 33, 39, 'r'); put(g, 28, 37, 'x'); put(g, 31, 38, 'x');
+  rect(g, 47, 37, 52, 39, 'Y'); put(g, 47, 36, 'y'); put(g, 49, 36, 'y'); put(g, 51, 36, 'y'); put(g, 49, 38, 'r');
+  // a little hanging sign on the right post
+  line(g, 62, 26, 62, 28, 'k'); line(g, 66, 26, 66, 28, 'k'); rect(g, 61, 29, 67, 35, 'W'); rect(g, 63, 31, 65, 33, 'y');
+  return g;
+}
+const MARKET_OPEN = [0, 1].map(f => bake({ C: ['#3a1c10', '#6a3418', '#9a5228', '#c07a40', '#e8a868'], G: '#1a0e08', w: '#e8d8c0', P: P.wood, W: P.wood, T: '#b88452', d: '#2a160c', q: '#2a1810', h: '#1a0e08', k: '#1a1208',
+  L: P.brass, l: '#a8701c', y: '#fff3a0', Y: '#ffd86a', a: '#ffd84a', b: '#ff8ab4', c: '#7fd6c2', v: '#a888ff', e: '#ff8a3a', x: '#fff6e8', n: '#a8703a', N: '#6a4420', r: '#e8604c' }, marketOpen(f)));
 
 // scenery
 function bigTree(seed) {
@@ -904,20 +966,20 @@ function makeHaven() {
   add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM] });
   add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]] });
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
+  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
   add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
-  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market' });
+  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
-  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', box: [24 * 16, 32 * 16, 4 * 16, 32] });
+  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32] });
   for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4] });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
   for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
   add(BENCH, 29.5, 24.4);
   const solidTile = (tx, ty) => { const t = T[ty] && T[ty][tx]; return t === undefined || t === 'R' || t === 'F' || t === 'w'; };
-  const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) if (p.box) { const [bx, by, bw, bh] = p.box; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
-  // mist over the unbuilt places: [x, y, w, h] in tiles
-  const mist = [[39, 2, 13, 11], [38, 26, 14, 8], [22, 31, 8, 3]].map(([x, y, w, h]) => [x * 16, y * 16, w * 16, h * 16]);
+  const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) for (const b of p.boxes || (p.box ? [p.box] : [])) { const [bx, by, bw, bh] = b; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
+  // mist over the unbuilt places: [x, y, w, h] in tiles, and which place it hides
+  const mist = [[39, 2, 13, 11, 'pond'], [38, 26, 14, 8, 'market'], [22, 31, 8, 3, 'road']].map(([x, y, w, h, k]) => [x * 16, y * 16, w * 16, h * 16, k]);
   return { W, H, ground, props, blocked, mist, spawn: [26 * 16, 19.6 * 16], seat: [33.5 * 16, 11.4 * 16], pondPlay: [37.6 * 16, 6.6 * 16] };
 }
 
@@ -945,8 +1007,13 @@ const HOPPER = [0, 1].map(f => bake({ F: ['#1a3a12', '#2e6a1e', '#4e9a2e', '#7cc
 const FLIPPED = {}; for (const k in BUGS) FLIPPED[k] = BUGS[k].map(flipX);
 const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px(f.width, f.height, c => { c.drawImage(f, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0e1414'; c.fillRect(0, 0, 99, 99); }));
 // opt.keys: where to listen for keys (default: the root). opt.lit(p): is a station open yet. opt.bugOpen(bug): is that bug unlocked.
+// opt.placeOpen(key): has the Market, Pond or Old Road opened. opt.news(p): does this resident or board have something new (shows a "!").
+// opt.look(): what you're wearing, { hat, trail }. ui.lifted(key): the mist over a newly opened place has finished lifting.
 function mountHaven(root, ui, opt = {}) {
-  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true);
+  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
+  // a place swaps to its open picture, station and light once it opens
+  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes };
+  const syncPlaces = () => { for (const p of world.props) if (p.place) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
   let S = 3, VW = 0, VH = 0, buf = null, bc = null;
@@ -979,7 +1046,7 @@ function mountHaven(root, ui, opt = {}) {
   cv.addEventListener('pointermove', e => { if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; } });
   const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null; }; cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
   const motes = Array.from({ length: 50 }, () => ({ x: rnd() * world.W, y: rnd() * world.H, p: rnd() * TAU, s: .3 + rnd() * .6 }));
-  const mists = world.mist.map(([x, y, w, h]) => ({ x, y, w, h, img: mistPatch(w, h), wisps: Array.from({ length: 5 }, () => ({ x: x + rnd() * w, y: y + rnd() * h, p: rnd() * TAU, r: 20 + (rnd() * 14 | 0) })) }));
+  const mists = world.mist.map(([x, y, w, h, key]) => ({ x, y, w, h, key, a: 1, img: mistPatch(w, h), wisps: Array.from({ length: 5 }, () => ({ x: x + rnd() * w, y: y + rnd() * h, p: rnd() * TAU, r: 20 + (rnd() * 14 | 0) })) }));
   const darkness = px(1, 1, () => {});
   let last = performance.now();
   // if one frame ever throws, log it once and keep drawing, instead of leaving the Haven black for good
@@ -991,6 +1058,7 @@ function mountHaven(root, ui, opt = {}) {
     if (root.clientWidth !== RW || root.clientHeight !== RH) resize();
     if (!VW || !VH) { raf = requestAnimationFrame(frame); return; } // not laid out yet
     const dt = Math.min(.05, (now - last) / 1000); last = now; const T = (now - t0) / 1000;
+    syncPlaces();
     // move (dashing is quick and does no harm here)
     let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
     if (joy) { const dx = joy.x - joy.x0, dy = joy.y - joy.y0, d = Math.hypot(dx, dy); if (d > 8) { ix = dx / d; iy = dy / d; } }
@@ -1033,7 +1101,8 @@ function mountHaven(root, ui, opt = {}) {
         bc.fillStyle = 'rgba(0,0,0,.35)'; bc.fillRect(Math.round(me.x - 6 - cx), Math.round(me.y - 1 - cy), 12, 2);
         const fi = me.sitting ? 1 : me.moving ? Math.floor(T * 10) % 2 : Math.floor(T * 2) % 2, img = me.face < 0 ? FLIPPED[me.bug][fi] : BUGS[me.bug][fi];
         const bob = me.sitting ? Math.round(Math.min(1, me.sitting / .4) * 3) + (still ? 0 : Math.round(Math.sin(T * 1.2) * .5)) : me.moving ? 0 : Math.round(Math.sin(T * 3));
-        bc.drawImage(img, Math.round(me.x - img.width / 2 - cx), Math.round(me.y - img.height - 4 + bob - cy));
+        const bx = Math.round(me.x - img.width / 2 - cx), by = Math.round(me.y - img.height - 4 + bob - cy); bc.drawImage(img, bx, by);
+        const lk = look(), hat = lk.hat && HATS[lk.hat]; if (hat) { const h = me.face < 0 ? hat.flip : hat.img, [hx, hy] = HAT_AT(img, h, me.face < 0); bc.drawImage(h, Math.round(bx + hx), by + hy); }
         continue;
       }
       const p = it.p; if (p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
@@ -1044,11 +1113,13 @@ function mountHaven(root, ui, opt = {}) {
       bc.drawImage(f, p.x - cx, p.y - cy); bc.globalAlpha = 1;
       if (p.perch) { const b = p.perch, ok = bugOpen(b), fr = ok && !still ? Math.floor(T * 3 + p.x) % 2 : 0, img = ok ? BUGS[b][fr] : SILHOUETTE[b][0]; bc.drawImage(img, Math.round(p.x + p.w / 2 - img.width / 2 - cx), Math.round(p.y - img.height + 5 - cy)); }
       const arrow = (p === near && open) || (p.beacon && open && !near), ax = Math.round(p.x + p.w / 2 - cx), ay = Math.round(p.y - (p.beacon ? 10 : 6) - cy + Math.sin(T * 5) * 1.5);
+      // something new to say: a "!" bubble bobbing over their head (it moves aside for the pointer when you're close)
+      if (open && news(p)) { const by = Math.round(p.y - BUBBLE.height - 2 - (arrow ? 6 : 0) - cy + (still ? 0 : Math.round(Math.sin(T * 3 + p.x) * 1.5))); bc.drawImage(BUBBLE, ax - 3, by); }
       if (arrow) { bc.fillStyle = p.beacon ? '#ffe066' : '#f2c14e'; bc.fillRect(ax - 3, ay, 7, 1); bc.fillRect(ax - 2, ay + 1, 5, 1); bc.fillRect(ax - 1, ay + 2, 3, 1); bc.fillRect(ax, ay + 3, 1, 1); }
     }
     // your fireflies, trailing behind
     // (while you sit with Pell, your own fireflies are off playing over the pond with the others)
-    if (!me.sitting) for (let i = 0; i < 3; i++) { const q = me.trail[(i + 1) * 9] || [me.x - me.face * (8 + i * 7), me.y + 2]; bc.drawImage(FIREFLY[Math.floor(T * 8 + i) % 2], Math.round(q[0] - 2 - cx), Math.round(q[1] - 12 - cy + Math.sin(T * 4 + i) * 2)); }
+    if (!me.sitting) { const tr = trailOf(look().trail); for (let i = 0; i < 3; i++) { const q = me.trail[(i + 1) * 9] || [me.x - me.face * (8 + i * 7), me.y + 2], t = trailAt(tr, i, T); bc.drawImage(t.frames[Math.floor(T * 8 + i) % 2], Math.round(q[0] - 2 - cx), Math.round(q[1] - 12 - cy + Math.sin(T * 4 + i) * 2)); } }
     if (flies.length) {
       bc.globalCompositeOperation = 'lighter';
       for (const f of flies) {
@@ -1070,9 +1141,12 @@ function mountHaven(root, ui, opt = {}) {
     }
     // the unbuilt places sit in slow, soft mist
     for (const mi of mists) {
-      if (mi.x - cx > VW || mi.x + mi.w - cx < 0 || mi.y - cy > VH || mi.y + mi.h - cy < 0) continue;
-      bc.drawImage(mi.img, mi.x - cx, mi.y - cy);
-      bc.globalAlpha = .5; for (const w of mi.wisps) { const x = Math.round(w.x + Math.sin(T * .2 + w.p) * 26 - cx), y = Math.round(w.y + Math.cos(T * .15 + w.p) * 10 - cy); bc.drawImage(mistWisp(w.r), x - w.r, y - w.r); }
+      // a place that has opened: its mist lifts over a few seconds the first time you see it, then stays gone
+      const goal = placeOpen(mi.key) ? 0 : 1;
+      if (mi.a !== goal) { const onScreen = !(mi.x - cx > VW || mi.x + mi.w - cx < 0 || mi.y - cy > VH || mi.y + mi.h - cy < 0); if (goal === 1 || still) mi.a = goal; else if (onScreen && iris >= 1) mi.a = Math.max(0, mi.a - dt / 3); if (mi.a === 0 && ui.lifted) ui.lifted(mi.key); }
+      if (mi.a <= 0 || mi.x - cx > VW || mi.x + mi.w - cx < 0 || mi.y - cy > VH || mi.y + mi.h - cy < 0) continue;
+      bc.globalAlpha = mi.a; bc.drawImage(mi.img, mi.x - cx, mi.y - cy);
+      bc.globalAlpha = .5 * mi.a; for (const w of mi.wisps) { const x = Math.round(w.x + Math.sin(T * .2 + w.p) * 26 - cx), y = Math.round(w.y + Math.cos(T * .15 + w.p) * 10 - cy); bc.drawImage(mistWisp(w.r), x - w.r, y - w.r); }
       bc.globalAlpha = 1;
     }
     // dusk, with warm holes around the open stations and you
@@ -1106,7 +1180,7 @@ function mountHaven(root, ui, opt = {}) {
   const stationAt = s => world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
-    enter: at => { iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
+    enter: at => { syncPlaces(); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
     focusOn: s => { if (!s) { focus = null; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
     sit: () => { frog = null; frogDone = false; me.x = world.seat[0]; me.y = world.seat[1]; me.face = 1; me.sitting = .001; me.trail = []; focus = [world.pondPlay[0] - 20, world.pondPlay[1] + 30]; flies = Array.from({ length: 7 }, (_, i) => ({ p: (i >> 1) * 2.1, o: i * 1.3, s: 1.6 + (i % 3) * .5, r: 6 + (i % 2) * 6 + (i % 3) * 2, x: world.pondPlay[0], y: world.pondPlay[1], gone: 0 })); if (ui.rest) ui.rest(true); },
@@ -1135,6 +1209,8 @@ function hollowOverview() {
 }
 // the Haven's residents, for the dialogue box portraits
 const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL };
+
+const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 
 // the game's own enemy sprites, for the run mock
 const pgRows = rows, pgEll = ell, pgLine = line, pgMirror = mirror;

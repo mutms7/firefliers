@@ -86,6 +86,8 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
   - **Wick:** a young firefly with big round glasses who keeps the Records. An overexcited stat nerd.
   - **Pell:** a sleepy frog who fishes for reflected stars at the edge of the Pond and says one slow, odd thought at a time.
 - Don't add more residents lightly. Each one needs a personality that shows in every line.
+- **News bubble:** a resident (or a board) with something new to say shows a small cream speech bubble with a rust-red "!" over their head, bobbing gently. It lifts higher when the gold pointer shows, so the two never overlap.
+- **Cosmetics** (Shellby's Market): hats are tiny sprites drawn at the bug's own pixel size with the same outline, sitting on the head's top row. Trails recolour the firefly ramp, its glow and the rope; flares recolour the ring burn. None of them ever change how the game plays.
 
 ## UI
 

@@ -104,6 +104,21 @@
   #hubOv{position:absolute;inset:0;z-index:3;display:grid;place-items:center;padding:16px;background:rgba(4,6,7,.62);overflow-y:auto}
   .hubPanel{--k:var(--gold);display:flex;flex-direction:column;gap:6px;text-align:center}
   .hubPanel.big{width:min(900px,100%)}
+  .mk{display:grid;grid-template-columns:220px 1fr;gap:14px;text-align:left}
+  .mk-side{display:flex;flex-direction:column;gap:8px;align-items:center}
+  .mk-prev{position:static;width:220px;height:172px;background:#080b0c;border:1px solid var(--line);image-rendering:pixelated;touch-action:auto}
+  .mk-say{margin:0;min-height:72px;font-size:18px;color:var(--ink);line-height:1.3;text-align:center}
+  .mk-tabs{display:flex;gap:6px;margin-bottom:8px}.mk-tabs .btn{flex:1}.mk-tabs .btn[aria-selected=true]{border-color:var(--gold);color:var(--gold)}
+  .mk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;max-height:min(46vh,360px);overflow:auto;padding:2px}
+  .mk-item{--c:var(--line2);display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;text-align:left;padding:8px 10px;background:#0c1011;border:1px solid var(--line);border-left:3px solid var(--c);transition:transform .1s,background .1s}
+  .mk-item .ic{grid-row:span 2;width:56px;height:56px;display:grid;place-items:center}
+  .mk-item b{font-weight:400;font-size:20px;color:var(--ink)}.mk-item span{font-size:18px;color:var(--dim)}
+  .mk-item.own{--c:var(--mint)}.mk-item.on{--c:var(--gold);background:linear-gradient(90deg,rgba(242,193,78,.14),#0c1011)}.mk-item.on span{color:var(--gold)}
+  .mk-item.sel{border-color:var(--gold)}.mk-item.deal span{color:#ff9a6a}.mk-item s{color:var(--mute)}
+  .mk-item:hover,.mk-item:focus-visible{background:#141a1a;outline:none;transform:translateY(-2px)}
+  .mk-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .mk-foot .btn{display:inline-flex;gap:8px;align-items:center;font-size:22px;padding:8px 18px}.mk-foot .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+  @media (max-width:640px){.mk{grid-template-columns:1fr;gap:8px}.mk-side{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;align-items:center;gap:4px 10px}.mk-prev{grid-row:span 2;width:120px;height:94px}.mk-say{min-height:0;font-size:18px;text-align:left}.mk-grid{grid-template-columns:1fr 1fr;max-height:34vh}.mk-item{padding:6px 8px;gap:2px 8px}.mk-item .ic{width:40px;height:40px}.mk-item .ic img{max-width:40px;height:auto}.mk-foot{margin-top:6px}}
   .hp-head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:6px}
   .hp-head h2{margin:0;padding:0;border:0;color:var(--gold);font-size:clamp(28px,5vw,40px)}
   .hp-head .btn{padding:6px 8px!important;display:grid;place-items:center}
@@ -800,6 +815,32 @@ const grown = id => save.tree.includes(id);
 const hasBug = id => id === 'glow' || grown(id) || !!save.unlocked[id]; // bugs unlocked before the tree stay unlocked
 if (!CHARS[save.char] || !hasBug(save.char)) save.char = 'glow';
 function persist() { try { localStorage.setItem('firefliers.save', JSON.stringify(save)); } catch (e) {} }
+
+/* ---------- the Haven's places and cosmetics ----------
+   The Market, the Pond and the Old Road sit in mist until you've played enough to earn them. Each opens for good. */
+const PLACES = { market: () => save.stats.runs >= 2 };
+const placeOpen = k => !!(PLACES[k] && PLACES[k]());
+save.seen = Object.assign({}, save.seen); // things a resident has already told you about
+save.lift = Object.assign({}, save.lift); // places whose mist you've already watched lift
+// Shellby's stock. [id, name, price]. A price of 0 with 'pond' comes from the Pond instead; 'free' is what everyone starts with.
+const COSM = {
+  hat: [['acorn', 'Acorn Cap', 60], ['leaf', 'Leaf', 60], ['daisy', 'Daisy Crown', 90], ['toad', 'Toadstool', 90], ['lamp', 'Tiny Lantern', 150], ['crown', 'Gold Crown', 220], ['moon', 'Crescent', 0, 'pond']],
+  trail: [['gold', 'Firefly Gold', 0, 'free'], ['ember', 'Ember', 70], ['frost', 'Frost', 70], ['rose', 'Rose', 70], ['mint', 'Mint', 70], ['violet', 'Violet', 90], ['prism', 'Prism', 220], ['star', 'Starlight', 0, 'pond']],
+  flare: [['gold', 'Gold', 0, 'free'], ['frost', 'Frost', 60], ['ember', 'Ember', 60], ['bloom', 'Bloom', 60], ['void', 'Void', 90], ['star', 'Starfall', 0, 'pond']],
+};
+const COSM_KIND = { hat: 'Hats', trail: 'Trails', flare: 'Flares' };
+save.cos = Object.assign({ own: [], hat: '', trail: 'gold', flare: 'gold' }, save.cos); if (!Array.isArray(save.cos.own)) save.cos.own = [];
+const cosItem = (kind, id) => COSM[kind].find(c => c[0] === id);
+const owns = (kind, id) => { const c = cosItem(kind, id); return !!c && (c[3] === 'free' || save.cos.own.includes(kind + ':' + id)); };
+const wearing = () => ({ hat: owns('hat', save.cos.hat) ? save.cos.hat : '', trail: owns('trail', save.cos.trail) ? save.cos.trail : 'gold', flare: owns('flare', save.cos.flare) ? save.cos.flare : 'gold' });
+// one thing Shellby marks down each day (the same for everyone), from what you don't own yet
+const DEAL_OFF = .4;
+function dealToday() {
+  // picked from the whole stock, so it stays put all day; if you already own it, there's no deal for you today
+  const all = []; for (const k in COSM) for (const c of COSM[k]) if (c[2] > 0) all.push([k, c[0]]);
+  const d = today(), [kind, id] = all[Math.floor(hash32(seedOf(d) ^ 0x5be11b) * all.length)]; return owns(kind, id) ? null : { day: d, kind, id };
+}
+const priceOf = (kind, id) => { const c = cosItem(kind, id), dl = dealToday(); return dl && dl.kind === kind && dl.id === id ? Math.round(c[2] * (1 - DEAL_OFF)) : c[2]; };
 
 /* ---------- daily challenge ---------- */
 const DAY0 = Date.UTC(2026, 10, 10) / 864e5;
@@ -1574,8 +1615,9 @@ function drawDying(ctx) {
   // the scattering fireflies, fading into the dark
   for (const f of D.flies) {
     const a = clamp(1 - t / f.fade, 0, 1); if (a <= 0) continue;
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .8; ctx.drawImage(glow('#ffe9a0'), f.x - 13, f.y - 13, 26, 26);
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; const ff = ART.FIREFLY[Math.floor(t * 10 + f.ph) % 2]; ctx.drawImage(ff, Math.round(f.x - ff.width), Math.round(f.y - ff.height), ff.width * 2, ff.height * 2);
+    const ti = ART.trailAt(ART.trailOf(wearing().trail), D.flies.indexOf(f), t);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .8; ctx.drawImage(glow(ti.glow), f.x - 13, f.y - 13, 26, 26);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = a; ctx.imageSmoothingEnabled = false; const ff = ti.frames[Math.floor(t * 10 + f.ph) % 2]; ctx.drawImage(ff, Math.round(f.x - ff.width), Math.round(f.y - ff.height), ff.width * 2, ff.height * 2);
   }
   ctx.globalAlpha = 1;
   // the light sputters like a bulb going out: on, off, dimmer each time, then gone
@@ -2773,6 +2815,41 @@ const PELL = [0, 1].map(f => bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85
 const FIREFLY = [0, 1].map(f => bake({ G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208'));
 const STRAY = [0, 1].map(f => px(9, 9, (c, dot) => { const pts = f ? [[4, 0], [0, 4], [8, 4], [4, 8]] : [[1, 1], [7, 1], [1, 7], [7, 7]]; for (const [x, y] of pts) dot(x, y, 'rgba(255,233,160,.7)'); c.drawImage(FIREFLY[f], 2, 2); }));
 
+// ---------- cosmetics from Shellby's Market (and the Pond) ----------
+// Trails recolour the fireflies that follow you. Each has a five-step ramp for the body, a glow and a rope colour.
+const TRAIL_PAL = {
+  gold: { G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], glow: '#ffe9a0', rope: '255,215,106' },
+  ember: { G: ['#7a2a08', '#c8501a', '#ff8a3a', '#ffc080', '#fff0d8'], glow: '#ffb070', rope: '255,140,70' },
+  frost: { G: ['#1a4a6a', '#3a8ac0', '#7ad7ff', '#c8f0ff', '#ffffff'], glow: '#a8e8ff', rope: '140,210,255' },
+  rose: { G: ['#6a1a4a', '#c84a8a', '#ff8ac4', '#ffc8e4', '#fff0f8'], glow: '#ffb0d8', rope: '255,140,200' },
+  mint: { G: ['#1a5a4a', '#3aa088', '#7fd6c2', '#c0f4e8', '#f0fffa'], glow: '#b0f0e0', rope: '127,214,194' },
+  violet: { G: ['#3a2070', '#6040b0', '#a888ff', '#d8c8ff', '#f8f0ff'], glow: '#c8b0ff', rope: '170,140,255' },
+  star: { G: ['#3a4a7a', '#8aa0d8', '#e8f0ff', '#ffffff', '#ffffff'], glow: '#e8f0ff', rope: '220,230,255' },
+};
+const TRAILS = {}; for (const k in TRAIL_PAL) { const t = TRAIL_PAL[k]; TRAILS[k] = { frames: [0, 1].map(f => bake({ G: t.G, w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208')), glow: t.glow, rope: t.rope }; }
+// Prism walks through the others, one colour per firefly, shifting slowly
+TRAILS.prism = { cycle: ['ember', 'gold', 'mint', 'frost', 'violet', 'rose'], frames: TRAILS.gold.frames, glow: '#ffe9a0', rope: '255,230,200' };
+// Flares recolour the shape that burns when you close a ring: [fill rgb, edge rgb]
+const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'] };
+// Hats sit on the bug's head. Drawn small, in the bug's own pixel size, with the same dark outline.
+const HAT_ROWS = {
+  acorn: [['..s..', '.CCC.', 'CcCcC', 'ccccc'], { C: ['#3a2410', '#6a4420', '#a8703a', '#d8a060', '#ffd8a0'], c: '#5a3418', s: '#3a2410' }],
+  leaf: [['....L', '..LLL', '.LLL.', 'LLL..', 's....'], { L: P.leaf, s: '#2e5a32' }],
+  daisy: [['w.w.w.w', 'wywywyw', 'GGGGGGG'], { w: '#fff6e8', y: '#ffd84a', G: P.leaf }],
+  toad: [['..RRR..', '.RwRRR.', 'RRRRwRR', '.sssss.'], { R: P.red, w: '#fff6e8', s: '#e8dcc0' }],
+  lamp: [['k....', 'k.LLL', 'kLyyL', '.LyyL', '..LLL'], { k: '#2a2018', L: P.brass, y: '#fff3a0' }],
+  crown: [['y.y.y', 'YYYYY', 'YrYbY'], { y: '#fff3a0', Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], r: '#e8604c', b: '#7ad7ff' }],
+  moon: [['..MM', '.M..', 'M...', 'M...', '.M..', '..MM'], { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'] }],
+};
+const HATS = {}; for (const k in HAT_ROWS) { const [r, pal] = HAT_ROWS[k], img = bake(pal, r); HATS[k] = { img, flip: flipX(img) }; }
+// where a hat sits on a bug sprite (in the baked sprite's pixels): centred over the head, its brim on the head's top row
+const HAT_AT = (bugImg, hat, flipped) => { const cx = flipped ? bugImg.width - 13 : 13; return [cx - hat.width / 2, 5 - hat.height]; };
+// the "!" over a resident or a board with something new to say
+const BUBBLE = bake({ c: '#fff4d8', y: '#b8401a', k: '#3a2410' }, ['.ccccc.', 'cccyccc', 'cccyccc', 'cccyccc', 'ccccccc', 'cccyccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+const trailOf = id => TRAILS[id] || TRAILS.gold;
+// which colour the i-th firefly of a trail is at time t (Prism shifts through its colours)
+const trailAt = (tr, i, t) => tr.cycle ? TRAILS[tr.cycle[(i + Math.floor(t * .6)) % tr.cycle.length]] : tr;
+
 // ---------- hub props ----------
 // The Lantern Gate: an old stone lantern. Walk into its light to fly out on a run.
 function lanternGate(f) {
@@ -3266,6 +3343,28 @@ function market() {
   return g;
 }
 const MARKET = bake({ C: ['#3a1c10', '#6a3418', '#9a5228', '#c07a40', '#e8a868'], G: '#1a0e08', w: '#e8d8c0', P: P.wood, W: P.wood, d: '#2a160c', h: '#06090a', b: '#6a4026', i: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', c: 'rgba(230,240,240,.5)' }, market());
+// open: Shellby's Market, boards down, lamp lit, jars of trail colours on the shelf and hats on the counter
+function marketOpen(f) {
+  const g = pg(70, 62);
+  ell(g, 35, 14, 34.5, 14, 'C'); rect(g, 1, 14, 68, 19, 'C'); ell(g, 35, 19, 33, 3, 'G');
+  for (const [x, y, r] of [[14, 8, 3], [30, 5, 3.4], [48, 7, 3], [60, 13, 2], [22, 15, 2], [40, 15, 2.2]]) ell(g, x, y, r, r, 'w');
+  for (let x = 3; x < 68; x += 8) ell(g, x + 2, 20.5, 3.4, 1.8, 'C'); // a scalloped edge on the awning
+  rect(g, 8, 22, 11, 59, 'P'); rect(g, 58, 22, 61, 59, 'P');
+  rect(g, 12, 23, 57, 39, 'q'); rect(g, 12, 23, 57, 24, 'h');
+  rect(g, 13, 31, 56, 32, 'P'); // the shelf
+  for (const [x, c] of [[15, 'a'], [21, 'b'], [27, 'c'], [41, 'v'], [47, 'e'], [53, 'b']]) { rect(g, x, 26, x + 3, 30, c); rect(g, x, 25, x + 3, 25, 'l'); put(g, x + 1, 27, 'x'); }
+  line(g, 35, 23, 35, 24, 'k'); rect(g, 32, 25, 38, 25, 'L'); rect(g, 32, 26, 38, 30, f ? 'y' : 'Y'); rect(g, 35, 26, 35, 30, 'L'); rect(g, 32, 31, 38, 31, 'L');
+  rect(g, 6, 40, 63, 59, 'W'); for (const y of [46, 51, 56]) rect(g, 7, y, 62, y, 'd'); rect(g, 6, 40, 63, 41, 'T');
+  // on the counter: an acorn cap, a toadstool cap and a little gold crown
+  rect(g, 15, 37, 19, 39, 'n'); rect(g, 14, 38, 20, 39, 'N'); put(g, 17, 36, 'N');
+  rect(g, 27, 36, 32, 37, 'r'); rect(g, 26, 38, 33, 39, 'r'); put(g, 28, 37, 'x'); put(g, 31, 38, 'x');
+  rect(g, 47, 37, 52, 39, 'Y'); put(g, 47, 36, 'y'); put(g, 49, 36, 'y'); put(g, 51, 36, 'y'); put(g, 49, 38, 'r');
+  // a little hanging sign on the right post
+  line(g, 62, 26, 62, 28, 'k'); line(g, 66, 26, 66, 28, 'k'); rect(g, 61, 29, 67, 35, 'W'); rect(g, 63, 31, 65, 33, 'y');
+  return g;
+}
+const MARKET_OPEN = [0, 1].map(f => bake({ C: ['#3a1c10', '#6a3418', '#9a5228', '#c07a40', '#e8a868'], G: '#1a0e08', w: '#e8d8c0', P: P.wood, W: P.wood, T: '#b88452', d: '#2a160c', q: '#2a1810', h: '#1a0e08', k: '#1a1208',
+  L: P.brass, l: '#a8701c', y: '#fff3a0', Y: '#ffd86a', a: '#ffd84a', b: '#ff8ab4', c: '#7fd6c2', v: '#a888ff', e: '#ff8a3a', x: '#fff6e8', n: '#a8703a', N: '#6a4420', r: '#e8604c' }, marketOpen(f)));
 
 // scenery
 function bigTree(seed) {
@@ -3418,20 +3517,20 @@ function makeHaven() {
   add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM] });
   add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]] });
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
+  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
   add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
-  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market' });
+  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
-  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', box: [24 * 16, 32 * 16, 4 * 16, 32] });
+  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32] });
   for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4] });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
   for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
   add(BENCH, 29.5, 24.4);
   const solidTile = (tx, ty) => { const t = T[ty] && T[ty][tx]; return t === undefined || t === 'R' || t === 'F' || t === 'w'; };
-  const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) if (p.box) { const [bx, by, bw, bh] = p.box; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
-  // mist over the unbuilt places: [x, y, w, h] in tiles
-  const mist = [[39, 2, 13, 11], [38, 26, 14, 8], [22, 31, 8, 3]].map(([x, y, w, h]) => [x * 16, y * 16, w * 16, h * 16]);
+  const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) for (const b of p.boxes || (p.box ? [p.box] : [])) { const [bx, by, bw, bh] = b; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
+  // mist over the unbuilt places: [x, y, w, h] in tiles, and which place it hides
+  const mist = [[39, 2, 13, 11, 'pond'], [38, 26, 14, 8, 'market'], [22, 31, 8, 3, 'road']].map(([x, y, w, h, k]) => [x * 16, y * 16, w * 16, h * 16, k]);
   return { W, H, ground, props, blocked, mist, spawn: [26 * 16, 19.6 * 16], seat: [33.5 * 16, 11.4 * 16], pondPlay: [37.6 * 16, 6.6 * 16] };
 }
 
@@ -3459,8 +3558,13 @@ const HOPPER = [0, 1].map(f => bake({ F: ['#1a3a12', '#2e6a1e', '#4e9a2e', '#7cc
 const FLIPPED = {}; for (const k in BUGS) FLIPPED[k] = BUGS[k].map(flipX);
 const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px(f.width, f.height, c => { c.drawImage(f, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0e1414'; c.fillRect(0, 0, 99, 99); }));
 // opt.keys: where to listen for keys (default: the root). opt.lit(p): is a station open yet. opt.bugOpen(bug): is that bug unlocked.
+// opt.placeOpen(key): has the Market, Pond or Old Road opened. opt.news(p): does this resident or board have something new (shows a "!").
+// opt.look(): what you're wearing, { hat, trail }. ui.lifted(key): the mist over a newly opened place has finished lifting.
 function mountHaven(root, ui, opt = {}) {
-  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true);
+  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
+  // a place swaps to its open picture, station and light once it opens
+  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes };
+  const syncPlaces = () => { for (const p of world.props) if (p.place) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
   let S = 3, VW = 0, VH = 0, buf = null, bc = null;
@@ -3493,7 +3597,7 @@ function mountHaven(root, ui, opt = {}) {
   cv.addEventListener('pointermove', e => { if (joy && e.pointerId === joy.id) { joy.x = e.clientX; joy.y = e.clientY; } });
   const endJoy = e => { if (joy && e.pointerId === joy.id) joy = null; }; cv.addEventListener('pointerup', endJoy); cv.addEventListener('pointercancel', endJoy);
   const motes = Array.from({ length: 50 }, () => ({ x: rnd() * world.W, y: rnd() * world.H, p: rnd() * TAU, s: .3 + rnd() * .6 }));
-  const mists = world.mist.map(([x, y, w, h]) => ({ x, y, w, h, img: mistPatch(w, h), wisps: Array.from({ length: 5 }, () => ({ x: x + rnd() * w, y: y + rnd() * h, p: rnd() * TAU, r: 20 + (rnd() * 14 | 0) })) }));
+  const mists = world.mist.map(([x, y, w, h, key]) => ({ x, y, w, h, key, a: 1, img: mistPatch(w, h), wisps: Array.from({ length: 5 }, () => ({ x: x + rnd() * w, y: y + rnd() * h, p: rnd() * TAU, r: 20 + (rnd() * 14 | 0) })) }));
   const darkness = px(1, 1, () => {});
   let last = performance.now();
   // if one frame ever throws, log it once and keep drawing, instead of leaving the Haven black for good
@@ -3505,6 +3609,7 @@ function mountHaven(root, ui, opt = {}) {
     if (root.clientWidth !== RW || root.clientHeight !== RH) resize();
     if (!VW || !VH) { raf = requestAnimationFrame(frame); return; } // not laid out yet
     const dt = Math.min(.05, (now - last) / 1000); last = now; const T = (now - t0) / 1000;
+    syncPlaces();
     // move (dashing is quick and does no harm here)
     let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0), iy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
     if (joy) { const dx = joy.x - joy.x0, dy = joy.y - joy.y0, d = Math.hypot(dx, dy); if (d > 8) { ix = dx / d; iy = dy / d; } }
@@ -3547,7 +3652,8 @@ function mountHaven(root, ui, opt = {}) {
         bc.fillStyle = 'rgba(0,0,0,.35)'; bc.fillRect(Math.round(me.x - 6 - cx), Math.round(me.y - 1 - cy), 12, 2);
         const fi = me.sitting ? 1 : me.moving ? Math.floor(T * 10) % 2 : Math.floor(T * 2) % 2, img = me.face < 0 ? FLIPPED[me.bug][fi] : BUGS[me.bug][fi];
         const bob = me.sitting ? Math.round(Math.min(1, me.sitting / .4) * 3) + (still ? 0 : Math.round(Math.sin(T * 1.2) * .5)) : me.moving ? 0 : Math.round(Math.sin(T * 3));
-        bc.drawImage(img, Math.round(me.x - img.width / 2 - cx), Math.round(me.y - img.height - 4 + bob - cy));
+        const bx = Math.round(me.x - img.width / 2 - cx), by = Math.round(me.y - img.height - 4 + bob - cy); bc.drawImage(img, bx, by);
+        const lk = look(), hat = lk.hat && HATS[lk.hat]; if (hat) { const h = me.face < 0 ? hat.flip : hat.img, [hx, hy] = HAT_AT(img, h, me.face < 0); bc.drawImage(h, Math.round(bx + hx), by + hy); }
         continue;
       }
       const p = it.p; if (p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
@@ -3558,11 +3664,13 @@ function mountHaven(root, ui, opt = {}) {
       bc.drawImage(f, p.x - cx, p.y - cy); bc.globalAlpha = 1;
       if (p.perch) { const b = p.perch, ok = bugOpen(b), fr = ok && !still ? Math.floor(T * 3 + p.x) % 2 : 0, img = ok ? BUGS[b][fr] : SILHOUETTE[b][0]; bc.drawImage(img, Math.round(p.x + p.w / 2 - img.width / 2 - cx), Math.round(p.y - img.height + 5 - cy)); }
       const arrow = (p === near && open) || (p.beacon && open && !near), ax = Math.round(p.x + p.w / 2 - cx), ay = Math.round(p.y - (p.beacon ? 10 : 6) - cy + Math.sin(T * 5) * 1.5);
+      // something new to say: a "!" bubble bobbing over their head (it moves aside for the pointer when you're close)
+      if (open && news(p)) { const by = Math.round(p.y - BUBBLE.height - 2 - (arrow ? 6 : 0) - cy + (still ? 0 : Math.round(Math.sin(T * 3 + p.x) * 1.5))); bc.drawImage(BUBBLE, ax - 3, by); }
       if (arrow) { bc.fillStyle = p.beacon ? '#ffe066' : '#f2c14e'; bc.fillRect(ax - 3, ay, 7, 1); bc.fillRect(ax - 2, ay + 1, 5, 1); bc.fillRect(ax - 1, ay + 2, 3, 1); bc.fillRect(ax, ay + 3, 1, 1); }
     }
     // your fireflies, trailing behind
     // (while you sit with Pell, your own fireflies are off playing over the pond with the others)
-    if (!me.sitting) for (let i = 0; i < 3; i++) { const q = me.trail[(i + 1) * 9] || [me.x - me.face * (8 + i * 7), me.y + 2]; bc.drawImage(FIREFLY[Math.floor(T * 8 + i) % 2], Math.round(q[0] - 2 - cx), Math.round(q[1] - 12 - cy + Math.sin(T * 4 + i) * 2)); }
+    if (!me.sitting) { const tr = trailOf(look().trail); for (let i = 0; i < 3; i++) { const q = me.trail[(i + 1) * 9] || [me.x - me.face * (8 + i * 7), me.y + 2], t = trailAt(tr, i, T); bc.drawImage(t.frames[Math.floor(T * 8 + i) % 2], Math.round(q[0] - 2 - cx), Math.round(q[1] - 12 - cy + Math.sin(T * 4 + i) * 2)); } }
     if (flies.length) {
       bc.globalCompositeOperation = 'lighter';
       for (const f of flies) {
@@ -3584,9 +3692,12 @@ function mountHaven(root, ui, opt = {}) {
     }
     // the unbuilt places sit in slow, soft mist
     for (const mi of mists) {
-      if (mi.x - cx > VW || mi.x + mi.w - cx < 0 || mi.y - cy > VH || mi.y + mi.h - cy < 0) continue;
-      bc.drawImage(mi.img, mi.x - cx, mi.y - cy);
-      bc.globalAlpha = .5; for (const w of mi.wisps) { const x = Math.round(w.x + Math.sin(T * .2 + w.p) * 26 - cx), y = Math.round(w.y + Math.cos(T * .15 + w.p) * 10 - cy); bc.drawImage(mistWisp(w.r), x - w.r, y - w.r); }
+      // a place that has opened: its mist lifts over a few seconds the first time you see it, then stays gone
+      const goal = placeOpen(mi.key) ? 0 : 1;
+      if (mi.a !== goal) { const onScreen = !(mi.x - cx > VW || mi.x + mi.w - cx < 0 || mi.y - cy > VH || mi.y + mi.h - cy < 0); if (goal === 1 || still) mi.a = goal; else if (onScreen && iris >= 1) mi.a = Math.max(0, mi.a - dt / 3); if (mi.a === 0 && ui.lifted) ui.lifted(mi.key); }
+      if (mi.a <= 0 || mi.x - cx > VW || mi.x + mi.w - cx < 0 || mi.y - cy > VH || mi.y + mi.h - cy < 0) continue;
+      bc.globalAlpha = mi.a; bc.drawImage(mi.img, mi.x - cx, mi.y - cy);
+      bc.globalAlpha = .5 * mi.a; for (const w of mi.wisps) { const x = Math.round(w.x + Math.sin(T * .2 + w.p) * 26 - cx), y = Math.round(w.y + Math.cos(T * .15 + w.p) * 10 - cy); bc.drawImage(mistWisp(w.r), x - w.r, y - w.r); }
       bc.globalAlpha = 1;
     }
     // dusk, with warm holes around the open stations and you
@@ -3620,7 +3731,7 @@ function mountHaven(root, ui, opt = {}) {
   const stationAt = s => world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
-    enter: at => { iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
+    enter: at => { syncPlaces(); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
     focusOn: s => { if (!s) { focus = null; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
     sit: () => { frog = null; frogDone = false; me.x = world.seat[0]; me.y = world.seat[1]; me.face = 1; me.sitting = .001; me.trail = []; focus = [world.pondPlay[0] - 20, world.pondPlay[1] + 30]; flies = Array.from({ length: 7 }, (_, i) => ({ p: (i >> 1) * 2.1, o: i * 1.3, s: 1.6 + (i % 3) * .5, r: 6 + (i % 2) * 6 + (i % 3) * 2, x: world.pondPlay[0], y: world.pondPlay[1], gone: 0 })); if (ui.rest) ui.rest(true); },
@@ -3651,7 +3762,8 @@ function hollowOverview() {
 const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
-return { MOON, BUGS, BUGS_JOY, FIREFLY, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES };
+
+return { MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES };
 })();
 /* ART:END */
 const shadeCache = {};
@@ -3685,15 +3797,17 @@ const iconURI = cv => { let u = ICON_URI.get(cv); if (!u) { u = cv.toDataURL(); 
 const iconImg = (cv, s = 2) => cv ? '<img class="pxi" alt="" width="' + cv.width * s + '" height="' + cv.height * s + '" src="' + iconURI(cv) + '">' : '';
 const weaponIcon = k => wl && wl[k] >= 7 ? ART.EVOLVED_ICONS[k] : ART.WEAPON_ICONS[k];
 const BUG_OF = { glow: 'firefly', moth: 'moth', beetle: 'beetle', spark: 'lantern', wasp: 'wasp' };
-function drawBug(c, k, wing, pulse, noGlow, flip, joy) {
+function drawBug(c, k, wing, pulse, noGlow, flip, joy, hatOn) {
   const id = Object.keys(CHARS).find(key => CHARS[key] === k) || 'glow', fr = ART[joy ? 'BUGS_JOY' : 'BUGS'][BUG_OF[id]][Math.sin(wing) > 0 ? 0 : 1], sc = PX;
   if (!noGlow) { c.globalCompositeOperation = 'lighter'; c.drawImage(glow(k.col), -32 * pulse, -32 * pulse, 64 * pulse, 64 * pulse); c.globalCompositeOperation = 'source-over'; }
-  c.save(); c.imageSmoothingEnabled = false; if (flip) c.scale(-1, 1); c.drawImage(fr, -fr.width * sc / 2, -fr.height * sc / 2 - 2, fr.width * sc, fr.height * sc); c.restore();
+  c.save(); c.imageSmoothingEnabled = false; if (flip) c.scale(-1, 1); c.drawImage(fr, -fr.width * sc / 2, -fr.height * sc / 2 - 2, fr.width * sc, fr.height * sc);
+  const hat = ART.HATS[hatOn === undefined ? wearing().hat : hatOn]; if (hat) { const [hx, hy] = ART.HAT_AT(fr, hat.img, false); c.drawImage(hat.img, (hx - fr.width / 2) * sc, (hy - fr.height / 2) * sc - 2, hat.img.width * sc, hat.img.height * sc); }
+  c.restore();
 }
 const portraits = {};
 // locked bugs are drawn as a flat dark silhouette, so you can see the shape you're working toward
 function portrait(id, locked) {
-  const key = id + (locked ? '-x' : ''); if (portraits[key]) return portraits[key];
+  const key = id + (locked ? '-x' : '') + wearing().hat; if (portraits[key]) return portraits[key];
   const k = CHARS[id], cv2 = document.createElement('canvas'); cv2.width = cv2.height = 144; const c = cv2.getContext('2d');
   c.translate(72, 74); c.scale(3.6, 3.6); drawBug(c, k, 1.1, 1.05, locked);
   if (locked) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#2b3434'; c.fillRect(0, 0, 144, 144); }
@@ -4269,22 +4383,24 @@ function render() {
   ctx.globalCompositeOperation = 'lighter';
   for (const w of shocks) { const k = 1 - w.r / w.max; ctx.strokeStyle = 'rgba(190,150,255,' + Math.min(1, k * 2.2).toFixed(3) + ')'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,' + Math.min(1, k * 2.2).toFixed(3) + ')'; ctx.lineWidth = 2.5; ctx.stroke(); }
   if (clearWave) { const w = clearWave, k = 1 - w.r / w.max; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(255,240,190,' + (.25 + k * .6).toFixed(3) + ')'; ctx.lineWidth = 26; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, TAU); ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,' + (.4 + k * .5).toFixed(3) + ')'; ctx.lineWidth = 5; ctx.stroke(); ctx.globalCompositeOperation = 'source-over'; }
+  const flr = ART.FLARES[wearing().flare] || ART.FLARES.gold;
   for (const rf of ringFx) {
     const k = rf.life / rf.max, m = rf.soft ? .35 : 1;
     ctx.beginPath(); rf.poly.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
-    ctx.fillStyle = 'rgba(255,215,106,' + (k * .4 * m).toFixed(3) + ')'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,240,190,' + (k * m).toFixed(3) + ')'; ctx.lineWidth = 3 + k * 5; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.fillStyle = 'rgba(' + flr[0] + ',' + (k * .4 * m).toFixed(3) + ')'; ctx.fill();
+    ctx.strokeStyle = 'rgba(' + flr[1] + ',' + (k * m).toFixed(3) + ')'; ctx.lineWidth = 3 + k * 5; ctx.lineJoin = 'round'; ctx.stroke();
   }
   if (alive && flight.length) {
     const maxLen = ropeLen(); let acc = 0, px = P.x, py = P.y;
     ctx.beginPath(); ctx.moveTo(px, py);
     for (let i = path.length - 1; i >= 0; i--) { const q = path[i]; if (q.s < ringSer) break; acc += Math.hypot(px - q.x, py - q.y); if (acc > maxLen) break; ctx.lineTo(q.x, q.y); px = q.x; py = q.y; }
     // the trail brightens when a flare is ready
-    ctx.strokeStyle = P.dashN <= 0 ? 'rgba(255,215,106,.1)' : 'rgba(255,215,106,.3)'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+    const tr = ART.trailOf(wearing().trail);
+    ctx.strokeStyle = 'rgba(' + tr.rope + (P.dashN <= 0 ? ',.1)' : ',.3)'); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
     for (let i = 0; i < flight.length; i++) {
-      const f = flight[i], lit = f.fl > 0, sz = lit ? 26 : 13;
-      ctx.globalAlpha = lit ? 1 : .55 + .45 * Math.sin(T * 4 - i * .6); ctx.drawImage(glow('#ffe9a0'), f.x - sz, f.y - sz, sz * 2, sz * 2);
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; { const ff = ART.FIREFLY[Math.floor(T * 8 + i) % 2]; ctx.drawImage(ff, Math.round(f.x - ff.width), Math.round(f.y - ff.height), ff.width * 2, ff.height * 2); } ctx.globalCompositeOperation = 'lighter';
+      const f = flight[i], lit = f.fl > 0, sz = lit ? 26 : 13, ti = ART.trailAt(tr, i, T);
+      ctx.globalAlpha = lit ? 1 : .55 + .45 * Math.sin(T * 4 - i * .6); ctx.drawImage(glow(ti.glow), f.x - sz, f.y - sz, sz * 2, sz * 2);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; { const ff = ti.frames[Math.floor(T * 8 + i) % 2]; ctx.drawImage(ff, Math.round(f.x - ff.width), Math.round(f.y - ff.height), ff.width * 2, ff.height * 2); } ctx.globalCompositeOperation = 'lighter';
     }
   }
   for (const st of strays) if (vis(st.x, st.y, 40)) {
@@ -4502,7 +4618,8 @@ function toMenu() {
 // ---- the Haven ----
 function hubInit() {
   const k = document.createElement('style'); k.textContent = ART.kitCSS(); document.head.appendChild(k);
-  hollow = ART.mountHaven($('haven'), hubUI, { keys: window, lit: stationOpen, bugOpen: b => hasBug(b === 'firefly' ? 'glow' : b) }); hollow.active(false);
+  hollow = ART.mountHaven($('haven'), hubUI, { keys: window, lit: stationOpen, bugOpen: b => hasBug(b === 'firefly' ? 'glow' : b),
+    placeOpen, news: p => save.met && (p.npc ? hasNews(p.npc) : false), look: wearing, lifting: k => !save.lift[k] }); hollow.active(false);
   $('hubGear').innerHTML = iconImg(ART.ICO.gear, 2); $('hubGear').onclick = openSettings;
   $('hubBack').onclick = toMenu; $('hubFly').onclick = () => openGate();
   $('setDone').onclick = closeSettings;
@@ -4517,7 +4634,9 @@ function toHaven(at) {
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   sendOutbox();
   if (!save.met) setTimeout(() => { if (where === 'haven' && !dlg) glimIntro(); }, 900);
+  else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k]); if (fresh.length) setTimeout(() => toast(PLACE_NAME[fresh[0]] + ' is open. Go and have a look.'), 1100); }
 }
+const PLACE_NAME = { market: "Shellby's Market", pond: 'The Pond', road: 'The Old Road' };
 function hubRefresh() { $('hubAmber').innerHTML = amberTag(save.amber); hollow.setBug(BUG_OF[save.char]); }
 function hubClose() { const ov = $('hubOv'); ov.classList.add('hidden'); ov.innerHTML = ''; hubOpen = null; if (hollow && !dlg) hollow.pause(false); }
 function hubCloseAll() { if (dlg) endTalk(true); hubClose(); }
@@ -4544,10 +4663,11 @@ const hubUI = {
     if (!stationOpen(p)) { toast('Glim wants a word with you first'); return; }
     if (p.station === 'npc') { talkTo(p.npc); return; }
     if (p.station === 'locked') { toast(p.label + ' isn\'t built yet. Glim is working on it.'); return; }
-    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords })[p.station]();
+    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket })[p.station]();
   },
   dash() { sfx('dash'); },
   frogAte() { award('sit'); },
+  lifted(k) { if (!save.lift[k]) { save.lift[k] = 1; persist(); } },
   // sitting with Pell: the HUD slowly fades out, and comes back when you get up
   rest(on) { $('haven').classList.toggle('resting', on); if (!on) $('hubHint').dataset.k = ''; },
 };
@@ -4577,6 +4697,86 @@ function openRecords() {
     (owed ? '<p class="hp-sub" style="color:var(--gold)">You have ' + owed + ' amber from badges waiting to be claimed.</p>' : '') + '<div class="row"><button class="btn ' + (owed ? '' : 'ghost ') + 'small" data-go>' + (owed ? 'Claim it in All records' : 'All records') + '</button></div>');
   ov.querySelector('[data-go]').onclick = () => { hubClose(); showStats(); };
 }
+// ---- Shellby's Market: looks only, paid in amber ----
+let mkKind = 'hat';
+const SHELLBY_SOLD = ["Sold! It suits you. I'd say that either way, but this time I mean it.", "Pleasure doing business. Come back when your amber's grown back.", "Lovely choice. The beetle who made that will be thrilled. He won't show it. Beetles don't.", "There. Now the night can see you coming. In a good way."];
+const SHELLBY_BROWSE = ["Have a look. Touching is free. Wearing costs amber.", "Everything's one of a kind. Well, one of a few. Don't check.", "None of it helps you fight. All of it helps you look like you could."];
+function cosIcon(kind, id) {
+  if (kind === 'hat') { const h = ART.HATS[id]; return h ? h.img : null; }
+  if (kind === 'trail') { const tr = ART.trailOf(id); return ART.px(22, 14, c => { for (let i = 0; i < 3; i++) c.drawImage(ART.trailAt(tr, i, 0).frames[i % 2], 1 + i * 7, i % 2 ? 2 : 7); }); }
+  const f = ART.FLARES[id]; return ART.px(18, 18, (c, dot) => { for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { const d = Math.abs(x - 8.5) + Math.abs(y - 8.5); if (d < 8.5) dot(x, y, d > 6.6 ? 'rgb(' + f[1] + ')' : 'rgba(' + f[0] + ',.55)'); } });
+}
+function openMarket() {
+  const ov = hubPanel('market', "Shellby's Market", '<div class="mk"><div class="mk-side"><canvas class="mk-prev px" width="110" height="86" aria-hidden="true"></canvas><p class="mk-say" aria-live="polite"></p><span class="mk-bal"></span></div>' +
+    '<div class="mk-main"><div class="mk-tabs" role="tablist"></div><div class="mk-grid"></div><div class="mk-foot"><span class="mk-what"></span><button class="btn" data-go></button></div></div></div>', 'big');
+  const cv = ov.querySelector('.mk-prev'), say = ov.querySelector('.mk-say'), grid = ov.querySelector('.mk-grid'), tabs = ov.querySelector('.mk-tabs'), go = ov.querySelector('[data-go]'), what = ov.querySelector('.mk-what');
+  say.textContent = SHELLBY_BROWSE[(save.stats.runs || 0) % SHELLBY_BROWSE.length];
+  let sel = null, peek = null; // sel: the item you picked; peek: the one under the pointer, tried on in the preview
+  const preview = () => { const w = wearing(), o = Object.assign({}, w); for (const it of [sel, peek]) if (it) o[it[0]] = it[1]; return o; };
+  const t0 = performance.now();
+  function draw() {
+    const c = cv.getContext('2d'), o = preview(), T2 = reduceMotion ? 0 : (performance.now() - t0) / 1000; c.imageSmoothingEnabled = false; c.fillStyle = '#080b0c'; c.fillRect(0, 0, 110, 86);
+    // the flare: a burning diamond behind you
+    const fl = ART.FLARES[o.flare] || ART.FLARES.gold; c.beginPath(); c.moveTo(55, 12); c.lineTo(98, 46); c.lineTo(55, 80); c.lineTo(12, 46); c.closePath(); c.fillStyle = 'rgba(' + fl[0] + ',.22)'; c.fill(); c.strokeStyle = 'rgba(' + fl[1] + ',.8)'; c.lineWidth = 2; c.stroke();
+    // your trail, swinging behind you
+    const tr = ART.trailOf(o.trail); for (let i = 0; i < 4; i++) { const ti = ART.trailAt(tr, i, T2), x = 46 - i * 9, y = 52 + Math.sin(T2 * 3 + i) * 3 + i * 2; c.globalCompositeOperation = 'lighter'; c.drawImage(glow(ti.glow), x - 8, y - 8, 16, 16); c.globalCompositeOperation = 'source-over'; c.drawImage(ti.frames[Math.floor(T2 * 6 + i) % 2], Math.round(x - 3), Math.round(y - 2)); }
+    // you, with the hat on
+    const bug = ART.BUGS[BUG_OF[save.char]][Math.floor(T2 * 3) % 2], bx = 58, by = 30 + Math.round(Math.sin(T2 * 2)); c.drawImage(bug, bx, by, bug.width * 2, bug.height * 2);
+    const hat = ART.HATS[o.hat]; if (hat) { const [hx, hy] = ART.HAT_AT(bug, hat.img, false); c.drawImage(hat.img, bx + hx * 2, by + hy * 2, hat.img.width * 2, hat.img.height * 2); }
+  }
+  const status = (kind, c) => owns(kind, c[0]) ? (wearing()[kind] === c[0] ? (kind === 'hat' ? 'Wearing' : 'In use') : 'Yours') : c[3] === 'pond' ? 'From the Pond' : null;
+  function foot() {
+    ov.querySelector('.mk-bal').innerHTML = amberTag(save.amber);
+    if (!sel) { what.textContent = 'Pick something to try it on.'; go.classList.add('hidden'); return; }
+    const [kind, id] = sel, c = cosItem(kind, id), on = wearing()[kind] === id; go.classList.remove('hidden'); go.disabled = false; what.textContent = c[1];
+    if (owns(kind, id)) go.innerHTML = on ? (kind === 'hat' ? 'Take it off' : 'Wearing it') : 'Wear it', go.disabled = on && kind !== 'hat';
+    else if (c[3] === 'pond') { go.textContent = 'Catch it at the Pond'; go.disabled = true; }
+    else { const pr = priceOf(kind, id); go.innerHTML = 'Buy ' + iconImg(ART.AMBER_SMALL, 3) + pr; go.disabled = pr > save.amber; if (pr > save.amber) what.textContent = c[1] + ': you need ' + (pr - save.amber) + ' more amber'; }
+  }
+  function list() {
+    tabs.innerHTML = Object.keys(COSM).map(k => '<button class="btn ghost small" role="tab" aria-selected="' + (k === mkKind) + '" data-k="' + k + '">' + COSM_KIND[k] + '</button>').join('');
+    tabs.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { mkKind = b.dataset.k; sel = peek = null; sfx('select'); list(); foot(); draw(); });
+    const dl = dealToday();
+    grid.innerHTML = (mkKind === 'hat' ? [['', 'No Hat', 0, 'free']] : []).concat(COSM[mkKind].filter(c => c[3] !== 'pond' || placeOpen('pond') || owns(mkKind, c[0]))).map(c => {
+      const kind = mkKind, st = c[0] ? status(kind, c) : (wearing().hat ? 'Take yours off' : 'Wearing'), deal = dl && dl.kind === kind && dl.id === c[0];
+      const ic = c[0] ? cosIcon(kind, c[0]) : null, on = c[0] ? wearing()[kind] === c[0] : !wearing().hat;
+      const price = st || (deal ? '<s>' + c[2] + '</s> ' + priceOf(kind, c[0]) + ' amber today' : c[2] + ' amber');
+      return '<button class="mk-item' + (on ? ' on' : st && c[0] ? ' own' : '') + (deal && !st ? ' deal' : '') + (sel && sel[0] === kind && sel[1] === c[0] ? ' sel' : '') + '" data-id="' + c[0] + '"><span class="ic">' + (ic ? iconImg(ic, kind === 'hat' ? 6 : 3) : '') + '</span><b>' + c[1] + '</b><span>' + price + '</span></button>';
+    }).join('');
+    grid.querySelectorAll('.mk-item').forEach(b => {
+      const it = [mkKind, b.dataset.id];
+      b.onmouseenter = b.onfocus = () => { peek = it; draw(); }; b.onmouseleave = () => { peek = null; draw(); };
+      b.onclick = () => { sfx('select'); if (!it[1]) { save.cos.hat = ''; persist(); portraitsReset(); sel = null; list(); foot(); draw(); return; } sel = it; list(); foot(); draw(); const nb = grid.querySelector('[data-id="' + it[1] + '"]'); if (nb) nb.focus(); };
+    });
+  }
+  go.onclick = () => {
+    if (!sel) return; const [kind, id] = sel;
+    if (owns(kind, id)) { save.cos[kind] = wearing()[kind] === id && kind === 'hat' ? '' : id; persist(); sfx('select'); }
+    else { const pr = priceOf(kind, id); if (pr > save.amber || cosItem(kind, id)[3]) return; save.amber -= pr; save.cos.own.push(kind + ':' + id); save.cos[kind] = id; persist(); sfx('level'); hubRefresh(); say.textContent = SHELLBY_SOLD[save.cos.own.length % SHELLBY_SOLD.length]; }
+    portraitsReset(); list(); foot(); draw(); go.focus();
+  };
+  list(); foot(); draw(); (grid.querySelector('.mk-item.on') || grid.querySelector('.mk-item')).focus();
+  const anim = setInterval(() => { if (!cv.isConnected) { clearInterval(anim); return; } if (!reduceMotion) draw(); }, 50);
+}
+const portraitsReset = () => { for (const k in portraits) delete portraits[k]; };
+
+// ---- news: a "!" over anyone with something new to tell you. They say it first when you talk to them. ----
+function newsFor(who) {
+  const out = [];
+  if (who === 'shellby' && placeOpen('market')) {
+    if (!save.seen.market) { const dl = dealToday(); out.push(['market', ["{name}! Don't just stand there, look! The boards are down! The Market is OPEN!", "Hats, trail colours, a flare or two. It all looks lovely on you, and none of it helps you fight. That's what makes it fashion.", "Everything's paid in amber. I mark one thing down every day, so do come back. I'd take gossip instead, but the supplier wouldn't."]]); if (dl) out.push(['deal', [], dl.day]); }
+    else { const dl = dealToday(); if (dl && save.seen.deal !== dl.day) out.push(['deal', ["Today's deal: the " + cosItem(dl.kind, dl.id)[1] + " is " + Math.round(DEAL_OFF * 100) + "% off. Don't tell the others. Actually, do. Tell everyone."], dl.day]); }
+  }
+  if (who === 'wick') {
+    const r = save.runs[0]; if (r && best.score && r.score === best.score && save.wickSeen !== r.d) out.push(['best', []]); // Wick's hello already shouts about it
+    else if (claimTotal()) out.push(['claim', ["Oh! Oh! You've got " + claimTotal() + " amber from badges just sitting there! Claim it in the full records before it gets lonely!"]]);
+  }
+  return out;
+}
+const hasNews = who => newsFor(who).length > 0;
+// the news lines to say first, and mark them heard
+function newsSteps(who) { const out = []; for (const [k, lines, v] of newsFor(who)) { if (k !== 'claim' && k !== 'best') save.seen[k] = v === undefined ? 1 : v; out.push(...lines); } persist(); return out; }
+
 function openTree() {
   const ov = hubPanel('tree', 'The Root Tree', '<div class="hp-tree"></div><div class="tree-foot"><span id="treeBal"></span><p class="tree-help">Drag or use WASD to look around, and tap a node. Anything you grow can be switched off.</p><button class="btn ghost small" id="treeAll"></button></div>', 'big');
   const v = treeView(ov.querySelector('.hp-tree'));
@@ -4767,7 +4967,7 @@ async function countMe() {
 countMe();
 
 // ---- the residents ----
-const pickLine = (key, lines) => { save.talk = save.talk || {}; const i = (save.talk[key] || 0) % lines.length; save.talk[key] = i + 1; persist(); return lines[i]; };
+const pickLine = (key, lines) => { save.talk = save.talk || {}; const i = (save.talk[key] || 0) % lines.length; save.talk[key] = i + 1; persist(); return typeof lines[i] === 'function' ? lines[i]() : lines[i]; };
 // Voices. Glim: an old moth, proud of what he built, dry, a little vain, always "renovating".
 // Shellby: a snail who talks like a market stall, brisk, a haggler, never misses gossip.
 // Wick: a young firefly who loves numbers far too much, all exclamation marks and tangents.
@@ -4810,7 +5010,7 @@ const GLIM_NEWS = [
   "Every time someone outlasts the night, more amber washes up by the roots. The whole Haven glows a little brighter. You're welcome.",
   "The Maw came sniffing round the pond once. Pell just stared at it until it got embarrassed and left. I think about that a lot.",
   "Nights feeling easy? The Gate has a Nightmare setting. My tree's boosts don't reach that far. Only the things it unlocked come with you.",
-  "Shellby's Market has been opening any day now for as long as I've known her. I stopped asking. I think she misses it.",
+  () => placeOpen('market') ? "Shellby finally opened the Market. I built the counter, you know. She tells everyone a beetle did it. I'm choosing to rise above it." : "Shellby's Market has been opening any day now for as long as I've known her. I stopped asking. I think she misses it.",
 ];
 function talkShellby() {
   const r = save.runs[0];
@@ -4818,13 +5018,16 @@ function talkShellby() {
     : r.win ? "You saw the dawn last time! The whole Haven's talking. Well, I am. Same thing."
     : r.T < 120 ? "Over in " + fmt(r.T) + "? I've had customers take longer to pick a mushroom. Still, you went. That counts."
     : fmt(r.T) + " out there, " + num(r.kills) + " squashed. Respectable. I'd give you a medal, but medals cost extra.";
-  const menu = say => ({ say, choices: [
+  const open = placeOpen('market'), menu = say => ({ say, choices: [
+    ...(open ? [['Show me the stock', () => { endTalk(); openMarket(); }]] : []),
     ['Heard any gossip?', () => dlgGo([pickLine('shellby', SHELLBY_GOSSIP), menu("What else? I've got all night.")])],
     ['How did my last run look?', () => dlgGo([lastRun, menu("Anything else, sweetheart?")])],
-    ['When does the Market open?', () => dlgGo([pickLine('market', ["Any day now. I've got the awning and the sign. I'm only missing stock, staff, and a door that shuts.", "Soon. I keep meaning to open at dawn, but I'm always asleep by then. Small flaw in the plan.", "When it's ready. Glim says that about his paths too. At least we're consistent."]), menu("Anything else?")])],
+    open ? ["How's business?", () => dlgGo([pickLine('business', ["Booming. Well. Humming. A bug bought a hat yesterday and I've been riding that high ever since.", "Glim keeps calling it his Market. He built the counter. I built the reputation.", "Everything's handmade. Some of it by me. Most of it by a very patient beetle I'm not allowed to name."]), menu("Anything else, sweetheart?")])]
+    : ['When does the Market open?', () => dlgGo([pickLine('market', ["Any day now. I've got the awning and the sign. I'm only missing stock, staff, and a door that shuts.", "Soon. I keep meaning to open at dawn, but I'm always asleep by then. Small flaw in the plan.", "When it's ready. Glim says that about his paths too. At least we're consistent."]), menu("Anything else?")])],
     ['Bye', () => dlgGo(["Off you go. Bring back some gossip. I'm running low."])],
   ] });
-  talk('shellby', [menu(pickLine('shellbyHi', ["Oh, {name}! Come closer. I don't shout, it's bad for the shell.", "{name}! Perfect timing. I had something to tell somebody, and you're somebody.", "Back again? Good. The Market's closed, but the gossip counter never is."]))]);
+  const news = newsSteps('shellby');
+  talk('shellby', [...news, menu(news.length ? "Now. What can I do for you?" : pickLine('shellbyHi', ["Oh, {name}! Come closer. I don't shout, it's bad for the shell.", "{name}! Perfect timing. I had something to tell somebody, and you're somebody.", open ? "Back again? Good. The Market's open and the gossip's free. One of those is a bargain." : "Back again? Good. The Market's closed, but the gossip counter never is."]))]);
 }
 const SHELLBY_GOSSIP = [
   "The Gloom's been throwing those shockwave rings again. Dash straight through them. The ones who try to outrun them? Don't ask.",
@@ -4850,7 +5053,8 @@ function talkWick() {
     ['Show me the full records', () => { endTalk(); showStats(); }],
     ['Bye', () => dlgGo(["Bye! I'll keep counting while you're gone! I won't lose a single one!"])],
   ] });
-  talk('wick', [menu(hi)]);
+  const news = newBest ? [] : newsSteps('wick');
+  talk('wick', [...news, menu(news.length ? "Anyway! What else can I tell you?" : hi)]);
 }
 function talkPell() {
   const bug = { glow: "A firefly. Steady. Not many steady things left. Thank you for being one.",
@@ -4960,7 +5164,7 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 window.__glow = { sprite, SPRITES, get dmgDone() { return dmgDone; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
+  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, hasNews, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };
 })();
