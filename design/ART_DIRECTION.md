@@ -93,6 +93,8 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
 
 ## UI
 
+- **Trophies** (`TROPHY` in `design/src/icons.js`): one cup per boss per difficulty. Normal is a silver cup on a wooden foot, Nightmare a gold cup with a red gem on a dark red foot, and one you haven't earned is a flat dark silhouette. The Stats list shows each boss's relic beside its cups and keeps unbeaten bosses as "???".
+
 - Pixel 9-slice pieces (`design/src/ui.js`): flat dark slabs with corner brackets, chunky buttons with a hard bottom bevel that moves to the top when pressed, and a lantern-knob slider, toggle and key caps.
 - Only add controls the game actually needs. Settings are Music, Sounds and Screen shake; the game already follows the device's reduce-motion setting.
 - **Font: Jersey 20** (Google Fonts), picked on 2026-11-25. Its strokes are two pixels thick and its letters are plain, so labels read at a glance while it still looks chunky and pixel-drawn. Rejected: Pixelify Sans (quirky letter shapes) and DotGothic16 (one-pixel strokes look thin). Jersey 20's letters are small for their size, so body text is 20px, small text never below 18px, and headings around 40px. It has one weight; for emphasis use colour or size, not bold. Headings are uppercase with a hard drop shadow. Keep ligatures off.

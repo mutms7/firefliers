@@ -97,3 +97,16 @@ const ICO = {
   close: S(g => { line(g, 1, 1, 9, 9, 'w'); line(g, 9, 1, 1, 9, 'w'); }, { w: '#e9e4d6' }),
   amber: AMBER_SMALL,
 };
+
+// trophies: a cup for each boss you've beaten on each difficulty. Silver on a wooden foot for Normal, gold with a red gem on a dark red foot for Nightmare.
+const cupRows = gem => {
+  const g = pg(13, 14);
+  polyFill(g, [[2, 1], [11, 1], [10, 6], [8, 8], [5, 8], [3, 6]], 'C');
+  for (const x of [0, 12]) line(g, x, 2, x, 4, 'C'); put(g, 1, 1, 'C'); put(g, 11, 1, 'C'); put(g, 1, 5, 'C'); put(g, 11, 5, 'C');
+  rect(g, 5, 9, 7, 9, 'C'); put(g, 6, 10, 'C'); rect(g, 4, 11, 8, 12, 'B'); rect(g, 3, 13, 9, 13, 'B');
+  if (gem) { put(g, 6, 4, 'r'); put(g, 6, 3, 'h'); }
+  return g;
+};
+const SILVER = ['#262c34', '#4a525e', '#8a949e', '#c8d0d8', '#f4f8fc'];
+const TROPHY = { normal: bake({ C: SILVER, B: P.wood }, cupRows(false)), nightmare: bake({ C: P.brass, B: P.red, r: '#c8283c', h: '#ff9e88' }, cupRows(true)) };
+for (const k of ['normal', 'nightmare']) { const f = TROPHY[k]; TROPHY[k + 'Dim'] = px(f.width, f.height, c => { c.drawImage(f, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1c2224'; c.fillRect(0, 0, 99, 99); }); }

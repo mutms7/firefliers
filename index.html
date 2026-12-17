@@ -143,7 +143,7 @@
   .gate .pt{width:96px;height:96px;border:1px solid var(--line2);background:#070909}
   .gate b{display:block;font-size:26px;font-weight:400}.gate span{display:block;font-size:19px;color:var(--dim)}
   .chars.roost{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:6px 0 0}
-  .stats.rec{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .stats.rec{grid-template-columns:repeat(5,minmax(0,1fr))}
   .amberGot{display:flex;gap:10px;align-items:center;justify-content:center;font-size:24px;color:var(--gold);min-height:0;margin-top:10px}
   .amberGot:empty{display:none}
   /* the Root Tree */
@@ -260,6 +260,9 @@
   .score span{font-size:18px;color:var(--dim);text-transform:uppercase;letter-spacing:.16em}
   .scoreLine{font-size:18px;color:var(--dim);margin:8px auto 0;max-width:560px}
   .achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
+  .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
+  .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
+  .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
   .ach-a{display:block;font-style:normal;font-size:18px;color:var(--gold);margin-top:2px}.ach-a.done{color:var(--mute)}
   .achClaim{text-align:center}.achClaim:empty{display:none}.claimBtn{margin:10px 0 0;padding:4px 12px!important;font-size:18px!important;vertical-align:middle;animation:calling 1.8s ease-in-out infinite}
@@ -304,7 +307,7 @@
     .card{grid-template-columns:48px minmax(0,1fr);gap:12px;padding:9px 10px 9px 8px}
     .card .ic{width:48px;height:48px;font-size:30px}.card .k{display:none}.card .nm{font-size:21px}.card .ds{font-size:18px}
     .chars{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.char .pt{width:58px;height:58px}.char span{font-size:16px}
-    .stats.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.gate .pt{width:72px;height:72px}.panel.tree-card{left:10px;right:10px;width:auto}
+    .stats.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.rec>div:last-child{grid-column:1/-1}.gate .pt{width:72px;height:72px}.panel.tree-card{left:10px;right:10px;width:auto}
     .stats,#statTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:32px}
     .btn{padding:12px 26px;font-size:22px}
     .tag{letter-spacing:.16em}.tag::before,.tag::after{display:none}}
@@ -322,6 +325,8 @@
 <div id="stats" class="screen hidden"><div class="panel wide">
   <h2>Your stats</h2>
   <div class="stats" id="statTiles"></div>
+  <div class="build-h"><span style="white-space:nowrap">Trophies · <span id="trophyCount"></span></span></div>
+  <div class="tros" id="trophyList"></div>
   <div class="build-h"><span style="white-space:nowrap">Achievements · <span id="achCount"></span></span></div><div id="achClaim" class="achClaim"></div>
   <div class="achs" id="achList"></div>
   <div class="build-h">Recent runs</div>
@@ -818,6 +823,8 @@ let save = { unlocked: { glow: true }, char: 'glow', nm: false, won: false, nmWo
 try { const s = JSON.parse(localStorage.getItem('firefliers.save') || '{}'); Object.assign(save, s); save.unlocked = Object.assign({ glow: true }, s.unlocked); } catch (e) {}
 if (!Array.isArray(save.runs)) save.runs = []; if (!save.ach) save.ach = {};
 save.stats = Object.assign({ runs: 0, wins: 0, kills: 0, time: 0, rings: 0, rescued: 0, bestFlight: 0, bossKills: {} }, save.stats); if (!save.stats.bossKills) save.stats.bossKills = {};
+// trophies: { 'The Gloom': { normal: when, nightmare: when } }. Older saves only counted kills, so those become Normal trophies.
+if (!save.trophies) { save.trophies = {}; for (const n in save.stats.bossKills) save.trophies[n] = { normal: 1 }; }
 const ART_TREE_IDS = ['first', 'bright', 'twin', 'chain', 'thorn', 'overflow', 'wings', 'ember', 'trail', 'moth', 'double', 'swarm', 'shell', 'amber', 'beetle', 'fourth', 'rerolls', 'wind', 'roots', 'spores', 'chill'];
 // amber is spent on the Root Tree. Players from before the tree get a head start for the runs they already played.
 if (typeof save.amber !== 'number') save.amber = save.stats.runs ? Math.min(600, 60 + save.stats.runs * 15) : 0;
@@ -1526,7 +1533,7 @@ function kill(e) {
   if (e.boss) {
     bossKills++; boss = null; shake(24); shocks = []; webs = []; beams = []; lobs = [];
     if (!rush && !tut) shrine = { wait: 2.6, spins: 0, n: shrineN++, armed: true, x: 0, y: 0, t: 0 };
-    const bn = BOSSES[e.kind].name; run.bosses.push(bn); if (rush) rush.wait = 4; else { save.stats.bossKills[bn] = (save.stats.bossKills[bn] || 0) + 1; persist(); }
+    const bn = BOSSES[e.kind].name; run.bosses.push(bn); if (rush) rush.wait = 4; else { save.stats.bossKills[bn] = (save.stats.bossKills[bn] || 0) + 1; trophy(bn); persist(); }
     if (!run.bossHurt) { award('untouched'); if (!rush) run.clean = (run.clean || 0) + 1; }
     if (BOSSES.every(b => save.stats.bossKills[b.name])) award('bosses');
     if (e.tier === WIN_TIER && T - e.born <= 40) award('fast');
@@ -2341,6 +2348,21 @@ const toClaim = () => ACH.filter(a => save.ach[a[0]] && !(save.claimed || {})[a[
 const claimTotal = () => toClaim().reduce((n, a) => n + achAmber(a[0]), 0);
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.remove('hidden'); t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { t.style.opacity = 0; }, 3400); }
+// a trophy for each boss on each difficulty: Normal (dailies count) and Nightmare
+const DIFFS = [['normal', 'Normal'], ['nightmare', 'Nightmare']];
+function trophy(bn) {
+  if (tut) return; const d = nm ? 'nightmare' : 'normal', t = save.trophies[bn] = save.trophies[bn] || {}; if (t[d]) return;
+  t[d] = Date.now(); toast('Trophy: ' + bn + ' on ' + (nm ? 'Nightmare' : 'Normal') + '. It\'s in your stats.');
+}
+const trophyCount = () => Object.values(save.trophies).reduce((n, t) => n + DIFFS.filter(([d]) => t[d]).length, 0);
+let relicCrop = null; // just the relic off the top of its plinth, for the trophy list
+function trophyHTML() {
+  relicCrop = relicCrop || Object.fromEntries(Object.entries(ART.RELICS).map(([k, r]) => [k, ART.px(r.width, 11, c => c.drawImage(r, 0, 0))]));
+  return BOSSES.map(b => { const t = save.trophies[b.name] || {}, k = b.name.replace('The ', '').toLowerCase(), any = DIFFS.some(([d]) => t[d]);
+    return '<div class="tro' + (any ? ' got' : '') + '"><span class="tro-r">' + (any ? iconImg(relicCrop[k], 2) : '') + '</span><b>' + (any ? b.name : '???') + '</b><span class="tro-c">' +
+      DIFFS.map(([d, nm2]) => '<span title="' + nm2 + (t[d] ? '' : ' (not yet)') + '" aria-label="' + nm2 + (t[d] ? ' trophy' : ' trophy, not yet') + '">' + iconImg(ART.TROPHY[t[d] ? d : d + 'Dim'], 2) + '</span>').join('') + '</span></div>';
+  }).join('');
+}
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
   save.ach[id] = Date.now(); persist(); toast('★ ' + a[1] + ': ' + a[2] + '. Claim ' + achAmber(id) + ' amber in Stats'); sfx('level');
@@ -2360,6 +2382,7 @@ function showStats() {
   const st = save.stats, tiles = [[st.runs, 'runs'], [st.wins, 'dawns seen'], [(st.runs ? Math.round(st.wins / st.runs * 100) : 0) + '%', 'win rate'], [num(best.score || 0), 'best score'], [fmt(best.time), 'best time'],
     [num(st.kills), 'squashed'], [num(st.rings), 'flares landed'], [num(st.rescued), 'fireflies rescued'], [st.bestFlight, 'biggest flight'], [save.daily.streak || 0, 'daily streak']];
   $('statTiles').innerHTML = tiles.map(t => '<div><b>' + t[0] + '</b>' + t[1] + '</div>').join('');
+  $('trophyCount').textContent = trophyCount() + ' of ' + BOSSES.length * DIFFS.length; $('trophyList').innerHTML = trophyHTML();
   const owed = claimTotal(), cl = save.claimed || {};
   $('achCount').textContent = ACH.filter(a => save.ach[a[0]]).length + ' of ' + ACH.length; $('achClaim').innerHTML = owed ? '<button class="btn small claimBtn" id="claimBtn">Claim ' + owed + ' amber</button>' : '';
   $('achList').innerHTML = ACH.map(a => { const got = save.ach[a[0]], tag = got && !cl[a[0]] ? '<i class="ach-a">+' + achAmber(a[0]) + ' amber</i>' : got ? '<i class="ach-a done">claimed</i>' : '<i class="ach-a">' + achAmber(a[0]) + ' amber</i>'; return '<div class="ach' + (got ? ' got' : '') + '"><b>' + (got ? '★ ' : '') + a[1] + '</b><span>' + a[2] + '</span>' + tag + '</div>'; }).join('');
@@ -3141,6 +3164,19 @@ const ICO = {
   amber: AMBER_SMALL,
 };
 
+// trophies: a cup for each boss you've beaten on each difficulty. Silver on a wooden foot for Normal, gold with a red gem on a dark red foot for Nightmare.
+const cupRows = gem => {
+  const g = pg(13, 14);
+  polyFill(g, [[2, 1], [11, 1], [10, 6], [8, 8], [5, 8], [3, 6]], 'C');
+  for (const x of [0, 12]) line(g, x, 2, x, 4, 'C'); put(g, 1, 1, 'C'); put(g, 11, 1, 'C'); put(g, 1, 5, 'C'); put(g, 11, 5, 'C');
+  rect(g, 5, 9, 7, 9, 'C'); put(g, 6, 10, 'C'); rect(g, 4, 11, 8, 12, 'B'); rect(g, 3, 13, 9, 13, 'B');
+  if (gem) { put(g, 6, 4, 'r'); put(g, 6, 3, 'h'); }
+  return g;
+};
+const SILVER = ['#262c34', '#4a525e', '#8a949e', '#c8d0d8', '#f4f8fc'];
+const TROPHY = { normal: bake({ C: SILVER, B: P.wood }, cupRows(false)), nightmare: bake({ C: P.brass, B: P.red, r: '#c8283c', h: '#ff9e88' }, cupRows(true)) };
+for (const k of ['normal', 'nightmare']) { const f = TROPHY[k]; TROPHY[k + 'Dim'] = px(f.width, f.height, c => { c.drawImage(f, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#1c2224'; c.fillRect(0, 0, 99, 99); }); }
+
 // ---------- projectiles and effects ----------
 // Rule: your shots are warm, bright and pointed in the direction they fly. Enemy shots are round, deep red or magenta,
 // with a dark core and a bright rim, so the two never read alike even in a crowd.
@@ -3849,7 +3885,7 @@ const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 
-return { MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES };
+return { MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES, TROPHY, RELICS };
 })();
 /* ART:END */
 const shadeCache = {};
@@ -4780,7 +4816,7 @@ function openRoost() {
 }
 function openRecords() {
   const st = save.stats, got = ACH.filter(a => save.ach[a[0]]).length, owed = claimTotal();
-  const ov = hubPanel('records', 'Records', (save.name ? '<p class="hp-sub">' + esc(save.name) + '\'s nights so far</p>' : '') + '<div class="stats rec"><div><b>' + num(best.score || 0) + '</b>best</div><div><b>' + fmt(best.time) + '</b>longest</div><div><b>' + num(st.runs) + '</b>runs</div><div><b>' + got + '/' + ACH.length + '</b>badges</div></div>' +
+  const ov = hubPanel('records', 'Records', (save.name ? '<p class="hp-sub">' + esc(save.name) + '\'s nights so far</p>' : '') + '<div class="stats rec"><div><b>' + num(best.score || 0) + '</b>best</div><div><b>' + fmt(best.time) + '</b>longest</div><div><b>' + num(st.runs) + '</b>runs</div><div><b>' + got + '/' + ACH.length + '</b>badges</div><div><b>' + trophyCount() + '/' + BOSSES.length * DIFFS.length + '</b>trophies</div></div>' +
     (owed ? '<p class="hp-sub" style="color:var(--gold)">You have ' + owed + ' amber from badges waiting to be claimed.</p>' : '') + '<div class="row"><button class="btn ' + (owed ? '' : 'ghost ') + 'small" data-go>' + (owed ? 'Claim it in All records' : 'All records') + '</button></div>');
   ov.querySelector('[data-go]').onclick = () => { hubClose(); showStats(); };
 }
