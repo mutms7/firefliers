@@ -44,7 +44,8 @@ function makeHaven() {
   add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
-  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32] });
+  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32],
+    open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
   for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4] });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
   for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });

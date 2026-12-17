@@ -87,6 +87,15 @@ const CRATE = bake({ W: P.wood, d: '#2a160c' }, (() => { const g = pg(14, 13); r
 const BENCH = bake({ W: P.wood, d: '#2a160c', t: '#24140c' }, (() => { const g = pg(24, 11); rect(g, 0, 2, 23, 4, 'W'); rect(g, 0, 5, 23, 6, 'W'); rect(g, 0, 4, 23, 4, 'd'); rect(g, 2, 7, 3, 10, 't'); rect(g, 20, 7, 21, 10, 't'); rect(g, 0, 0, 23, 1, 'W'); return g; })());
 const SIGNPOST = bake({ W: P.wood, t: '#3a2416', d: '#2a160c', y: '#f2c14e' }, (() => { const g = pg(18, 20); rect(g, 8, 6, 9, 19, 't'); polyFill(g, [[0, 1], [15, 1], [18, 4.5], [15, 8], [0, 8]], 'W'); for (const x of [3, 6, 9, 12]) put(g, x, 4, 'd'); put(g, 14, 4, 'y'); return g; })());
 const SOON_BOARD = bake({ W: P.wood, d: '#2a160c', t: '#3a2416', y: '#f2c14e', n: '#7e848c' }, (() => { const g = pg(24, 20); rect(g, 3, 9, 4, 19, 't'); rect(g, 19, 9, 20, 19, 't'); rect(g, 0, 1, 23, 12, 'W'); for (const y of [4, 7, 10]) for (let x = 3; x <= 20; x++) if ((x + y) % 4) put(g, x, y, 'd'); line(g, 0, 1, 23, 12, 'n'); line(g, 23, 1, 0, 12, 'n'); rect(g, 10, 5, 13, 8, 'y'); return g; })());
+// the Old Road, open: the same board with its planks pulled off, three errand slips pinned up and a lamp on the post
+const ERRAND_BOARD = bake({ W: P.wood, d: '#2a160c', t: '#3a2416', p: '#e8e0c8', l: '#8a7a68', n: '#e8604c', L: P.brass, y: '#fff3a0', k: '#1a1208', g: '#7fd6c2' }, (() => {
+  const g = pg(30, 28);
+  rect(g, 4, 12, 5, 27, 't'); rect(g, 22, 12, 23, 27, 't'); rect(g, 1, 4, 26, 17, 'W'); rect(g, 2, 5, 25, 16, 'd'); rect(g, 0, 2, 27, 3, 't');
+  for (const [x, c] of [[3, 'n'], [11, 'g'], [19, 'n']]) { rect(g, x, 6, x + 5, 14, 'p'); put(g, x + 2, 6, c); for (let y = 8; y < 14; y += 2) rect(g, x + 1, y, x + 4 - (y % 4 ? 1 : 0), y, 'l'); }
+  // a little lamp hung from the right post
+  line(g, 27, 4, 28, 4, 'k'); line(g, 28, 5, 28, 7, 'k'); rect(g, 26, 8, 29, 8, 'L'); rect(g, 26, 9, 29, 12, 'y'); rect(g, 26, 13, 29, 13, 'L');
+  return g;
+})());
 const BUSH = bake({ L: P.leaf, f: '#ffd0f0' }, (() => { const g = pg(18, 13); for (const [x, y, r] of [[5, 7, 5], [12, 6, 5.5], [9, 4, 4], [14, 9, 3.5]]) ell(g, x, y, r, r * .85, 'L'); for (const [x, y] of [[6, 5], [12, 3], [15, 8]]) put(g, x, y, 'f'); return g; })());
 const LILY = bake({ P: P.leaf, f: '#ffb0d8', y: '#ffe066' }, (() => { const g = pg(11, 7); ell(g, 5.5, 3.5, 5, 3, 'P'); line(g, 5, 3, 8, 0, '.'); put(g, 6, 2, '.'); put(g, 3, 2, 'f'); put(g, 2, 2, 'f'); put(g, 3, 1, 'f'); put(g, 3, 3, 'y'); return g; })(), '#04120c');
 const REEDS = bake({ r: '#2e5a32', K: '#6a4026' }, (() => { const g = pg(8, 16); for (const [x, h] of [[1, 11], [3, 15], [5, 9], [6, 13]]) { line(g, x, 15, x, 15 - h, 'r'); put(g, x, 15 - h, 'K'); put(g, x, 16 - h, 'K'); put(g, x, 17 - h, 'K'); } return g; })(), null);
