@@ -895,7 +895,7 @@ function beginDaily() {
 }
 // Time and kills stop counting at 6:00, when the last boss arrives, so stalling earns nothing. Bosses pay more the faster they go down.
 function scoreParts(win) {
-  const t = Math.min(360, Math.floor(RT)) * 5, k = killsDawn >= 0 ? killsDawn : kills, b = run.bossPts || 0, f = Math.max(0, flight.length - 3) * 60, // the 3 you start with don't count
+  const t = Math.min(360, Math.floor(RT)) * 5, k = killsDawn >= 0 ? killsDawn : kills, b = run.bossPts || 0, f = (run.caught || 0) * 40, // every firefly rescued before 6:00, even ones you later spend at a shrine
     w = win ? 2000 : wonW, m = nm ? 1.5 : 1, e = Math.round(run.endPts || 0);
   return { t, k, b, f, w, e, m, total: Math.round((t + k + b + f + w + e) * m) };
 }
@@ -1548,7 +1548,7 @@ function kill(e) {
     if (!run.bossHurt) { award('untouched'); if (!rush) run.clean = (run.clean || 0) + 1; }
     if (BOSSES.every(b => save.stats.bossKills[b.name])) award('bosses');
     if (e.tier === WIN_TIER && T - e.born <= 40) award('fast');
-    for (let i = 0; i < (e.belly || 0); i++) { const a = rand(0, TAU), R = rand(40, 110); strays.push({ x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R, ph: rand(0, TAU) }); } hitstop = .3; whiteT = .35; sfx('boom');
+    for (let i = 0; i < (e.belly || 0); i++) { const a = rand(0, TAU), R = rand(40, 110); strays.push({ x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R, ph: rand(0, TAU), back: true }); } hitstop = .3; whiteT = .35; sfx('boom');
     rings.push({ x: e.x, y: e.y, r0: 20, r1: 420, life: .7, max: .7, col: e.col, w: 10 });
     clearWave = { x: e.x, y: e.y, r: 0, max: Math.hypot(P.x - e.x, P.y - e.y) + viewR() * 2.3 }; // and it takes everything down with it, out to where creatures get recycled
     for (let i = 0; i < 28; i++) dropGem(e.x + rand(-70, 70), e.y + rand(-70, 70), 4 + e.tier * 3);
@@ -1558,7 +1558,7 @@ function kill(e) {
       if (e.tier === WIN_TIER && !won && !rush) winT = DAWN_LEN; say(e.name + ' is down!', '+' + num(bp) + ' points for ' + Math.round(secs) + ' seconds', 2.4); }
     if (TR.roots && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + P.maxhp * .5); texts.push({ x: P.x, y: P.y - 30, t: 'Deep Roots', life: 1.2, max: 1.2, heal: true }); }
   } else {
-    if (e.carry) { award('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU) }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
+    if (e.carry) { award('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU), back: true }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
     if (e.xp > 0) dropGem(e.x, e.y, e.xp);
     const r = luck(7, 'kill') * (nm ? 2 : 1), ck = dropK(); if (!e.noDrop && pickups.length < PICK_MAX && ((e.elite && r < .4 * Math.max(.12, ck)) || r < .01 * ck)) dropPickup(e.x, e.y); // Nightmare drops half as often, crowds drop far less, and only a few lie around at once
   }
@@ -1570,7 +1570,7 @@ function hurtPlayer(d, src) {
   if (boss) run.bossHurt = true;
   const dealt = Math.max(2, d - P.armor); dmgLog[src || 'other'] = (dmgLog[src || 'other'] || 0) + dealt; // per-source totals, used when tuning balance
   P.hp -= dealt; P.inv = .6; shake(9);
-  if (flight.length) { const f = flight.pop(), a = rand(0, TAU), R = rand(90, 140); strays.push({ x: f.x + Math.cos(a) * R, y: f.y + Math.sin(a) * R, ph: rand(0, TAU) }); } flashT = .3; sfx('hurt'); burst(P.x, P.y, '#ff5f8f', 14, 200);
+  if (flight.length) { const f = flight.pop(), a = rand(0, TAU), R = rand(90, 140); strays.push({ x: f.x + Math.cos(a) * R, y: f.y + Math.sin(a) * R, ph: rand(0, TAU), back: true }); } flashT = .3; sfx('hurt'); burst(P.x, P.y, '#ff5f8f', 14, 200);
   if (P.hp <= 0 && TR.wind && !run.wind) { // Second Wind: get up once per run
     run.wind = true; P.hp = Math.round(P.maxhp * .3); P.inv = 2.5; ebullets.length = 0; shocks = []; beams = []; lobs = [];
     for (const e of enemies) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 300 && !e.boss) { e.kx += dx / d * 700; e.ky += dy / d * 700; } }
@@ -1844,7 +1844,7 @@ function flightUpdate(dt) {
     const st = strays[i]; st.x += Math.cos(T * .7 + st.ph) * 14 * dt; st.y += Math.sin(T * .9 + st.ph) * 14 * dt;
     const d2 = (st.x - P.x) ** 2 + (st.y - P.y) ** 2;
     if (d2 < 36 * 36 && flight.length < MAX_FLIGHT) {
-      strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5 }); sfx('pick'); run.rescued++; if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (flight.length >= MAX_FLIGHT) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
+      strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5 }); sfx('pick'); if (!st.back) { run.rescued++; if (RT < 360) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (flight.length >= MAX_FLIGHT) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
       if (texts.length < 80) texts.push({ x: P.x, y: P.y - 26, t: '+1 firefly', life: .9, max: .9, heal: true });
     } else if (d2 > (viewR() * 3) ** 2) strays.splice(i, 1);
   }
@@ -1953,9 +1953,9 @@ function applyChoice(c) {
    A stone lantern turns up a little after each boss goes down. Fly into it and you can pay fireflies off the end of
    your trail (1, then 2, then 3) to spin its three windows. Three alike from your build: that item levels up, or
    evolves if it's ready. Three moons: full health and fireflies come home. Any pair: a free level-up. A miss: a few
-   sparks. Fireflies are points and dash-flare length, so every spin costs something real. In the daily, the Nth
+   sparks. The first spin is free; after that, fireflies are dash-flare length, so every spin costs something real. In the daily, the Nth
    spin at the Nth shrine rolls the same for everyone, so the only choice is whether and when to pay. */
-const SHRINE_COST = [1, 2, 3], SHRINE_R = 30, SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
+const SHRINE_COST = [0, 2, 3], SHRINE_R = 30, SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
 let shrineLock = 0, shrineBusy = false, shrineAnim = 0;
 const shrineSeed = () => shrine.n * 8 + shrine.spins;
 function shrineSyms(rnd) { // three items from your build that could still grow, then the moon
@@ -1987,8 +1987,8 @@ function shrineUpdate(dt) {
     const a = daily ? drand(12, shrine.n) * TAU : rand(0, TAU), R = Math.min(viewR() * .55, 300);
     shrine.x = P.x + Math.cos(a) * R; shrine.y = P.y + Math.sin(a) * R; shrine.t = 0;
     rings.push({ x: shrine.x, y: shrine.y, r0: 8, r1: 120, life: .8, max: .8, col: '#ffb83a', w: 6 }); burst(shrine.x, shrine.y, '#ffb83a', 24, 180); sfx('pick');
-    if (!save.shrineSeen) { save.shrineSeen = true; persist(); say('A Lantern Shrine', 'Fly into it and pay fireflies to spin for upgrades', 4); }
-    else say('A Lantern Shrine', 'Pay fireflies, spin for upgrades', 2.6);
+    if (!save.shrineSeen) { save.shrineSeen = true; persist(); say('A Lantern Shrine', 'Fly into it. The first spin is free, then it takes fireflies', 4); }
+    else say('A Lantern Shrine', 'First spin free, then fireflies', 2.6);
     return;
   }
   shrine.t += dt;
@@ -2008,7 +2008,7 @@ function shrineButtons() {
   const cost = SHRINE_COST[shrine.spins], b = $('shSpin'), have = flight.length;
   if (cost === undefined) { b.textContent = 'The lantern is spent'; b.disabled = true; }
   else if (have < cost) { b.textContent = 'Needs ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y'); b.disabled = true; }
-  else { b.textContent = 'Spin · ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y'); b.disabled = shrineBusy; }
+  else { b.textContent = cost ? 'Spin · ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y') : 'Spin · free'; b.disabled = shrineBusy; }
   $('shLeave').disabled = shrineBusy;
   $('shHave').textContent = 'You have ' + have + ' firefl' + (have === 1 ? 'y' : 'ies') + (SHRINE_COST[shrine.spins] !== undefined ? ' · spin ' + (shrine.spins + 1) + ' of ' + SHRINE_COST.length : '');
 }
@@ -2439,7 +2439,7 @@ const TUT = [
     keep: ['wisp', 55, 5], done: t => t.dashed, after: 10, then: () => 'Dash straight through a few of them. It\'s also how you get out of a tight spot.' },
   { text: () => 'A stray firefly is lost in the dark. Follow the <b>gold arrow</b> and touch it to rescue it.',
     enter: () => { const a = rand(0, TAU); strays.push({ x: P.x + Math.cos(a) * 460, y: P.y + Math.sin(a) * 460, ph: 0 }); }, done: t => flight.length > t.f0,
-    after: 10, then: () => 'Every firefly you save joins your trail, and each one is worth points at the end of the night.' },
+    after: 10, then: () => 'Every firefly you save joins your trail and is worth points, even if you spend it later.' },
   { text: () => 'Your fireflies trail behind you. Fly a curve around these sleeping brutes, then <b>dash</b>. Whatever is between you and your trail burns.',
     enter: () => { while (flight.length < 16) flight.push({ x: P.x, y: P.y, fl: .4 }); tutDummies(); }, dummies: true, done: t => ringsMade > t.r0,
     after: 10, then: () => 'That\'s a ring. It\'s your strongest move when a crowd closes in.' },
@@ -5007,7 +5007,7 @@ const ERRANDS = {
   mins:   { sum: 1, tiers: [6, 12, 20], text: n => 'Fly for ' + n + ' minutes in all' },
   boss:   { sum: 1, tiers: [0, 1, 2], text: n => n === 1 ? 'Beat a boss' : 'Beat ' + n + ' bosses' },
   evolve: { sum: 1, tiers: [0, 1, 2], text: n => n === 1 ? 'Evolve a weapon' : 'Evolve ' + n + ' weapons' },
-  flight: { sum: 0, tiers: [10, 16, 24], text: n => 'Finish a run with ' + n + ' fireflies' },
+  flight: { sum: 0, tiers: [10, 16, 24], text: n => 'Collect ' + n + ' fireflies in one run' },
   last:   { sum: 0, tiers: [150, 240, 0], text: n => 'Last ' + fmt(n) + ' in one run' },
   clean:  { sum: 1, tiers: [0, 0, 1], text: () => 'Beat a boss without getting hit' },
   dawn:   { sum: 1, tiers: [0, 0, 1], text: () => 'See the dawn', ready: () => save.stats.wins >= 3 }, // only once dawns are something you do, not a wall
@@ -5035,7 +5035,7 @@ const roadDone = (r, e) => (r.prog[e.k] || 0) >= e.n;
 const roadNews = () => { if (!placeOpen('road')) return false; const r = roadState(); return r.seen !== r.day || r.list.some((e, i) => roadDone(r, e) && !r.got[i]) || (!r.bonus && r.got.every(Boolean)); };
 function roadGain(win) {
   if (!placeOpen('road') || rush || tut) return; const r = roadState();
-  const v = { kills, rings: ringsMade, rescue: run.rescued, spins: run.spins || 0, mins: RT / 60, boss: run.bosses.length, evolve: Object.values(wl).filter(l => l >= 7).length, flight: flight.length, last: RT, clean: run.clean || 0, dawn: win ? 1 : 0 };
+  const v = { kills, rings: ringsMade, rescue: run.rescued, spins: run.spins || 0, mins: RT / 60, boss: run.bosses.length, evolve: Object.values(wl).filter(l => l >= 7).length, flight: run.rescued, last: RT, clean: run.clean || 0, dawn: win ? 1 : 0 };
   for (const k in v) r.prog[k] = ERRANDS[k].sum ? (r.prog[k] || 0) + v[k] : Math.max(r.prog[k] || 0, v[k]);
   persist();
 }
