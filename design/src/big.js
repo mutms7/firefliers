@@ -93,6 +93,28 @@ function pondGate() {
   return g;
 }
 const POND_GATE = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46' }, pondGate());
+// open: the same pillars, the chains gone and both doors swung back against them
+function pondGateOpen() {
+  const g = pg(76, 58);
+  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
+  // each door, seen edge-on and swung inward, is a narrow slab beside its pillar
+  for (const x of [18, 52]) { rect(g, x, 16, x + 5, 55, 'W'); for (let y = 18; y < 55; y += 5) rect(g, x + 1, y, x + 4, y, 'w'); for (const y of [20, 46]) rect(g, x, y, x + 5, y + 2, 'i'); }
+  // a lantern now hangs in the open archway
+  rect(g, 24, 4, 51, 5, 'R'); line(g, 37, 6, 37, 9, 'k'); rect(g, 35, 10, 40, 10, 'L'); rect(g, 35, 11, 40, 15, 'y'); rect(g, 37, 11, 38, 15, 'L'); rect(g, 35, 16, 40, 16, 'L');
+  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
+  return g;
+}
+const POND_GATE_OPEN = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46', y: '#fff3a0' }, pondGateOpen());
+// a short jetty out over the pond, with Pell's spare rod leaning on a post
+function jetty() {
+  const g = pg(34, 46);
+  rect(g, 6, 6, 27, 41, 'W'); for (let y = 9; y < 41; y += 4) rect(g, 6, y, 27, y, 'd'); for (const x of [12, 21]) rect(g, x, 6, x, 41, 'd');
+  for (const x of [5, 27]) rect(g, x, 3, x + 2, 45, 'P');
+  line(g, 30, 30, 33, 0, 'r'); line(g, 31, 30, 33, 2, 'r'); put(g, 32, 1, 'k'); line(g, 33, 1, 33, 14, 'f');
+  rect(g, 8, 36, 11, 39, 'B'); rect(g, 8, 35, 11, 35, 'b'); // a bait tin
+  return g;
+}
+const JETTY = bake({ W: P.wood, d: '#2a160c', P: P.bark, r: '#8f5c36', k: '#1a1208', f: '#cfe8ff', B: P.stone, b: '#7e848c' }, jetty());
 // locked: the Market, a mushroom stall boarded up
 function market() {
   const g = pg(70, 62);

@@ -777,6 +777,28 @@ function pondGate() {
   return g;
 }
 const POND_GATE = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46' }, pondGate());
+// open: the same pillars, the chains gone and both doors swung back against them
+function pondGateOpen() {
+  const g = pg(76, 58);
+  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
+  // each door, seen edge-on and swung inward, is a narrow slab beside its pillar
+  for (const x of [18, 52]) { rect(g, x, 16, x + 5, 55, 'W'); for (let y = 18; y < 55; y += 5) rect(g, x + 1, y, x + 4, y, 'w'); for (const y of [20, 46]) rect(g, x, y, x + 5, y + 2, 'i'); }
+  // a lantern now hangs in the open archway
+  rect(g, 24, 4, 51, 5, 'R'); line(g, 37, 6, 37, 9, 'k'); rect(g, 35, 10, 40, 10, 'L'); rect(g, 35, 11, 40, 15, 'y'); rect(g, 37, 11, 38, 15, 'L'); rect(g, 35, 16, 40, 16, 'L');
+  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
+  return g;
+}
+const POND_GATE_OPEN = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46', y: '#fff3a0' }, pondGateOpen());
+// a short jetty out over the pond, with Pell's spare rod leaning on a post
+function jetty() {
+  const g = pg(34, 46);
+  rect(g, 6, 6, 27, 41, 'W'); for (let y = 9; y < 41; y += 4) rect(g, 6, y, 27, y, 'd'); for (const x of [12, 21]) rect(g, x, 6, x, 41, 'd');
+  for (const x of [5, 27]) rect(g, x, 3, x + 2, 45, 'P');
+  line(g, 30, 30, 33, 0, 'r'); line(g, 31, 30, 33, 2, 'r'); put(g, 32, 1, 'k'); line(g, 33, 1, 33, 14, 'f');
+  rect(g, 8, 36, 11, 39, 'B'); rect(g, 8, 35, 11, 35, 'b'); // a bait tin
+  return g;
+}
+const JETTY = bake({ W: P.wood, d: '#2a160c', P: P.bark, r: '#8f5c36', k: '#1a1208', f: '#cfe8ff', B: P.stone, b: '#7e848c' }, jetty());
 // locked: the Market, a mushroom stall boarded up
 function market() {
   const g = pg(70, 62);
@@ -966,7 +988,10 @@ function makeHaven() {
   add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM] });
   add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]] });
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
+  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
+    open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
+  // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
+  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
   add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
@@ -1012,7 +1037,7 @@ const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px
 function mountHaven(root, ui, opt = {}) {
   const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
   // a place swaps to its open picture, station and light once it opens
-  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes };
+  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes, hidden: p.hidden };
   const syncPlaces = () => { for (const p of world.props) if (p.place) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -1084,7 +1109,7 @@ function mountHaven(root, ui, opt = {}) {
     for (const g of me.ghosts) g.t -= dt; me.ghosts = me.ghosts.filter(g => g.t > 0);
     // what's close
     near = null; let bd = 34;
-    if (!me.sitting) for (const p of world.props) if (p.station) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
+    if (!me.sitting) for (const p of world.props) if (p.station && !p.hidden) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
     ui.prompt(near && !paused ? near : null);
     // camera: follows you, or glides to whatever Glim is pointing at
     const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH, (focus ? focus[1] : me.y - 10) - VH / 2));
@@ -1105,7 +1130,7 @@ function mountHaven(root, ui, opt = {}) {
         const lk = look(), hat = lk.hat && HATS[lk.hat]; if (hat) { const h = me.face < 0 ? hat.flip : hat.img, [hx, hy] = HAT_AT(img, h, me.face < 0); bc.drawImage(h, Math.round(bx + hx), by + hy); }
         continue;
       }
-      const p = it.p; if (p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
+      const p = it.p; if (p.hidden || p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
       const open = lit(p);
       if (p.solid !== false) { bc.fillStyle = 'rgba(0,0,0,.3)'; bc.beginPath(); bc.ellipse(Math.round(p.x + p.w / 2 - cx), Math.round(p.foot - 2 - cy), Math.round(p.w * .4), 4, 0, 0, TAU); bc.fill(); }
       const seq = p.anim || p.frames.map((_, i) => i), f = p.frames[still ? 0 : seq[Math.floor(now / p.ms) % seq.length]] || p.frames[0];

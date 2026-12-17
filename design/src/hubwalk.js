@@ -37,7 +37,10 @@ function makeHaven() {
   add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM] });
   add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]] });
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
+  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
+    open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
+  // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
+  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
   add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
@@ -83,7 +86,7 @@ const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px
 function mountHaven(root, ui, opt = {}) {
   const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
   // a place swaps to its open picture, station and light once it opens
-  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes };
+  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes, hidden: p.hidden };
   const syncPlaces = () => { for (const p of world.props) if (p.place) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -155,7 +158,7 @@ function mountHaven(root, ui, opt = {}) {
     for (const g of me.ghosts) g.t -= dt; me.ghosts = me.ghosts.filter(g => g.t > 0);
     // what's close
     near = null; let bd = 34;
-    if (!me.sitting) for (const p of world.props) if (p.station) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
+    if (!me.sitting) for (const p of world.props) if (p.station && !p.hidden) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
     ui.prompt(near && !paused ? near : null);
     // camera: follows you, or glides to whatever Glim is pointing at
     const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH, (focus ? focus[1] : me.y - 10) - VH / 2));
@@ -176,7 +179,7 @@ function mountHaven(root, ui, opt = {}) {
         const lk = look(), hat = lk.hat && HATS[lk.hat]; if (hat) { const h = me.face < 0 ? hat.flip : hat.img, [hx, hy] = HAT_AT(img, h, me.face < 0); bc.drawImage(h, Math.round(bx + hx), by + hy); }
         continue;
       }
-      const p = it.p; if (p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
+      const p = it.p; if (p.hidden || p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
       const open = lit(p);
       if (p.solid !== false) { bc.fillStyle = 'rgba(0,0,0,.3)'; bc.beginPath(); bc.ellipse(Math.round(p.x + p.w / 2 - cx), Math.round(p.foot - 2 - cy), Math.round(p.w * .4), 4, 0, 0, TAU); bc.fill(); }
       const seq = p.anim || p.frames.map((_, i) => i), f = p.frames[still ? 0 : seq[Math.floor(now / p.ms) % seq.length]] || p.frames[0];

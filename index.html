@@ -105,6 +105,15 @@
   .hubPanel{--k:var(--gold);display:flex;flex-direction:column;gap:6px;text-align:center}
   .hubPanel.big{width:min(900px,100%)}
   .mk{display:grid;grid-template-columns:220px 1fr;gap:14px;text-align:left}
+  .pd{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;text-align:left;align-items:start}
+  .pd-water{position:static;width:100%;height:auto;aspect-ratio:16/10;border:1px solid var(--line);image-rendering:pixelated;touch-action:auto}
+  .pd-side{display:flex;flex-direction:column;gap:8px}
+  .pd-chart{position:static;width:100%;height:auto;aspect-ratio:190/52;border:1px solid var(--line);image-rendering:pixelated;touch-action:auto}
+  .pd-names{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:4px;font-size:16px;line-height:1.2;color:var(--dim)}.pd-names b{display:block;font-weight:inherit}.pd-names .done{color:var(--mint)}
+  .pd-say{text-align:left;min-height:96px}
+  .pd-foot{display:flex;justify-content:space-between;align-items:center;gap:10px}.pd-casts{font-size:20px;color:var(--ink)}
+  .pd-foot .btn{font-size:22px;padding:8px 22px}.pd-foot .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+  @media (max-width:640px){.pd{grid-template-columns:1fr;gap:8px}.pd-say{min-height:0}}
   .mk-side{display:flex;flex-direction:column;gap:8px;align-items:center}
   .mk-prev{position:static;width:220px;height:172px;background:#080b0c;border:1px solid var(--line);image-rendering:pixelated;touch-action:auto}
   .mk-say{margin:0;min-height:72px;font-size:18px;color:var(--ink);line-height:1.3;text-align:center}
@@ -818,7 +827,7 @@ function persist() { try { localStorage.setItem('firefliers.save', JSON.stringif
 
 /* ---------- the Haven's places and cosmetics ----------
    The Market, the Pond and the Old Road sit in mist until you've played enough to earn them. Each opens for good. */
-const PLACES = { market: () => save.stats.runs >= 2 };
+const PLACES = { market: () => save.stats.runs >= 2, pond: () => save.stats.runs >= 4 };
 const placeOpen = k => !!(PLACES[k] && PLACES[k]());
 save.seen = Object.assign({}, save.seen); // things a resident has already told you about
 save.lift = Object.assign({}, save.lift); // places whose mist you've already watched lift
@@ -2306,6 +2315,7 @@ const ACH = [
   ['sit', 'Stillwater', 'Sit with Pell for a while'],
   ['grow5', 'Taking Root', 'Grow 5 branches on the Root Tree'],
   ['lucky', 'Lucky Lantern', 'Line up three alike at a Lantern Shrine'],
+  ['stars', 'Stargazer', "Fill in Pell's star chart"],
   ['all', 'Every Light', 'Earn every other badge'],
 ];
 // amber for each badge, claimed on the Stats screen: 10 for most, 25 for the hard ones, 50 for all of them
@@ -2474,7 +2484,7 @@ function finish(win) {
   dropRun();
   if (win) wonW = scoreParts(true).w; // kept so an endless run after the win still counts its dawn bonus
   if (win) { award('dawn'); if (nm) award('nm'); if (Object.keys(wl).length <= 3) award('mini'); }
-  if (!endless) recordRun(win);
+  if (!endless) { recordRun(win); pondGain(); }
   const firstWin = win && !save.won;
   if (win) { save.won = true; if (nm) save.nmWon = true; persist(); }
   state = win ? 'win' : 'over'; const nb = saveBest();
@@ -3328,6 +3338,28 @@ function pondGate() {
   return g;
 }
 const POND_GATE = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46' }, pondGate());
+// open: the same pillars, the chains gone and both doors swung back against them
+function pondGateOpen() {
+  const g = pg(76, 58);
+  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
+  // each door, seen edge-on and swung inward, is a narrow slab beside its pillar
+  for (const x of [18, 52]) { rect(g, x, 16, x + 5, 55, 'W'); for (let y = 18; y < 55; y += 5) rect(g, x + 1, y, x + 4, y, 'w'); for (const y of [20, 46]) rect(g, x, y, x + 5, y + 2, 'i'); }
+  // a lantern now hangs in the open archway
+  rect(g, 24, 4, 51, 5, 'R'); line(g, 37, 6, 37, 9, 'k'); rect(g, 35, 10, 40, 10, 'L'); rect(g, 35, 11, 40, 15, 'y'); rect(g, 37, 11, 38, 15, 'L'); rect(g, 35, 16, 40, 16, 'L');
+  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
+  return g;
+}
+const POND_GATE_OPEN = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46', y: '#fff3a0' }, pondGateOpen());
+// a short jetty out over the pond, with Pell's spare rod leaning on a post
+function jetty() {
+  const g = pg(34, 46);
+  rect(g, 6, 6, 27, 41, 'W'); for (let y = 9; y < 41; y += 4) rect(g, 6, y, 27, y, 'd'); for (const x of [12, 21]) rect(g, x, 6, x, 41, 'd');
+  for (const x of [5, 27]) rect(g, x, 3, x + 2, 45, 'P');
+  line(g, 30, 30, 33, 0, 'r'); line(g, 31, 30, 33, 2, 'r'); put(g, 32, 1, 'k'); line(g, 33, 1, 33, 14, 'f');
+  rect(g, 8, 36, 11, 39, 'B'); rect(g, 8, 35, 11, 35, 'b'); // a bait tin
+  return g;
+}
+const JETTY = bake({ W: P.wood, d: '#2a160c', P: P.bark, r: '#8f5c36', k: '#1a1208', f: '#cfe8ff', B: P.stone, b: '#7e848c' }, jetty());
 // locked: the Market, a mushroom stall boarded up
 function market() {
   const g = pg(70, 62);
@@ -3517,7 +3549,10 @@ function makeHaven() {
   add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM] });
   add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]] });
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16] });
+  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
+    open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
+  // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
+  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
   add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
@@ -3563,7 +3598,7 @@ const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px
 function mountHaven(root, ui, opt = {}) {
   const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
   // a place swaps to its open picture, station and light once it opens
-  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes };
+  for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes, hidden: p.hidden };
   const syncPlaces = () => { for (const p of world.props) if (p.place) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -3635,7 +3670,7 @@ function mountHaven(root, ui, opt = {}) {
     for (const g of me.ghosts) g.t -= dt; me.ghosts = me.ghosts.filter(g => g.t > 0);
     // what's close
     near = null; let bd = 34;
-    if (!me.sitting) for (const p of world.props) if (p.station) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
+    if (!me.sitting) for (const p of world.props) if (p.station && !p.hidden) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
     ui.prompt(near && !paused ? near : null);
     // camera: follows you, or glides to whatever Glim is pointing at
     const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH, (focus ? focus[1] : me.y - 10) - VH / 2));
@@ -3656,7 +3691,7 @@ function mountHaven(root, ui, opt = {}) {
         const lk = look(), hat = lk.hat && HATS[lk.hat]; if (hat) { const h = me.face < 0 ? hat.flip : hat.img, [hx, hy] = HAT_AT(img, h, me.face < 0); bc.drawImage(h, Math.round(bx + hx), by + hy); }
         continue;
       }
-      const p = it.p; if (p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
+      const p = it.p; if (p.hidden || p.x - cx > VW || p.x + p.w - cx < 0 || p.y - cy > VH + 20 || p.foot - cy < -10) continue;
       const open = lit(p);
       if (p.solid !== false) { bc.fillStyle = 'rgba(0,0,0,.3)'; bc.beginPath(); bc.ellipse(Math.round(p.x + p.w / 2 - cx), Math.round(p.foot - 2 - cy), Math.round(p.w * .4), 4, 0, 0, TAU); bc.fill(); }
       const seq = p.anim || p.frames.map((_, i) => i), f = p.frames[still ? 0 : seq[Math.floor(now / p.ms) % seq.length]] || p.frames[0];
@@ -4663,7 +4698,7 @@ const hubUI = {
     if (!stationOpen(p)) { toast('Glim wants a word with you first'); return; }
     if (p.station === 'npc') { talkTo(p.npc); return; }
     if (p.station === 'locked') { toast(p.label + ' isn\'t built yet. Glim is working on it.'); return; }
-    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket })[p.station]();
+    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket, pond: openPond })[p.station]();
   },
   dash() { sfx('dash'); },
   frogAte() { award('sit'); },
@@ -4760,12 +4795,113 @@ function openMarket() {
 }
 const portraitsReset = () => { for (const k in portraits) delete portraits[k]; };
 
+// ---- the Pond: fishing for reflected stars with Pell ----
+// Every night you finish leaves a few casts on the jetty. Each cast ends with a star; which one is luck, though stars you
+// haven't caught yet come round more often. Three constellations of four, and each one finished gives a keepsake.
+const POND_PER_RUN = 3, POND_MAX = 9, POND_DUP = 3;
+const STAR_RARE = [{ w: 1, win: 1.05, col: '#fff3a0', rgb: [255, 243, 160] }, { w: .6, win: .85, col: '#a8e8ff', rgb: [168, 232, 255] }, { w: .35, win: .66, col: '#d8b8ff', rgb: [216, 184, 255] }];
+const CONSTS = [
+  { id: 'lantern', name: 'The Lantern', r: 0, prize: ['trail', 'star'], stars: [['handle', 'Handle', 30, 4], ['hook', 'Hook', 30, 13], ['glow', 'Glow', 21, 27], ['wick', 'Wick', 39, 27]], lines: [[0, 1], [1, 2], [1, 3], [2, 3]] },
+  { id: 'frog', name: 'The Frog', r: 1, prize: ['hat', 'moon'], stars: [['leye', 'Left Eye', 17, 8], ['reye', 'Right Eye', 43, 8], ['tongue', 'Tongue', 30, 19], ['belly', 'Belly', 30, 33]], lines: [[0, 1], [0, 2], [1, 2], [2, 3]] },
+  { id: 'moth', name: 'The Moth', r: 2, prize: ['flare', 'star'], stars: [['feeler', 'Feeler', 30, 3], ['ltip', 'Wingtip', 9, 13], ['dust', 'Dust', 51, 13], ['heart', 'Heart', 30, 26]], lines: [[0, 3], [1, 3], [2, 3], [1, 0]] },
+];
+const ALL_STARS = CONSTS.flatMap(c => c.stars.map(st => ({ key: c.id + ':' + st[0], name: st[1], c })));
+function pondState() { if (!save.pond) save.pond = { casts: POND_PER_RUN, got: {}, done: [], fresh: false }; return save.pond; }
+function pondGain() { if (!placeOpen('pond') || rush || tut) return; const pd = pondState(), b = pd.casts; pd.casts = Math.min(POND_MAX, pd.casts + POND_PER_RUN); if (pd.casts > b) pd.fresh = true; persist(); }
+const constDone = c => c.stars.every(st => pondState().got[c.id + ':' + st[0]]);
+// which star bites: any of the twelve, but ones you don't have yet are three times as keen, and rarer stars bite less
+function pondPick() { const got = pondState().got, w = ALL_STARS.map(s2 => STAR_RARE[s2.c.r].w * (got[s2.key] ? 1 : 3)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ALL_STARS[i]; return ALL_STARS[0]; }
+const PELL_FISH = {
+  ready: ["Cast when you're ready. No hurry. The stars aren't going anywhere. Well. They are. Slowly.", "Line in the water. Then we wait. Waiting is most of it. I'm very good at it."],
+  none: "No more casts tonight. Fly a night, and the stars will come back to the water. They always do.",
+  early: ["Mm. Not yet. That was just the water thinking about it.", "Not that one. That was a ripple. Ripples don't count."],
+  miss: ["It slipped off. That's fine. It'll come round again. They like this pond.", "Gone. Mm. Stars are slippery. It's the wet."],
+  got: ["{star}. That's part of {const}. Good. Very wet.", "There. {star}. Hold it gently. It's older than both of us.", "{star}. Mm. I knew that one would come to you."],
+  dup: "{star} again. It likes you. I'll trade you some amber for it, and let it go.",
+  done: "That's all of {const}. Here. This was at the bottom of the pond for years. I think it was waiting for you.",
+};
+const starIcon = (r, big) => ART.px(big ? 9 : 5, big ? 9 : 5, (c, dot) => { const col = STAR_RARE[r].col, n = big ? 4 : 2; for (let i = -n; i <= n; i++) { dot(n + i, n, col); dot(n, n + i, col); } if (big) { dot(n - 1, n - 1, col); dot(n + 1, n - 1, col); dot(n - 1, n + 1, col); dot(n + 1, n + 1, col); } dot(n, n, '#ffffff'); });
+function openPond() {
+  const pd = pondState(); pd.fresh = false; persist();
+  const ov = hubPanel('pond', 'The Pond', '<div class="pd"><canvas class="pd-water px" width="160" height="100" aria-hidden="true"></canvas><div class="pd-side"><canvas class="pd-chart px" width="190" height="52" aria-hidden="true"></canvas><div class="pd-names"></div>' +
+    '<p class="mk-say pd-say" aria-live="polite"></p><div class="pd-foot"><span class="pd-casts"></span><button class="btn" data-go></button></div></div></div>', 'big');
+  const wcv = ov.querySelector('.pd-water'), ccv = ov.querySelector('.pd-chart'), say = ov.querySelector('.pd-say'), go = ov.querySelector('[data-go]'), castsEl = ov.querySelector('.pd-casts'), names = ov.querySelector('.pd-names');
+  const pell = t => { say.textContent = fillName(t); };
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  let st = 'idle', t = 0, star = null, catchFx = null, ripples = [], last = performance.now();
+  const bg = Array.from({ length: 16 }, () => ({ x: rnd(4, 156), y: rnd(6, 94), p: rnd(0, 6), s: rnd(-2, 2) }));
+  const B = [80, 60]; // where the float sits
+  function ui() {
+    castsEl.innerHTML = pd.casts + (pd.casts === 1 ? ' cast' : ' casts') + ' left';
+    go.disabled = st === 'idle' && !pd.casts; go.textContent = st === 'idle' ? 'Cast' : st === 'caught' ? 'Nice' : 'Reel in';
+    names.innerHTML = CONSTS.map(c => '<span' + (constDone(c) ? ' class="done"' : '') + '><b>' + c.name.replace('The ', '') + '</b>' + c.stars.filter(s2 => pd.got[c.id + ':' + s2[0]]).length + '/4</span>').join('');
+    drawChart();
+  }
+  function drawChart() {
+    const c = ccv.getContext('2d'); c.fillStyle = '#070d14'; c.fillRect(0, 0, 190, 52);
+    CONSTS.forEach((k, i) => {
+      const ox = 4 + i * 62, oy = 8, got = s2 => pd.got[k.id + ':' + s2[0]];
+      for (const [a, b] of k.lines) { const A = k.stars[a], Bs = k.stars[b], lit = got(A) && got(Bs); c.strokeStyle = lit ? 'rgba(' + STAR_RARE[k.r].rgb.join(',') + ',.55)' : '#1c2735'; c.lineWidth = 1; c.beginPath(); c.moveTo(ox + A[2] + .5, oy + A[3] + .5); c.lineTo(ox + Bs[2] + .5, oy + Bs[3] + .5); c.stroke(); }
+      for (const s2 of k.stars) { if (got(s2)) c.drawImage(starIcon(k.r), ox + s2[2] - 2, oy + s2[3] - 2); else { c.fillStyle = '#3a4656'; c.fillRect(ox + s2[2], oy + s2[3], 1, 1); } }
+    });
+  }
+  function cast() { if (!pd.casts) return; st = 'wait'; t = rnd(1.6, 3.4); star = null; ripples.push({ x: B[0], y: B[1], r: 1, a: 1 }); sfx('dash'); pell(pick(PELL_FISH.ready)); ui(); }
+  function reel() {
+    if (st === 'bite') {
+      const s2 = star, k = s2.key, had = pd.got[k], doneBefore = constDone(s2.c); pd.got[k] = (pd.got[k] || 0) + 1; pd.casts--;
+      let msg = (had ? PELL_FISH.dup : pick(PELL_FISH.got)).replace('{star}', s2.name).replace('{const}', s2.c.name);
+      if (had) { save.amber += POND_DUP; hubRefresh(); }
+      if (!doneBefore && constDone(s2.c)) { const [kind, id] = s2.c.prize; if (!save.cos.own.includes(kind + ':' + id)) save.cos.own.push(kind + ':' + id); msg = PELL_FISH.done.replace('{const}', s2.c.name) + ' (' + cosItem(kind, id)[1] + ': find it at the Market)'; sfx('win'); } else sfx(had ? 'pick' : 'level');
+      if (CONSTS.every(constDone)) award('stars');
+      persist(); pell(msg); catchFx = { s: s2, t: 0, dup: had }; st = 'caught'; t = 1.4; ui(); return;
+    }
+    if (st === 'wait' || st === 'swim') { pell(pick(PELL_FISH.early)); ripples.push({ x: B[0], y: B[1], r: 1, a: .6 }); return; }
+  }
+  go.onclick = () => { sfx('select'); if (st === 'idle') cast(); else if (st === 'caught') { st = 'idle'; catchFx = null; pell(pd.casts ? pick(PELL_FISH.ready) : PELL_FISH.none); ui(); } else reel(); go.focus(); };
+  wcv.addEventListener('pointerdown', () => { if (!go.disabled) go.click(); });
+  const onKey = e => { if (!ov.isConnected) { removeEventListener('keydown', onKey); return; } if (e.code === 'KeyE' && !e.repeat) { e.preventDefault(); go.click(); } };
+  addEventListener('keydown', onKey);
+  pell(pd.casts ? pick(PELL_FISH.ready) : PELL_FISH.none); ui();
+  function step() {
+    if (!ov.isConnected) return;
+    const now = performance.now(), dt = Math.min(.05, (now - last) / 1000), T2 = now / 1000; last = now;
+    if (st === 'wait' && (t -= dt) <= 0) { star = pondPick(); const a = rnd(0, TAU); star.x = B[0] + Math.cos(a) * 70; star.y = B[1] + Math.sin(a) * 30; st = 'swim'; t = .9; }
+    else if (st === 'swim') { const k = Math.min(1, dt * 3.2); star.x += (B[0] - star.x) * k; star.y += (B[1] + 3 - star.y) * k; if ((t -= dt) <= 0) { st = 'bite'; t = STAR_RARE[star.c.r].win; ripples.push({ x: B[0], y: B[1], r: 1, a: 1 }); sfx('pick'); } }
+    else if (st === 'bite' && (t -= dt) <= 0) { st = 'wait'; t = rnd(1.4, 3); pell(pick(PELL_FISH.miss)); star = null; ui(); }
+    else if (st === 'caught') { catchFx.t += dt; }
+    ov.dataset.st = st;
+    // the water
+    const c = wcv.getContext('2d'); c.fillStyle = '#06111b'; c.fillRect(0, 0, 160, 100);
+    c.fillStyle = '#0a1a28'; for (let y = 6; y < 100; y += 7) { const o = reduceMotion ? 0 : Math.round(Math.sin(T2 * .6 + y) * 6); c.fillRect(10 + o + (y * 13) % 40, y, 26, 1); c.fillRect(90 - o + (y * 7) % 30, y + 3, 18, 1); }
+    c.globalAlpha = .18; c.fillStyle = '#bcb6dc'; c.beginPath(); c.arc(130, 18, 9, 0, TAU); c.fill(); c.globalAlpha = 1;
+    for (const b of bg) { const tw = .4 + .6 * Math.abs(Math.sin(T2 * 1.3 + b.p)); if (!reduceMotion) b.x = (b.x + b.s * dt + 160) % 160; c.globalAlpha = tw * .6; c.fillStyle = '#cfe0ff'; c.fillRect(Math.round(b.x), Math.round(b.y), 1, 1); } c.globalAlpha = 1;
+    c.fillStyle = '#1e4a2a'; for (const [x, y, r] of [[20, 80, 7], [140, 70, 6], [34, 22, 5]]) { c.beginPath(); c.ellipse(x, y, r, r * .55, 0, 0, TAU); c.fill(); }
+    // the line and float
+    if (st !== 'idle') {
+      const dip = st === 'bite' ? 2 + Math.round(Math.sin(T2 * 30)) : 0, fy = B[1] + dip + (reduceMotion ? 0 : Math.round(Math.sin(T2 * 2) * .6));
+      c.strokeStyle = 'rgba(207,232,255,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(B[0] + .5, 0); c.lineTo(B[0] + .5, fy - 2); c.stroke();
+      c.fillStyle = '#e8604c'; c.fillRect(B[0] - 1, fy - 2, 3, 2); c.fillStyle = '#fff4d8'; c.fillRect(B[0] - 1, fy, 3, 2);
+    }
+    if (star && (st === 'swim' || st === 'bite')) { const r = star.c.r; c.globalCompositeOperation = 'lighter'; c.drawImage(glow(STAR_RARE[r].col), star.x - 9, star.y - 9, 18, 18); c.globalCompositeOperation = 'source-over'; c.drawImage(starIcon(r), Math.round(star.x - 2), Math.round(star.y - 2)); }
+    if (catchFx) { const k = Math.min(1, catchFx.t / 1.2), r = catchFx.s.c.r, x = B[0], y = B[1] - k * 46; c.globalAlpha = 1 - Math.max(0, catchFx.t - 1) ; c.globalCompositeOperation = 'lighter'; c.drawImage(glow(STAR_RARE[r].col), x - 16, y - 16, 32, 32); c.globalCompositeOperation = 'source-over'; c.drawImage(starIcon(r, true), Math.round(x - 4), Math.round(y - 4)); c.globalAlpha = 1; }
+    for (const rp of ripples) { rp.r += dt * 14; rp.a -= dt * .8; if (rp.a > 0) { c.strokeStyle = 'rgba(207,232,255,' + (rp.a * .5).toFixed(2) + ')'; c.beginPath(); c.ellipse(rp.x, rp.y + 2, rp.r, rp.r * .4, 0, 0, TAU); c.stroke(); } }
+    ripples = ripples.filter(rp => rp.a > 0);
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
 // ---- news: a "!" over anyone with something new to tell you. They say it first when you talk to them. ----
 function newsFor(who) {
   const out = [];
   if (who === 'shellby' && placeOpen('market')) {
     if (!save.seen.market) { const dl = dealToday(); out.push(['market', ["{name}! Don't just stand there, look! The boards are down! The Market is OPEN!", "Hats, trail colours, a flare or two. It all looks lovely on you, and none of it helps you fight. That's what makes it fashion.", "Everything's paid in amber. I mark one thing down every day, so do come back. I'd take gossip instead, but the supplier wouldn't."]]); if (dl) out.push(['deal', [], dl.day]); }
     else { const dl = dealToday(); if (dl && save.seen.deal !== dl.day) out.push(['deal', ["Today's deal: the " + cosItem(dl.kind, dl.id)[1] + " is " + Math.round(DEAL_OFF * 100) + "% off. Don't tell the others. Actually, do. Tell everyone."], dl.day]); }
+  }
+  if (who === 'pell' && placeOpen('pond')) {
+    const pd = pondState();
+    if (!save.seen.pond) { out.push(['pond', ["...Oh. {name}. The gate's open. Glim finally found the key.", "It was in the pond. Of course it was.", "Come and fish with me. The stars bite best after you've been out all night. I left you a rod on the jetty."]]); pd.fresh = false; }
+    else if (pd.fresh && pd.casts) out.push(['fresh', ["The stars are biting tonight. You've got " + pd.casts + (pd.casts === 1 ? " cast" : " casts") + " waiting on the jetty. Mm. Take your time."]]);
   }
   if (who === 'wick') {
     const r = save.runs[0]; if (r && best.score && r.score === best.score && save.wickSeen !== r.d) out.push(['best', []]); // Wick's hello already shouts about it
@@ -4775,7 +4911,7 @@ function newsFor(who) {
 }
 const hasNews = who => newsFor(who).length > 0;
 // the news lines to say first, and mark them heard
-function newsSteps(who) { const out = []; for (const [k, lines, v] of newsFor(who)) { if (k !== 'claim' && k !== 'best') save.seen[k] = v === undefined ? 1 : v; out.push(...lines); } persist(); return out; }
+function newsSteps(who) { const out = []; for (const [k, lines, v] of newsFor(who)) { if (k === 'fresh') pondState().fresh = false; else if (k !== 'claim' && k !== 'best') save.seen[k] = v === undefined ? 1 : v; out.push(...lines); } persist(); return out; }
 
 function openTree() {
   const ov = hubPanel('tree', 'The Root Tree', '<div class="hp-tree"></div><div class="tree-foot"><span id="treeBal"></span><p class="tree-help">Drag or use WASD to look around, and tap a node. Anything you grow can be switched off.</p><button class="btn ghost small" id="treeAll"></button></div>', 'big');
@@ -5061,10 +5197,13 @@ function talkPell() {
     moth: "A moth. Never sits still. The opposite of me. I admire it. From here.",
     beetle: "A beetle. Slow and tough. Like a good log. That's the nicest thing I know how to say." }[save.char];
   const menu = say => ({ say, choices: [
+    ...(placeOpen('pond') ? [['Fish for stars', () => { endTalk(); openPond(); }]] : []),
     ['Sit with Pell for a while', () => dlgGo([pickLine('pell', PELL_THOUGHTS), "Sit, if you like. The fireflies come out when it's quiet. They don't mind company. If it holds still.", () => { endTalk(); hollow.sit(); }])],
     ['What do you make of my bug?', () => dlgGo([bug, menu("...")])],
     ['Bye', () => dlgGo(["Mm. Go on. The pond will be here. So will I. Probably right here."])],
   ] });
+  const news = newsSteps('pell');
+  if (news.length) { talk('pell', [...news, menu("...")]); return; }
   talk('pell', [menu(pickLine('pellHi', ["Oh. Hello, {name}. Mind the line. I've almost got one.", "...Mm? Oh. It's you. The stars are biting tonight.", "Shh. No. It's fine. You didn't scare anything. They always come back."]))]);
 }
 const PELL_THOUGHTS = [
@@ -5164,7 +5303,7 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 window.__glow = { sprite, SPRITES, get dmgDone() { return dmgDone; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, hasNews, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
+  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, hasNews, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };
 })();
