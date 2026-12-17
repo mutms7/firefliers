@@ -90,7 +90,10 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
   - **Wick:** a young firefly with big round glasses who keeps the Records. An overexcited stat nerd.
   - **Pell:** a sleepy frog who fishes for reflected stars at the edge of the Pond and says one slow, odd thought at a time.
 - Don't add more residents lightly. Each one needs a personality that shows in every line.
-- **News bubble:** a resident (or a board) with something new to say shows a small cream speech bubble with a rust-red "!" over their head, bobbing gently. It lifts higher when the gold pointer shows, so the two never overlap.
+- **Story marker:** a resident with someone moving in, a place opening, or tonight's part of their story waiting shows a small cream speech bubble with three dots ("…") over their head, bobbing gently (`BUBBLE_DOTS`). It lifts higher when the gold pointer shows, so the two never overlap. Nothing else gets a marker over a head.
+- **Object cues:** routine things to come back for are drawn on the object itself (`drawCue`, positions in `CUE_AT` as fractions of the prop): an amber glint on the Records board (badge amber to claim), a red and white float on the jetty line (casts waiting), a red price tag hanging off the Market roof (today's deal not seen yet) and a fresh note on the errand board (`CUE_FLOAT`, `CUE_TAG`, `CUE_NOTE`). The gold pointer hides while a cue shows.
+- **Overheard lines:** scene dialogue is a cream box (#fff4d8, dark border, Jersey 20 at full resolution) with a tail, over whoever is speaking, drawn after the pixel buffer is blitted so the text stays crisp.
+- **Residents move:** each resident is one prop per spot (`SPOTS` in hubwalk.js), and only tonight's spot shows. Pell has a sleeping pose (`PELL_SLEEP`). Taper is Wick's sprite with no glasses and a blue tail ramp; Thatch reuses the beetle.
 - **Cosmetics** (Shellby's Market): hats are tiny sprites drawn at the bug's own pixel size with the same outline, sitting on the head's top row. Trails recolour the firefly ramp, its glow and the rope; flares recolour the ring burn. None of them ever change how the game plays.
 
 ## UI

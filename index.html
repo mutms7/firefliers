@@ -865,12 +865,14 @@ function persist() { try { localStorage.setItem('firefliers.save', JSON.stringif
 // (with the relic garden and dawn lamps along it), and the Roost grows once there's a second bug to sleep on it. Anything you'd already opened stays open.
 const PLACES = { 'meet:wick': () => save.stats.runs >= 2, market: () => save.stats.runs >= 3 || !!save.seen.market, 'meet:pell': () => save.stats.runs >= 4 || !!save.pond,
   pond: () => save.stats.runs >= 5 || !!save.pond, road: () => Object.keys(save.stats.bossKills || {}).length > 0, roost: () => hasBug('moth') || hasBug('beetle') };
-// the Haven also remembers you: a relic for each boss you've beaten, a dawn lamp for each dawn, and Wick at the gate with news of a new best
-const wickOut = () => { const r = save.runs[0]; return !!(save.met && placeOpen('meet:wick') && r && best.score && r.score === best.score && save.wickSeen !== r.d); };
+// the Haven also remembers you: a relic for each boss you've beaten, a dawn lamp for each dawn. 'taper' is home once she is,
+// and 'lamp:fixed' is the bench lamp after Glim finally fixes it.
 const placeOpen = k => k.startsWith('relic:') ? !!(save.stats.bossKills || {})['The ' + k[6].toUpperCase() + k.slice(7)]
-  : k.startsWith('dawn:') ? save.stats.wins > +k.slice(5) : k === 'wick:out' ? wickOut() : !!(PLACES[k] && PLACES[k]());
+  : k.startsWith('dawn:') ? save.stats.wins > +k.slice(5) : k === 'taper' ? save.dlg.taper === 'home' : k === 'lamp:fixed' ? !!save.dlg.flags.lampFixed : !!(PLACES[k] && PLACES[k]());
 const havenWarmth = () => save.stats.wins ? Math.min(1, .45 + (save.stats.wins - 1) * .09) : 0;
 save.seen = Object.assign({}, save.seen); // things a resident has already told you about
+// the Haven's nights: which night was last rolled, every line and scene heard (by night), tonight's picks, story flags, and Taper
+save.dlg = Object.assign({ night: -1, heard: {}, tonight: {}, last: {}, sceneAt: -9, flags: {} }, save.dlg);
 save.lift = Object.assign({}, save.lift); // places whose mist you've already watched lift
 // saves from before the Haven filled in a night at a time already met everyone on Glim's tour, so nobody arrives twice
 if (!save.hv) { if (save.met) for (const k of ['meet:wick', 'meet:pell', 'roost']) { save.lift[k] = 1; save.seen['told_' + k] = 1; save.seen[k.replace(':', '_')] = 1; } if (save.met) save.seen.meet_shellby = 1; save.hv = 1; }
@@ -880,6 +882,8 @@ const COSM = {
   trail: [['gold', 'Firefly Gold', 0, 'free'], ['ember', 'Ember', 70], ['frost', 'Frost', 70], ['rose', 'Rose', 70], ['mint', 'Mint', 70], ['violet', 'Violet', 90], ['prism', 'Prism', 220], ['star', 'Starlight', 0, 'pond']],
   flare: [['gold', 'Gold', 0, 'free'], ['frost', 'Frost', 60], ['ember', 'Ember', 60], ['bloom', 'Bloom', 60], ['void', 'Void', 90], ['star', 'Starfall', 0, 'pond']],
 };
+// gifts from the residents' stories ('story'): never for sale, and only listed once they're yours
+COSM.hat.push(['pack', 'Travelling Pack', 0, 'story']); COSM.trail.push(['taper', "Taper's Blue", 0, 'story']); COSM.flare.push(['lamp', 'Lamplighter', 0, 'story'], ['bluebell', 'Bluebell', 0, 'story']);
 const COSM_KIND = { hat: 'Hats', trail: 'Trails', flare: 'Flares' };
 save.cos = Object.assign({ own: [], hat: '', trail: 'gold', flare: 'gold' }, save.cos); if (!Array.isArray(save.cos.own)) save.cos.own = [];
 const cosItem = (kind, id) => COSM[kind].find(c => c[0] === id);
@@ -942,7 +946,7 @@ function reset() {
   recompute(); P.hp = P.maxhp;
   zones = []; embers = []; rerolls = TR.rerolls ? 4 : 2; emberT = swarmT = 0;
   flight = Array.from({ length: TR.trail ? 5 : 3 }, () => ({ x: 0, y: 0, fl: 0 })); strays = []; path = [{ x: 0, y: 0, s: 0 }]; ringFx = [];
-  run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [], lit: {} }; boltVol = 0; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
+  run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [], lit: {}, ev: newEv() }; boltVol = 0; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
   { const rnd = daily ? mkRng(4, 0) : Math.random; bossOrder = BOSSES.map((b, i) => i); for (let i = bossOrder.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = bossOrder[i]; bossOrder[i] = bossOrder[j]; bossOrder[j] = t; } }
   dmgLog = {}; shocks = []; beams = []; lobs = []; dark = 0; pathSer = 0; ringSer = 0; ringCd = 0; syncT = 2.4; strayT = 5; jarT = 12; ringsMade = 0; bossKills = 0; killsDawn = -1;
   enemies = []; bullets = []; ebullets = []; gems = []; pickups = []; parts = []; texts = []; rings = []; arcs = []; falls = [];
@@ -1404,7 +1408,7 @@ function bossBrain(e, dt, dx, dy, d) {
       if (d < 540 && P.dashT <= 0) { P.x -= dx * 95 * dt; P.y -= dy * 95 * dt; }
       const tail = flight[flight.length - 1];
       if (tail && e.eat <= 0 && e.belly < 6 && (tail.x - e.x) ** 2 + (tail.y - e.y) ** 2 < 300 * 300) {
-        flight.pop(); e.belly++; e.eat = .6; sfx('snatch');
+        if (flight.pop().taper) e.bellyTaper = true; e.belly++; e.eat = .6; sfx('snatch'); evNote('gulp');
         if (texts.length < 80) texts.push({ x: e.x, y: e.y - e.r - 12, t: 'Gulp!', life: 1, max: 1 });
       }
       if (parts.length < 560) { const a = Math.atan2(dy, dx) + rand(-.7, .7), R = rand(120, 440); parts.push({ x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R, vx: -Math.cos(a) * 430, vy: -Math.sin(a) * 430, life: .3, max: .3, col: '#ffd0d8', s: 3 }); }
@@ -1573,7 +1577,7 @@ function kill(e) {
     if (!run.bossHurt) { award('untouched'); if (!rush) run.clean = (run.clean || 0) + 1; }
     if (BOSSES.every(b => save.stats.bossKills[b.name])) award('bosses');
     if (e.tier === WIN_TIER && T - e.born <= 40) award('fast');
-    for (let i = 0; i < (e.belly || 0); i++) { const a = rand(0, TAU), R = rand(40, 110); strays.push({ x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R, ph: rand(0, TAU), back: true }); } hitstop = .3; whiteT = .35; sfx('boom');
+    for (let i = 0; i < (e.belly || 0); i++) { const a = rand(0, TAU), R = rand(40, 110); strays.push({ x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R, ph: rand(0, TAU), back: true, taper: !i && !!e.bellyTaper }); } hitstop = .3; whiteT = .35; sfx('boom');
     rings.push({ x: e.x, y: e.y, r0: 20, r1: 420, life: .7, max: .7, col: e.col, w: 10 });
     clearWave = { x: e.x, y: e.y, r: 0, max: Math.hypot(P.x - e.x, P.y - e.y) + viewR() * 2.3 }; // and it takes everything down with it, out to where creatures get recycled
     for (let i = 0; i < 28; i++) dropGem(e.x + rand(-70, 70), e.y + rand(-70, 70), 4 + e.tier * 3);
@@ -1583,7 +1587,7 @@ function kill(e) {
       if (e.tier === WIN_TIER && !won && !rush) winT = DAWN_LEN; say(e.name + ' is down!', '+' + num(bp) + ' points for ' + Math.round(secs) + ' seconds', 2.4); }
     if (TR.roots && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + P.maxhp * .5); texts.push({ x: P.x, y: P.y - 30, t: 'Deep Roots', life: 1.2, max: 1.2, heal: true }); }
   } else {
-    if (e.carry) { award('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU), back: true }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
+    if (e.carry) { award('freed'); evNote('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU), back: true, taper: !!e.carryTaper }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
     if (e.xp > 0) dropGem(e.x, e.y, e.xp);
     const r = luck(7, 'kill') * (nm ? 2 : 1), ck = dropK(); if (!e.noDrop && pickups.length < PICK_MAX && ((e.elite && r < .4 * Math.max(.12, ck)) || r < .01 * ck)) dropPickup(e.x, e.y); // Nightmare drops half as often, crowds drop far less, and only a few lie around at once
   }
@@ -1595,13 +1599,13 @@ function hurtPlayer(d, src) {
   if (boss) run.bossHurt = true;
   const dealt = Math.max(2, d - P.armor); dmgLog[src || 'other'] = (dmgLog[src || 'other'] || 0) + dealt; // per-source totals, used when tuning balance
   P.hp -= dealt; P.inv = .6; shake(9);
-  if (flight.length) { const f = flight.pop(), a = rand(0, TAU), R = rand(90, 140); strays.push({ x: f.x + Math.cos(a) * R, y: f.y + Math.sin(a) * R, ph: rand(0, TAU), back: true }); } flashT = .3; sfx('hurt'); burst(P.x, P.y, '#ff5f8f', 14, 200);
+  if (flight.length) { const f = flight.pop(), a = rand(0, TAU), R = rand(90, 140); strays.push({ x: f.x + Math.cos(a) * R, y: f.y + Math.sin(a) * R, ph: rand(0, TAU), back: true, taper: !!f.taper }); } flashT = .3; sfx('hurt'); burst(P.x, P.y, '#ff5f8f', 14, 200);
   if (P.hp <= 0 && TR.wind && !run.wind) { // Second Wind: get up once per run
     run.wind = true; P.hp = Math.round(P.maxhp * .3); P.inv = 2.5; ebullets.length = 0; shocks = []; beams = []; lobs = [];
     for (const e of enemies) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 300 && !e.boss) { e.kx += dx / d * 700; e.ky += dy / d * 700; } }
     rings.push({ x: P.x, y: P.y, r0: 10, r1: 300, life: .6, max: .6, col: '#ff6b8a', w: 8 }); say('Second Wind', 'Up again, once', 2); sfx('level');
   }
-  if (P.hp <= 0) die('over');
+  if (P.hp <= 0) { if (run.ev && !tut) run.ev.killer = boss && !boss.dead ? boss.name : src || 'other'; die('over'); }
 }
 // Dying takes a few seconds so you see it happen: the world freezes, your light sputters and goes out, your
 // fireflies scatter into the dark, the bug flips over and drops, and one last spark drifts up from where it fell.
@@ -1612,6 +1616,7 @@ function die(after) {
   if (!P || !['play', 'pause', 'levelup', 'shrine'].includes(state)) return;
   for (const id of ['pause', 'levelup', 'shrine']) $(id).classList.add('hidden');
   $('topbtns').classList.add('hidden'); $('dashBtn').classList.add('hidden');
+  run.trailEnd = flight.length; run.taperEnd = flight.some(f => f.taper);
   P.hp = 0; P.dashT = 0; P.joy = 0; state = 'dying'; if (!rush) dropRun(); dieT = DIE_T; dieAfter = after || 'over'; hitstop = 0; joy = null;
   shake(16); flashT = .45; whiteT = .18; sfx('die');
   burst(P.x, P.y, '#ff5f8f', 24, 240); burst(P.x, P.y, '#ffe066', 30, 320);
@@ -1874,10 +1879,13 @@ function flightUpdate(dt) {
     const st = strays[i]; st.x += Math.cos(T * .7 + st.ph) * 14 * dt; st.y += Math.sin(T * .9 + st.ph) * 14 * dt;
     const d2 = (st.x - P.x) ** 2 + (st.y - P.y) ** 2;
     if (d2 < 36 * 36 && flight.length < MAX_FLIGHT) {
-      strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5 }); sfx('pick'); if (!st.back) { run.rescued++; if (RT < 360) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (run.rescued >= 40) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
+      strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5, taper: !!st.taper }); sfx('pick');
+      if (st.taper) { if (run.taper !== 'trail') say('A blue-tailed firefly', 'Keep her in your trail until the night ends', 3.2); run.taper = 'trail'; } if (!st.back) { run.rescued++; if (RT < 360) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (run.rescued >= 40) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
       if (texts.length < 80) texts.push({ x: P.x, y: P.y - 26, t: '+1 firefly', life: .9, max: .9, heal: true });
-    } else if (d2 > (viewR() * 3) ** 2) strays.splice(i, 1);
+    } else if (d2 > (viewR() * 3) ** 2) { if (st.taper) { const a = rand(0, TAU), R = viewR() * 1.1; st.x = P.x + Math.cos(a) * R; st.y = P.y + Math.sin(a) * R; } else strays.splice(i, 1); }
   }
+  // once you're looking for her, Taper turns up out in the dark after the first boss falls (never in the daily, so it stays fair)
+  if (taperCan() && !run.taper && run.bosses.length && !boss && flight.length + strays.length < MAX_FLIGHT) { const a = rand(0, TAU), R = viewR() * 1.05; strays.push({ x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R, ph: rand(0, TAU), taper: true }); run.taper = 'out'; }
   strayT -= dt;
   if (strayT <= 0 && !tut) {
     strayT = 7;
@@ -1984,7 +1992,7 @@ function shoveAway(R, f) {
 }
 function applyChoice(c) {
   if (c.kind === 'w') wl[c.id] = (wl[c.id] || 0) + 1;
-  else if (c.kind === 'e') { wl[c.id] = 7; if (!tut) { award('evo1'); if (Object.values(wl).filter(v => v >= 7).length >= 3) award('evo3'); } { const nw = daily || tut ? null : Object.keys(W_NODE).find(k => !grown(W_NODE[k]) && !run.extraW.includes(k)); if (nw) run.extraW.push(nw); say(EVO[c.id].name + '!', WEAPONS[c.id].name + ' evolved. Room for one more weapon' + (nw ? ', and ' + WEAPONS[nw].name + ' joins the pool' : ''), 3.2); } whiteT = .2; sfx('win'); }
+  else if (c.kind === 'e') { wl[c.id] = 7; evNote('evo', c.id); if (!tut) { award('evo1'); if (Object.values(wl).filter(v => v >= 7).length >= 3) award('evo3'); } { const nw = daily || tut ? null : Object.keys(W_NODE).find(k => !grown(W_NODE[k]) && !run.extraW.includes(k)); if (nw) run.extraW.push(nw); say(EVO[c.id].name + '!', WEAPONS[c.id].name + ' evolved. Room for one more weapon' + (nw ? ', and ' + WEAPONS[nw].name + ' joins the pool' : ''), 3.2); } whiteT = .2; sfx('win'); }
   else if (c.kind === 'p') { pl[c.id] = pv(c.id) + 1; recompute(); if (c.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 25); }
   else P.hp = Math.min(P.maxhp, P.hp + 40);
 }
@@ -2022,7 +2030,7 @@ const symIcon = q => q.kind === 'moon' ? ART.MOON : q.kind === 'heal' ? ART.PASS
 const symName = q => q.kind === 'moon' ? 'Moon' : q.kind === 'heal' ? 'Deep Breath' : q.kind === 'p' ? PASSIVES[q.id].name : wl[q.id] >= 7 ? EVO[q.id].name : WEAPONS[q.id].name;
 // three alike: light it with its Lantern boon
 function lightUp(q) {
-  run.lit = run.lit || {}; run.lit[q.id] = true;
+  run.lit = run.lit || {}; run.lit[q.id] = true; evNote('lit', q.id);
   if (q.kind === 'p') { pl[q.id] = pv(q.id) + 2; recompute(); if (q.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 50); }
   rings.push({ x: P.x, y: P.y, r0: 10, r1: 160, life: .6, max: .6, col: '#ffb83a', w: 8 });
 }
@@ -2054,15 +2062,18 @@ function shrineButtons() {
   const cost = SHRINE_COST[shrine.spins], b = $('shSpin'), have = flight.length;
   if (cost === undefined) { b.textContent = 'The lantern is spent'; b.disabled = true; }
   else if (have < cost) { b.textContent = 'Needs ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y'); b.disabled = true; }
-  else { b.textContent = cost ? 'Spin · ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y') : 'Spin · free'; b.disabled = shrineBusy; }
+  else { b.textContent = cost ? 'Spin · ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y') + (flight.filter(f => !f.taper).length < cost ? ', and the blue one' : '') : 'Spin · free'; b.disabled = shrineBusy; }
   $('shLeave').disabled = shrineBusy;
   $('shHave').textContent = 'You have ' + have + ' firefl' + (have === 1 ? 'y' : 'ies') + (SHRINE_COST[shrine.spins] !== undefined ? ' · spin ' + (shrine.spins + 1) + ' of ' + SHRINE_COST.length : '');
 }
 function spinShrine(force) {
   if (state !== 'shrine' || shrineBusy || (!force && performance.now() < shrineLock)) return false;
   const cost = SHRINE_COST[shrine.spins]; if (cost === undefined || flight.length < cost) return false;
-  // the fireflies off the end of your trail fly into the lantern
-  for (const f of flight.splice(flight.length - cost, cost)) burst(f.x, f.y, '#ffe9a0', 6, 90);
+  // the fireflies off the end of your trail fly into the lantern. A blue-tailed one is only taken if there's nobody else to pay with.
+  { const out = []; for (let i = flight.length - 1; i >= 0 && out.length < cost; i--) if (!flight[i].taper) out.push(i);
+    for (let i = flight.length - 1; i >= 0 && out.length < cost; i--) if (flight[i].taper) out.push(i);
+    out.sort((a, b) => b - a); for (const i of out) { const f = flight.splice(i, 1)[0]; burst(f.x, f.y, f.taper ? '#a8d8ff' : '#ffe9a0', 6, 90); if (f.taper) { run.taper = 'rested'; say('She stays with the lantern', 'Lanterns keep lights safe. Find her again another night', 3); } }
+    if (cost) evNote('paid', cost); }
   const res = shrineRoll(); shrine.spins++; run.spins = (run.spins || 0) + 1;
   const reels = [...$('reels').querySelectorAll('.reel')];
   reels.forEach(r => r.classList.remove('win'));
@@ -2091,7 +2102,7 @@ function shrinePay(res, reels) {
     out.className = 'shRes gold'; sfx('win'); whiteT = .15;
   } else if (res.kind === 'moons') {
     const back = Math.min(3, MAX_FLIGHT - flight.length); for (let i = 0; i < back; i++) flight.push({ x: shrine.x, y: shrine.y, fl: .4 });
-    P.hp = P.maxhp; win([0, 1, 2]); award('lucky'); run.maxFlight = Math.max(run.maxFlight, flight.length);
+    P.hp = P.maxhp; win([0, 1, 2]); award('lucky'); evNote('moons'); run.maxFlight = Math.max(run.maxFlight, flight.length);
     out.textContent = 'Three moons! Full health' + (back ? ', and ' + back + ' firefl' + (back > 1 ? 'ies come' : 'y comes') + ' home' : ''); out.className = 'shRes mint'; sfx('win'); whiteT = .15;
   } else if (res.kind === 'two') {
     pending++; win(res.out.map((q, i) => q === res.pair ? i : -1).filter(i => i >= 0));
@@ -2199,10 +2210,10 @@ function update(dt) {
         const tgt = flight[flight.length - 1];
         if (e.flee || !tgt) {
           e.flee = true; const fs = sp * (e.carry ? .45 : .8); vx = -dx * fs; vy = -dy * fs;
-          if (d > viewR() * 1.5) { e.dead = true; continue; }
+          if (d > viewR() * 1.5) { e.dead = true; if (e.carryTaper) { run.taper = 'lost'; say('The nightjar got away with her', 'The blue one is gone for tonight', 3); } continue; }
         } else {
           const tx = tgt.x - e.x, ty = tgt.y - e.y, td = Math.hypot(tx, ty) || 1; vx = tx / td * sp; vy = ty / td * sp;
-          if (td < e.r + 8) { flight.pop(); e.carry = true; e.flee = true; sfx('snatch'); burst(tgt.x, tgt.y, '#ffe9a0', 8, 120); if (texts.length < 80) texts.push({ x: tgt.x, y: tgt.y - 16, t: 'Snatched!', life: 1, max: 1 }); }
+          if (td < e.r + 8) { e.carryTaper = !!flight.pop().taper; e.carry = true; e.flee = true; sfx('snatch'); burst(tgt.x, tgt.y, '#ffe9a0', 8, 120); if (texts.length < 80) texts.push({ x: tgt.x, y: tgt.y - 16, t: 'Snatched!', life: 1, max: 1 }); }
         }
         e.hd = Math.atan2(vy, vx);
       } else if (e.type === 'spit') {
@@ -2379,7 +2390,11 @@ function update(dt) {
 }
 
 /* ---------- run history, stats, achievements ---------- */
-let run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [] };
+// what happened this run, for the Haven's residents to bring up the next night (weapons evolved, Lantern boons lit, three moons,
+// fireflies paid into shrines, freed from nightjars or eaten by the Maw, what got you, and badges earned)
+function newEv() { return { evo: [], lit: [], ach: [], moons: 0, paid: 0, freed: 0, gulp: 0 }; }
+const evNote = (k, v) => { if (!run || !run.ev || tut || rush) return; const e = run.ev; if (Array.isArray(e[k])) { if (!e[k].includes(v)) e[k].push(v); } else e[k] = (e[k] || 0) + (v || 1); };
+let run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [], ev: newEv() };
 const ACH = [
   ['first', 'First Flight', 'Finish the tutorial'],
   ['dawn', 'Dawnbringer', 'See the dawn'],
@@ -2595,14 +2610,22 @@ function openBook() {
 }
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
-  save.ach[id] = Date.now(); persist(); toast('★ ' + a[1] + ': ' + a[2] + '. Claim ' + achAmber(id) + ' amber in Stats'); sfx('level');
+  save.ach[id] = Date.now(); if (state !== 'menu') evNote('ach', id); persist(); toast('★ ' + a[1] + ': ' + a[2] + '. Claim ' + achAmber(id) + ' amber in Stats'); sfx('level');
   if (id !== 'all' && ACH.every(x => x[0] === 'all' || save.ach[x[0]])) award('all');
   if (typeof buildStart === 'function' && state === 'menu' && where === 'menu') buildStart();
+}
+// the run's log, as the Haven will read it tomorrow night, and the flags the stories remember for good
+function runEv(win) {
+  const ev = Object.assign(newEv(), run.ev || {}, { rescued: run.rescued, clean: run.clean || 0, trail: run.trailEnd !== undefined ? run.trailEnd : flight.length });
+  const home = run.taperEnd !== undefined ? run.taperEnd : flight.some(f => f.taper), hv = save.dlg;
+  if (home && hv.taper === 'look') { ev.taper = 'home'; hv.taper = 'home'; } else if (run.taper === 'trail' || run.taper === 'lost' || run.taper === 'rested') ev.taper = 'lost'; else if (run.taper === 'out') ev.taper = 'missed';
+  if (!tut && !rush) { const f = hv.flags; for (const id of ev.evo) f['evo:' + id] = 1; if (ev.gulp) f.gulp = 1; if (ev.paid) f.paid = 1; if (!win && ev.trail >= 20) f.trail20 = 1; }
+  return ev;
 }
 function recordRun(win) {
   const st = save.stats;
   save.runs.unshift({ d: Date.now(), mode: daily ? 'daily' : nm ? 'nightmare' : 'normal', bug: ch.name, T: Math.round(RT), win, kills, level: P.level, flight: flight.length, rings: ringsMade,
-    score: calcScore(win), bosses: run.bosses.slice(), build: Object.keys(wl).map(k => WEAPONS[k].icon + (wl[k] >= 7 ? '★' : '')).join(' ') });
+    score: calcScore(win), bosses: run.bosses.slice(), build: Object.keys(wl).map(k => WEAPONS[k].icon + (wl[k] >= 7 ? '★' : '')).join(' '), ev: runEv(win) });
   if (save.runs.length > 50) save.runs.length = 50;
   st.runs++; if (win) st.wins++; st.kills += kills; st.time += Math.round(RT); st.rings += ringsMade; st.rescued += run.rescued;
   st.bestFlight = Math.max(st.bestFlight, run.maxFlight, flight.length);
@@ -2754,6 +2777,7 @@ function finish(win) {
   if (win) wonW = scoreParts(true).w; // kept so an endless run after the win still counts its dawn bonus
   if (win) { award('dawn'); if (nm) award('nm'); if (Object.keys(wl).length <= 3) award('mini'); }
   if (!endless) { recordRun(win); pondGain(); roadGain(win); }
+  else if (save.runs[0] && save.runs[0].ev && run.ev) { const e = save.runs[0].ev; for (const k of ['evo', 'lit', 'ach']) e[k] = [...new Set([...(e[k] || []), ...run.ev[k]])]; persist(); }
   const firstWin = win && !save.won;
   if (win) { save.won = true; if (nm) save.nmWon = true; persist(); }
   state = win ? 'win' : 'over'; const nb = saveBest();
@@ -2804,6 +2828,7 @@ function snapRun() {
   if (rush || tut || !P || !['play', 'pause', 'levelup', 'shrine'].includes(state) || P.hp <= 0) return;
   payAmber();
   const up = !!(boss && !boss.dead), chId = Object.keys(CHARS).find(k => CHARS[k] === ch) || 'glow';
+  run.taperIdx = flight.findIndex(f => f.taper);
   const s = { v: 1, at: Date.now(), daily, dday, nm, ch: chId, TR, RT, T, endT, kills, endless, won, wonW, killsDawn, P, wl, pl, cds, rerolls, flight: flight.length, run, dmgDone, dmgLog, bossOrder,
     bossCount: up ? bossCount - 1 : bossCount, nextBoss: up ? nextBoss - 120 : nextBoss, waveN, waveG, ringsMade, bossKills, offerN, spawnN, luckN, pending, shrineN, shrine: shrine && !(shrine.wait > 0) && !shrine.fade ? { dx: shrine.x - P.x, dy: shrine.y - P.y, spins: shrine.spins, n: shrine.n } : null };
   try { localStorage.setItem(RUN_KEY, JSON.stringify(s)); } catch (e) {}
@@ -2817,6 +2842,7 @@ function resumeRun() {
   bossCount = s.bossCount; nextBoss = s.nextBoss; if (typeof s.waveN === 'number') { waveN = s.waveN; waveG = s.waveG || 0; } else { waveN = waveIdx(); waveG = WAVES[waveN] ? WAVES[waveN].g.filter(g => RT - waveN * WAVE_LEN >= g[0]).length : 0; } ringsMade = s.ringsMade || 0; bossKills = s.bossKills || 0; offerN = s.offerN || 0; spawnN = s.spawnN || 0; luckN = Object.assign({ kill: 0, drop: 0, hit: 0 }, s.luckN); shrineN = s.shrineN || 0; shrine = s.shrine ? { x: s.shrine.dx, y: s.shrine.dy, spins: s.shrine.spins, n: s.shrine.n, armed: false, t: 1, wait: 0 } : null; pending = s.pending || 0;
   Object.assign(P, s.P, { x: 0, y: 0, inv: 2, dashT: 0 }); recompute(); P.hp = Math.min(P.maxhp, s.P.hp);
   flight = Array.from({ length: s.flight }, () => ({ x: 0, y: 0, fl: 0 })); path = [{ x: 0, y: 0, s: 0 }];
+  if (!run.ev) run.ev = newEv(); if (run.taperIdx >= 0 && flight[run.taperIdx]) flight[run.taperIdx].taper = true; else if (run.taper === 'out' || run.taper === 'trail') run.taper = undefined; // she was out in the dark: she'll turn up again
   banner = { text: 'Welcome back', sub: 'Your run picks up right where you left it', t: 3.5, max: 3.5 };
   state = 'play'; $('tutBox').classList.add('hidden');
   for (const id of ['start', 'over', 'pause', 'levelup', 'shrine', 'haven']) $(id).classList.add('hidden'); if (hollow) hollow.active(false); where = 'run';
@@ -3089,6 +3115,22 @@ function pellRows(f) {
   return g;
 }
 const PELL = [0, 1].map(f => bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85a', '#b0e890'], e: '#1a1208', K: '#245a2e', b: '#d8d0a0', m: '#12301e', c: '#e8a0a0', r: '#8f5c36', s: '#9ab0c4' }, pellRows(f)));
+// Pell asleep at his post: lids shut, rod propped, and a small "z" drifting up off him
+const PELL_SLEEP = [0, 1].map(f => { const g = pellRows(0); for (const cx of [12, 18]) { put(g, cx, 5, 'K'); put(g, cx - 1, 5, 'K'); line(g, cx - 2, 6, cx + 1, 6, 'm'); }
+  const z = f ? [[23, 2], [24, 2], [25, 2], [24, 3], [23, 4], [24, 4], [25, 4]] : [[22, 4], [23, 4], [24, 4], [23, 5], [22, 6], [23, 6], [24, 6]]; for (const [x, y] of z) put(g, x, y, 'z');
+  return bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85a', '#b0e890'], K: '#245a2e', b: '#d8d0a0', m: '#12301e', c: '#e8a0a0', r: '#8f5c36', s: '#9ab0c4', z: '#cfe8ff' }, g); });
+// Taper: Wick's big sister, home from the meadow. No glasses, a calmer face, and the blue tail she used to hate.
+function taperRows(f) {
+  const g = pg(18, 22);
+  line(g, 7, 4, 4, 0, 'a'); line(g, 10, 4, 13, 0, 'a');
+  ell(g, 2.6, 11, 2.4, f ? 2.6 : 4, 'W'); ell(g, 15.4, 11, 2.4, f ? 2.6 : 4, 'W');
+  ell(g, 9, 13.5, 4.6, 4, 'B'); ell(g, 9, 18.6, 4, 3.2, 'G');
+  ell(g, 9, 7, 5, 4.4, 'H');
+  put(g, 7, 7, 'e'); put(g, 11, 7, 'e'); put(g, 7, 6, 'l'); put(g, 11, 6, 'l'); put(g, 8, 9, 'm'); put(g, 9, 9, 'm'); put(g, 10, 9, 'm');
+  return g;
+}
+const TAPER = [0, 1].map(f => bake({ a: '#4a3a6a', W: WINGS, B: ['#1a1028', '#2b2140', '#3d2f5a', '#56447a', '#7a68a0'], H: ['#120a1e', '#20163a', '#2b2140', '#3d2f5a', '#56447a'],
+  G: f ? ['#3a7ac0', '#7ac8ff', '#c8ecff', '#f0faff', '#ffffff'] : ['#1a3a6a', '#3a7ac0', '#7ac8ff', '#c8ecff', '#f0faff'], l: '#cfe8ff', e: '#120a1e', m: '#7a68a0' }, taperRows(f)));
 
 // the fireflies that trail behind you, and a lost one waiting to be rescued
 const FIREFLY = [0, 1].map(f => bake({ G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208'));
@@ -3104,12 +3146,15 @@ const TRAIL_PAL = {
   mint: { G: ['#1a5a4a', '#3aa088', '#7fd6c2', '#c0f4e8', '#f0fffa'], glow: '#b0f0e0', rope: '127,214,194' },
   violet: { G: ['#3a2070', '#6040b0', '#a888ff', '#d8c8ff', '#f8f0ff'], glow: '#c8b0ff', rope: '170,140,255' },
   star: { G: ['#3a4a7a', '#8aa0d8', '#e8f0ff', '#ffffff', '#ffffff'], glow: '#e8f0ff', rope: '220,230,255' },
+  // Taper's Blue: blue bodies that still glow warm, like hers did
+  taper: { G: ['#1a3a6a', '#3a7ac0', '#7ac8ff', '#c8ecff', '#f0faff'], glow: '#ffe2a8', rope: '150,200,255' },
 };
 const TRAILS = {}; for (const k in TRAIL_PAL) { const t = TRAIL_PAL[k]; TRAILS[k] = { frames: [0, 1].map(f => bake({ G: t.G, w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208')), glow: t.glow, rope: t.rope }; }
 // Prism walks through the others, one colour per firefly, shifting slowly
 TRAILS.prism = { cycle: ['ember', 'gold', 'mint', 'frost', 'violet', 'rose'], frames: TRAILS.gold.frames, glow: '#ffe9a0', rope: '255,230,200' };
 // Flares recolour the shape that burns when you close a ring: [fill rgb, edge rgb]
-const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'] };
+const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'],
+  lamp: ['255,176,92', '255,248,228'], bluebell: ['110,150,240', '232,240,255'] };
 // Hats sit on the bug's head. Drawn small, in the bug's own pixel size, with the same dark outline.
 const HAT_ROWS = {
   acorn: [['..s..', '.CCC.', 'CcCcC', 'ccccc'], { C: ['#3a2410', '#6a4420', '#a8703a', '#d8a060', '#ffd8a0'], c: '#5a3418', s: '#3a2410' }],
@@ -3119,12 +3164,21 @@ const HAT_ROWS = {
   lamp: [['k....', 'k.LLL', 'kLyyL', '.LyyL', '..LLL'], { k: '#2a2018', L: P.brass, y: '#fff3a0' }],
   crown: [['y.y.y', 'YYYYY', 'YrYbY'], { y: '#fff3a0', Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], r: '#e8604c', b: '#7ad7ff' }],
   moon: [['..MM', '.M..', 'M...', 'M...', '.M..', '..MM'], { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'] }],
+  // Thatch's Travelling Pack: a canvas bundle with a strap, the kind Shellby used to carry the whole Market in
+  pack: [['.sss.', 'sCCCs', 'CcCcC', 'CCCCC'], { C: ['#3a2a18', '#6a5030', '#a88a5a', '#d8c08a', '#fff0c8'], c: '#5a4024', s: '#2a160c' }],
 };
 const HATS = {}; for (const k in HAT_ROWS) { const [r, pal] = HAT_ROWS[k], img = bake(pal, r); HATS[k] = { img, flip: flipX(img) }; }
 // where a hat sits on a bug sprite (in the baked sprite's pixels): centred over the head, its brim on the head's top row
 const HAT_AT = (bugImg, hat, flipped) => { const cx = flipped ? bugImg.width - 13 : 13; return [cx - hat.width / 2, 5 - hat.height]; };
 // the "!" over a resident or a board with something new to say
 const BUBBLE = bake({ c: '#fff4d8', y: '#b8401a', k: '#3a2410' }, ['.ccccc.', 'cccyccc', 'cccyccc', 'cccyccc', 'ccccccc', 'cccyccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+// the "..." over a resident with a story to tell you tonight
+const BUBBLE_DOTS = bake({ c: '#fff4d8', y: '#b8401a' }, ['.ccccc.', 'ccccccc', 'cycycyc', 'ccccccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+// quiet cues on the things themselves, for anything routine: a float bobbing at the jetty, a price tag on the Market,
+// a fresh note pinned to the errand board (the Records board uses a glint of amber)
+const CUE_FLOAT = bake({ r: '#e8604c', w: '#fff4d8', k: '#3a2410' }, ['.k.', 'rrr', 'rrr', 'www', '.w.'], '#1a1208');
+const CUE_TAG = bake({ r: '#c8402f', R: '#e8604c', s: '#d8d0b0', h: '#3a1a10' }, ['..s..', '..s..', '.RRR.', 'RRhRR', 'RRRRR', 'rrrrr'], '#1a1208');
+const CUE_NOTE = bake({ p: '#fff4d8', l: '#c8bca0', r: '#e8604c' }, ['..r..', 'ppppp', 'plllp', 'ppppp', 'plllp', 'ppppp'], '#3a2410');
 const trailOf = id => TRAILS[id] || TRAILS.gold;
 // which colour the i-th firefly of a trail is at time t (Prism shifts through its colours)
 const trailAt = (tr, i, t) => tr.cycle ? TRAILS[tr.cycle[(i + Math.floor(t * .6)) % tr.cycle.length]] : tr;
@@ -3959,16 +4013,29 @@ function makeHaven() {
   add(SIGNPOST, 22.4, 22.6, { station: 'gate', label: 'Fly out' });
   // the Root Tree and its keeper
   add(ELDER, 9, 16, { ms: 900, station: 'tree', label: 'The Root Tree', box: [9 * 16 - 40, 16 * 16 - 10, 80, 10], light: [9 * 16, 13 * 16, 72, AMBERL] });
-  add(GLIM, 14, 17, { ms: 500, station: 'npc', npc: 'glim', label: 'Talk to Glim', anim: [0, 1, 0, 0], light: [14 * 16, 17 * 16 - 13, 28, AMBERL] });
+  // the residents. Most nights everyone stands at home, but some nights they're somewhere else: two of them chatting by the
+  // Market, Wick waiting at the gate with news of a new best, Pell asleep at his post. Each resident has one prop per spot,
+  // and only the one at tonight's spot shows (opt.spot(who) says which).
+  const NPC = { glim: [GLIM, 500, AMBERL, [0, 1, 0, 0]], wick: [WICK, 260, [255, 225, 130]], pell: [PELL, 700, MINT], shellby: [SHELLBY, 600, WARM], taper: [TAPER, 320, [150, 200, 255]], thatch: [BUGS.beetle, 520, WARM] };
+  const NPC_SHOW = { wick: 'meet:wick', pell: 'meet:pell', shellby: 'market', taper: 'taper', thatch: 'market' }, NPC_LABEL = { glim: 'Glim', wick: 'Wick', pell: 'Pell', shellby: 'Shellby', taper: 'Taper', thatch: 'Thatch' };
+  const resident = (who, spot, fx, fy, o = {}) => { const [frames, ms, col, anim] = NPC[who]; return add(o.frames || frames, fx, fy, { ms, station: 'npc', npc: who, spot, show: NPC_SHOW[who], label: 'Talk to ' + NPC_LABEL[who], anim: o.frames ? undefined : anim, light: [fx * 16, fy * 16 - 12, who === 'glim' && spot === 'home' ? 28 : 26, col], ...o }); };
+  // where each of them stands for each kind of night: home, or the place tonight's conversation happens
+  const SPOTS = {
+    glim: { home: [14, 17], plaza: [23, 19.4], market: [38.8, 28.6], pond: [37.4, 11.9], records: [35.6, 26.3], tree: [14, 17] },
+    wick: { home: [37, 24.6], gate: [28.8, 20.8], plaza: [24.6, 21.8], market: [38.8, 28.6], pond: [37.4, 11.9], records: [37, 24.6], tree: [12.2, 18.9] },
+    shellby: { home: [36.4, 30.4], plaza: [29.2, 20.6], market: [36.4, 30.4], pond: [37.4, 11.9], records: [35.6, 26.3], tree: [12.2, 18.9] },
+    pell: { home: [35.2, 11.2], asleep: [35.2, 11.2], plaza: [28.2, 22.6], pond: [35.2, 11.2] },
+    taper: { home: [32.8, 12.2], plaza: [27.2, 17.8], market: [38.8, 28.6], pond: [32.8, 12.2], records: [35.6, 26.3] },
+    thatch: { market: [45.4, 31.2] },
+  };
+  for (const who in SPOTS) for (const spot in SPOTS[who]) { const [fx, fy] = SPOTS[who][spot]; resident(who, spot, fx, fy, who === 'pell' && spot === 'asleep' ? { frames: PELL_SLEEP, ms: 900, label: 'Wake Pell' } : who === 'wick' && spot === 'gate' ? { ms: 200 } : {}); }
   add(LECTERN, 16.4, 17.4, { ms: 420, station: 'book', label: 'The Bestiary', light: [16.4 * 16, 17.4 * 16 - 26, 26, WARM] });
   // the Roost: one mushroom per bug, each with its bug perched on top
   for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick
   // the Haven fills in over your first few nights: `show` keeps a prop out of sight (and out of the way) until its key opens
-  add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM], show: 'meet:wick' });
-  add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]], place: 'wick:out', sticky: true, open: { hidden: true }, show: 'meet:wick' });
-  // with a new best to shout about, Wick waits for you by the gate instead
-  add(WICK, 28.8, 20.8, { ms: 200, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [28.8 * 16, 20.8 * 16 - 12, 26, [255, 225, 130]], hidden: true, place: 'wick:out', sticky: true, open: { hidden: false }, show: 'meet:wick' });
+  // (Wick's board glints with amber when badges are waiting to be claimed)
+  add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM], show: 'meet:wick', cue: 'amber' });
   // the relic garden: one plinth per boss, which fills once you've beaten it
   ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'].forEach((k, i) => { const x = 16.4 + (i % 3) * 1.7, y = 21 + Math.floor(i / 3) * 2; add(PLINTH, x, y, { show: 'road', place: 'relic:' + k, box: [x * 16 - 6, y * 16 - 5, 12, 5], open: { frames: [RELICS[k]], light: [x * 16, y * 16 - 18, 18, WARM], station: 'relic', relic: k, label: 'The ' + k[0].toUpperCase() + k.slice(1) + '\'s relic' } }); });
   // dawn lamps down the road: each night you see the dawn lights one more
@@ -3977,13 +4044,14 @@ function makeHaven() {
   add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
     open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
   // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
-  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
-  add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT], show: 'meet:pell' });
-  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
-  add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM], show: 'market' });
-  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32],
+  // (a float bobs at the end of the jetty when casts are waiting, a price tag hangs off the Market on a deal day,
+  // and a fresh note gets pinned to the errand board)
+  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, cue: 'float', open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
+  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', cue: 'tag', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
+  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32], cue: 'note',
     open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
-  for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4] });
+  // the lamp by the bench has flickered for a hundred nights, until somebody finally fixes it ('lamp:fixed')
+  for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4], flicker: x === 30 ? 'lamp:fixed' : null });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
   for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
@@ -4021,12 +4089,14 @@ const FLIPPED = {}; for (const k in BUGS) FLIPPED[k] = BUGS[k].map(flipX);
 const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px(f.width, f.height, c => { c.drawImage(f, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0e1414'; c.fillRect(0, 0, 99, 99); }));
 // opt.keys: where to listen for keys (default: the root). opt.lit(p): is a station open yet. opt.bugOpen(bug): is that bug unlocked.
 // opt.placeOpen(key): has the Market, Pond or Old Road opened. opt.news(p): does this resident or board have something new (shows a "!").
+// opt.spot(who): where a resident stands tonight ('home' unless the game says otherwise). opt.chat(): the line someone is
+// saying out loud right now, { who, text, t }, drawn as a speech bubble over their head.
 // opt.look(): what you're wearing, { hat, trail }. ui.lifted(key): the mist over a newly opened place has finished lifting.
 function mountHaven(root, ui, opt = {}) {
-  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
+  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({})), spotOf = opt.spot || (() => 'home');
   // a place swaps to its open picture, station and light once it opens
   for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes, hidden: p.hidden };
-  const syncPlaces = all => { syncSwap(all); for (const p of world.props) if (p.show && (all || !p.sticky)) p.hidden = !placeOpen(p.show) || !!(p.place ? (p.isOpen && p.open && 'hidden' in p.open ? p.open.hidden : p.shut.hidden) : false); };
+  const syncPlaces = all => { syncSwap(all); for (const p of world.props) if (p.spot) p.hidden = (p.show ? !placeOpen(p.show) : false) || spotOf(p.npc) !== p.spot; else if (p.show && (all || !p.sticky)) p.hidden = !placeOpen(p.show) || !!(p.place ? (p.isOpen && p.open && 'hidden' in p.open ? p.open.hidden : p.shut.hidden) : false); };
   const syncSwap = all => { for (const p of world.props) if (p.place && (all || !p.sticky)) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -4100,6 +4170,7 @@ function mountHaven(root, ui, opt = {}) {
     near = null; let bd = 34;
     if (!me.sitting) for (const p of world.props) if (p.station && !p.hidden) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
     ui.prompt(near && !paused ? near : null);
+    if (ui.tick) ui.tick(dt);
     // camera: follows you, or glides to whatever Glim is pointing at
     const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH, (focus ? focus[1] : me.y - 10) - VH / 2));
     if (!cam || still) cam = [tx, ty]; else { const k = 1 - Math.exp(-dt * (focus ? 3 : 10)); cam[0] += (tx - cam[0]) * k; cam[1] += (ty - cam[1]) * k; }
@@ -4128,8 +4199,11 @@ function mountHaven(root, ui, opt = {}) {
       if (p.perch) { const b = p.perch, ok = bugOpen(b), fr = ok && !still ? Math.floor(T * 3 + p.x) % 2 : 0, img = ok ? BUGS[b][fr] : SILHOUETTE[b][0]; bc.drawImage(img, Math.round(p.x + p.w / 2 - img.width / 2 - cx), Math.round(p.y - img.height + 5 - cy)); }
       const arrow = (p === near && open) || (p.beacon && open && !near), ax = Math.round(p.x + p.w / 2 - cx), ay = Math.round(p.y - (p.beacon ? 10 : 6) - cy + Math.sin(T * 5) * 1.5);
       // something new to say: a "!" bubble bobbing over their head (it moves aside for the pointer when you're close)
-      if (open && news(p)) { const by = Math.round(p.y - BUBBLE.height - 2 - (arrow ? 6 : 0) - cy + (still ? 0 : Math.round(Math.sin(T * 3 + p.x) * 1.5))); bc.drawImage(BUBBLE, ax - 3, by); }
-      if (arrow) { bc.fillStyle = p.beacon ? '#ffe066' : '#f2c14e'; bc.fillRect(ax - 3, ay, 7, 1); bc.fillRect(ax - 2, ay + 1, 5, 1); bc.fillRect(ax - 1, ay + 2, 3, 1); bc.fillRect(ax, ay + 3, 1, 1); }
+      if (open && news(p)) {
+        if (p.cue) drawCue(p, cx, cy, T);
+        else { const by = Math.round(p.y - BUBBLE_DOTS.height - 2 - (arrow ? 6 : 0) - cy + (still ? 0 : Math.round(Math.sin(T * 3 + p.x) * 1.5))); bc.drawImage(BUBBLE_DOTS, ax - 3, by); }
+      }
+      if (arrow && !(p.cue && news(p))) { bc.fillStyle = p.beacon ? '#ffe066' : '#f2c14e'; bc.fillRect(ax - 3, ay, 7, 1); bc.fillRect(ax - 2, ay + 1, 5, 1); bc.fillRect(ax - 1, ay + 2, 3, 1); bc.fillRect(ax, ay + 3, 1, 1); }
     }
     // your fireflies, trailing behind
     // (while you sit with Pell, your own fireflies are off playing over the pond with the others)
@@ -4165,14 +4239,14 @@ function mountHaven(root, ui, opt = {}) {
     }
     // dusk, with warm holes around the open stations and you
     if (darkness.width !== VW || darkness.height !== VH) { darkness.width = VW; darkness.height = VH; }
-    const lights = world.props.filter(p => p.light && !p.hidden && lit(p)).map(p => p.light);
+    const lights = world.props.filter(p => p.light && !p.hidden && lit(p)).map(p => p.flicker && !placeOpen(p.flicker) ? [...p.light, 1] : p.light);
     const dc = darkness.getContext('2d'); dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, VW, VH); const wv = opt.warmth ? opt.warmth() : 0; dc.fillStyle = 'rgba(' + Math.round(4 + 10 * wv) + ',' + Math.round(8 + 2 * wv) + ',' + Math.round(14 - 8 * wv) + ',' + (.5 - .08 * wv).toFixed(3) + ')';
     // darker between features, so the lit stations stand out
     dc.fillRect(0, 0, VW, VH); dc.globalCompositeOperation = 'destination-out';
     for (const [lx, ly, r] of [...lights, [me.x, me.y - 8, 50]]) dc.drawImage(haloOf(r), Math.round(lx - r - cx), Math.round(ly - r - cy));
     bc.drawImage(darkness, 0, 0);
     bc.globalCompositeOperation = 'lighter';
-    for (const [lx, ly, r, col] of lights) { const k = .9 + Math.sin(T * 5 + lx) * .08, rr = Math.round(r * .62); bc.globalAlpha = k; bc.drawImage(warmOf(rr, col), Math.round(lx - rr - cx), Math.round(ly - rr - cy)); }
+    for (const [lx, ly, r, col, fl] of lights) { const k = fl && !still ? (Math.sin(T * 23) * Math.sin(T * 7.3 + 1) > .35 ? .3 : .95) : .9 + Math.sin(T * 5 + lx) * .08, rr = Math.round(r * .62); bc.globalAlpha = k; bc.drawImage(warmOf(rr, col), Math.round(lx - rr - cx), Math.round(ly - rr - cy)); }
     bc.globalAlpha = 1;
     for (const mo of motes) { const x = Math.round((mo.x + Math.sin(T * mo.s + mo.p) * 12) - cx), y = Math.round((mo.y + Math.cos(T * mo.s * .8 + mo.p) * 8) - cy); if (x < -4 || y < -4 || x > VW + 4 || y > VH + 4) continue; const b = .5 + .5 * Math.sin(T * 2 + mo.p); if (b > .25) { bc.globalAlpha = b; bc.drawImage(warmOf(3), x - 3, y - 3); bc.fillStyle = '#fff3a0'; bc.fillRect(x, y, 1, 1); } }
     bc.globalAlpha = 1; bc.globalCompositeOperation = 'source-over';
@@ -4185,13 +4259,38 @@ function mountHaven(root, ui, opt = {}) {
       if (iris < .35) { bc.globalAlpha = 1 - iris / .35; bc.fillRect(0, 0, VW, VH); bc.globalAlpha = 1; }
     }
     ctx.imageSmoothingEnabled = false; ctx.drawImage(buf, 0, 0, VW * S, VH * S);
+    const say = opt.chat && iris >= 1 ? opt.chat() : null; if (say) speech(say, cx, cy);
     raf = requestAnimationFrame(frame);
+  }
+  // the routine "something's here" cues, drawn on the thing itself (positions are in the prop's own pixels)
+  const CUE_AT = { amber: [.78, .12], float: [.92, .55], tag: [.07, .42], note: [.66, .22] };
+  function drawCue(p, cx, cy, T) {
+    const [fx, fy] = CUE_AT[p.cue], x = Math.round(p.x + p.w * fx - cx), y = Math.round(p.y + p.h * fy - cy), bob = still ? 0 : Math.round(Math.sin(T * 2.4 + p.x) * 1);
+    if (p.cue === 'amber') { bc.drawImage(AMBER_SMALL, x - 3, y - 3 + bob); const tw = (T * .7 + p.x) % 1.6; if (tw < .3 && !still) { bc.fillStyle = '#fff6d8'; bc.fillRect(x + 2, y - 6, 1, 3); bc.fillRect(x + 1, y - 5, 3, 1); } }
+    else if (p.cue === 'float') { bc.drawImage(CUE_FLOAT, x - 1, y - 4 + bob); const r = still ? 4 : 2 + ((T * 4) % 6); bc.globalAlpha = still ? .4 : Math.max(0, 1 - r / 8) * .6; bc.strokeStyle = '#cfe8ff'; bc.lineWidth = 1; bc.beginPath(); bc.ellipse(x + .5, y + 1.5, r, r * .4, 0, 0, TAU); bc.stroke(); bc.globalAlpha = 1; }
+    else if (p.cue === 'tag') bc.drawImage(CUE_TAG, x - 2 + (still ? 0 : Math.round(Math.sin(T * 1.8) * .8)), y);
+    else if (p.cue === 'note') bc.drawImage(CUE_NOTE, x - 2, y - (still ? 0 : Math.floor(T * 1.3 + p.x) % 4 === 0 ? 1 : 0));
+  }
+  // a cream speech bubble over whoever is talking, in the game's own font at full size
+  function speech(say, cx, cy) {
+    const p = world.props.find(q => q.npc === say.who && !q.hidden); if (!p) return;
+    const fs = S < 3 ? 17 : 20, maxW = Math.min(260, VW * S * .62), pad = 8;
+    ctx.font = fs + "px 'Jersey 20', system-ui, sans-serif"; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    const lines = []; let cur = ''; for (const w of String(say.text).split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW - pad * 2 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
+    const lh = Math.round(fs * 1.05), bw = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2), bh = lines.length * lh + pad * 2 - 4;
+    const hx = (p.x + p.w / 2 - cx) * S; let bx = Math.round(hx - bw / 2), by = Math.round((p.y - cy) * S - bh - 14); const below = by < 6; if (below) by = Math.round((p.foot - cy) * S + 10);
+    bx = Math.max(6, Math.min(VW * S - bw - 6, bx));
+    ctx.globalAlpha = Math.min(1, (say.t || 1) * 5);
+    ctx.fillStyle = '#1a1208'; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4); ctx.fillStyle = '#fff4d8'; ctx.fillRect(bx, by, bw, bh);
+    const tx = Math.max(bx + 6, Math.min(bx + bw - 12, Math.round(hx - 3))); ctx.fillStyle = '#1a1208'; if (below) ctx.fillRect(tx - 2, by - 8, 10, 6); else ctx.fillRect(tx - 2, by + bh + 2, 10, 6); ctx.fillStyle = '#fff4d8'; if (below) ctx.fillRect(tx, by - 6, 6, 6); else ctx.fillRect(tx, by + bh, 6, 6);
+    ctx.fillStyle = '#2a1c10'; lines.forEach((l, i) => ctx.fillText(l, bx + pad, by + pad - 2 + i * lh));
+    ctx.globalAlpha = 1;
   }
   const hc = {}, wc = {}, mc = {}; const haloOf = r => hc[r] || (hc[r] = px(r * 2, r * 2, (c, dot) => { for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const d = Math.hypot(x + .5 - r, y + .5 - r) / r; if (d < 1) dot(x, y, 'rgba(0,0,0,' + (Math.ceil((1 - d) * 5) / 5).toFixed(2) + ')'); } }));
   const mistWisp = r => mc[r] || (mc[r] = px(r * 2, r * 2, c => { for (let y = 0; y < r * 2; y += 2) for (let x = 0; x < r * 2; x += 2) { const d = Math.hypot(x + 1 - r, y + 1 - r) / r; if (d < 1) { c.fillStyle = 'rgba(70,86,100,' + (Math.ceil((1 - d) * 3) / 3 * .22).toFixed(3) + ')'; c.fillRect(x, y, 2, 2); } } }));
   const warmOf = (r, col = WARM) => wc[r + '' + col] || (wc[r + '' + col] = halo(r, col, 4));
   raf = requestAnimationFrame(frame);
-  const stationAt = s => world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
+  const stationAt = s => world.props.find(p => p.npc === s && !p.hidden) || world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
     enter: at => { syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
@@ -4199,6 +4298,7 @@ function mountHaven(root, ui, opt = {}) {
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
     sit: () => { frog = null; frogDone = false; me.x = world.seat[0]; me.y = world.seat[1]; me.face = 1; me.sitting = .001; me.trail = []; focus = [world.pondPlay[0] - 20, world.pondPlay[1] + 30]; flies = Array.from({ length: 7 }, (_, i) => ({ p: (i >> 1) * 2.1, o: i * 1.3, s: 1.6 + (i % 3) * .5, r: 6 + (i % 2) * 6 + (i % 3) * 2, x: world.pondPlay[0], y: world.pondPlay[1], gone: 0 })); if (ui.rest) ui.rest(true); },
     get sitting() { return !!me.sitting; },
+    npcAt: who => { const p = world.props.find(q => q.npc === who && !q.hidden); return p ? [p.x + p.w / 2, p.foot] : null; }, sync: () => syncPlaces(true),
     step: ms => { const r = raf; frameInner(performance.now() + (ms || 0)); cancelAnimationFrame(raf); raf = r; }, get flyCount() { return flies.length; }, get focus() { return focus; }, // for automated checks
     goto: (tx, ty) => { me.x = tx * 16; me.y = ty * 16; }, setBug: b => { me.bug = b; },
     pause: v => { paused = v; for (const k in keys) keys[k] = false; joy = null; }, get near() { return near; }, get me() { return me; }, get irisDone() { return iris >= 1; },
@@ -4211,7 +4311,7 @@ const makeHollow = makeHaven, mountHollow = mountHaven;
 function hollowOverview() {
   const w = makeHaven(), M = px(w.W, w.H, () => {}), c = M.getContext('2d');
   c.drawImage(w.ground, 0, 0);
-  for (const p of [...w.props].sort((a, b) => a.foot - b.foot)) { if (p.solid !== false) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Math.round(p.x + p.w / 2), Math.round(p.foot - 2), Math.round(p.w * .4), 4, 0, 0, TAU); c.fill(); } c.drawImage(p.frames[0], p.x, p.y); if (p.perch) { const im = BUGS[p.perch][0]; c.drawImage(im, Math.round(p.x + p.w / 2 - im.width / 2), p.y - im.height + 5); } }
+  for (const p of [...w.props].filter(q => !q.spot || q.spot === 'home').sort((a, b) => a.foot - b.foot)) { if (p.solid !== false) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Math.round(p.x + p.w / 2), Math.round(p.foot - 2), Math.round(p.w * .4), 4, 0, 0, TAU); c.fill(); } c.drawImage(p.frames[0], p.x, p.y); if (p.perch) { const im = BUGS[p.perch][0]; c.drawImage(im, Math.round(p.x + p.w / 2 - im.width / 2), p.y - im.height + 5); } }
   c.drawImage(BUGS.firefly[0], w.spawn[0] - 8, w.spawn[1] - 16);
   for (const [x, y, ww, hh] of w.mist) c.drawImage(mistPatch(ww, hh), x, y);
   const lights = w.props.filter(p => p.light).map(p => p.light);
@@ -4222,7 +4322,7 @@ function hollowOverview() {
   return M;
 }
 // the Haven's residents, for the dialogue box portraits
-const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL };
+const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: TAPER, thatch: BUGS.beetle };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 
@@ -4948,16 +5048,16 @@ function render() {
     const tr = ART.trailOf(wearing().trail);
     ctx.strokeStyle = 'rgba(' + tr.rope + (P.dashN <= 0 ? ',.1)' : ',.3)'); ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
     for (let i = 0; i < flight.length; i++) {
-      const f = flight[i], lit = f.fl > 0, sz = lit ? 26 : 13, ti = ART.trailAt(tr, i, T);
+      const f = flight[i], lit = f.fl > 0, sz = lit ? 26 : 13, ti = f.taper ? ART.TRAILS.taper : ART.trailAt(tr, i, T);
       ctx.globalAlpha = lit ? 1 : .55 + .45 * Math.sin(T * 4 - i * .6); ctx.drawImage(glow(ti.glow), f.x - sz, f.y - sz, sz * 2, sz * 2);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; { const ff = ti.frames[Math.floor(T * 8 + i) % 2]; ctx.drawImage(ff, Math.round(f.x - ff.width), Math.round(f.y - ff.height), ff.width * 2, ff.height * 2); } ctx.globalCompositeOperation = 'lighter';
     }
   }
   for (const st of strays) if (vis(st.x, st.y, 40)) {
     const b = .5 + .5 * Math.sin(T * 3 + st.ph);
-    ctx.globalAlpha = .35 + b * .65; ctx.drawImage(glow('#ffe9a0'), st.x - 24, st.y - 24, 48, 48);
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; { const ff = ART.FIREFLY[Math.floor(T * 6 + st.ph) % 2]; ctx.drawImage(ff, Math.round(st.x - ff.width), Math.round(st.y - ff.height), ff.width * 2, ff.height * 2); } ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(255,233,160,' + (.55 * b).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(st.x, st.y, 14 + b * 6, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = .35 + b * .65; ctx.drawImage(glow(st.taper ? '#a8d8ff' : '#ffe9a0'), st.x - 24, st.y - 24, 48, 48);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false; { const ff = (st.taper ? ART.TRAILS.taper.frames : ART.FIREFLY)[Math.floor(T * 6 + st.ph) % 2]; ctx.drawImage(ff, Math.round(st.x - ff.width), Math.round(st.y - ff.height), ff.width * 2, ff.height * 2); } ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = (st.taper ? 'rgba(168,216,255,' : 'rgba(255,233,160,') + (.55 * b).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(st.x, st.y, 14 + b * 6, 0, TAU); ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
   // player
@@ -5169,7 +5269,7 @@ function toMenu() {
 function hubInit() {
   const k = document.createElement('style'); k.textContent = ART.kitCSS() + ART.bookCSS(); document.head.appendChild(k);
   hollow = ART.mountHaven($('haven'), hubUI, { keys: window, lit: stationOpen, bugOpen: b => hasBug(b === 'firefly' ? 'glow' : b),
-    placeOpen, news: p => save.met && (p.npc ? hasNews(p.npc) : p.station === 'road' ? roadNews() : false), look: wearing, lifting: k => !save.lift[k], warmth: havenWarmth }); hollow.active(false);
+    placeOpen, news: p => save.met && (p.npc ? storyWaiting(p.npc) : p.cue ? cueOn(p.cue) : false), spot: spotOf, chat: chatLine, look: wearing, lifting: k => !save.lift[k], warmth: havenWarmth }); hollow.active(false);
   $('hubGear').innerHTML = iconImg(ART.ICO.gear, 2); $('hubGear').onclick = openSettings;
   $('hubBack').onclick = toMenu; $('hubFly').onclick = () => openGate();
   $('setDone').onclick = closeSettings;
@@ -5179,7 +5279,7 @@ function toHaven(at) {
   if (fresh()) return;
   initAudio(); state = 'menu'; where = 'haven';
   for (const id of ['start', 'stats', 'over', 'pause', 'levelup', 'shrine']) $(id).classList.add('hidden'); $('haven').classList.remove('hidden');
-  hubCloseAll(); hubRefresh(); hollow.active(true); hollow.enter(at || (save.met ? null : 'glim'));
+  hubCloseAll(); hubRefresh(); rollNight(); chatNow = null; hollow.active(true); hollow.enter(at || (save.met ? null : 'glim'));
   const t = $('hubTitle'); t.lastChild.textContent = isTouch() ? 'Drag to walk, tap a prompt to use it' : 'Walk with WASD, Space to dash, E to use';
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   sendOutbox();
@@ -5217,6 +5317,7 @@ const hubUI = {
     ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket, pond: openPond, road: openRoad, relic: () => openRelic(p.relic), book: openBook })[p.station]();
   },
   dash() { sfx('dash'); },
+  tick: dt => sceneTick(dt),
   frogAte() { award('sit'); },
   lifted(k) { if (!save.lift[k]) { save.lift[k] = 1; persist(); } },
   // sitting with Pell: the HUD slowly fades out, and comes back when you get up
@@ -5264,6 +5365,7 @@ function cosIcon(kind, id) {
   const f = ART.FLARES[id]; return ART.px(18, 18, (c, dot) => { for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { const d = Math.abs(x - 8.5) + Math.abs(y - 8.5); if (d < 8.5) dot(x, y, d > 6.6 ? 'rgb(' + f[1] + ')' : 'rgba(' + f[0] + ',.55)'); } });
 }
 function openMarket() {
+  { const dd = dealToday(); if (dd && save.seen.deal !== dd.day) { save.seen.deal = dd.day; persist(); } }
   const ov = hubPanel('market', "Shellby's Market", '<div class="mk"><div class="mk-side"><canvas class="mk-prev px" width="110" height="86" aria-hidden="true"></canvas><p class="mk-say" aria-live="polite"></p><span class="mk-bal"></span></div>' +
     '<div class="mk-main"><div class="mk-tabs" role="tablist"></div><div class="mk-grid"></div><div class="mk-foot"><span class="mk-what"></span><button class="btn" data-go></button></div></div></div>', 'big');
   const cv = ov.querySelector('.mk-prev'), say = ov.querySelector('.mk-say'), grid = ov.querySelector('.mk-grid'), tabs = ov.querySelector('.mk-tabs'), go = ov.querySelector('[data-go]'), what = ov.querySelector('.mk-what');
@@ -5281,7 +5383,7 @@ function openMarket() {
     const bug = ART.BUGS[BUG_OF[save.char]][Math.floor(T2 * 3) % 2], bx = 58, by = 30 + Math.round(Math.sin(T2 * 2)); c.drawImage(bug, bx, by, bug.width * 2, bug.height * 2);
     const hat = ART.HATS[o.hat]; if (hat) { const [hx, hy] = ART.HAT_AT(bug, hat.img, false); c.drawImage(hat.img, bx + hx * 2, by + hy * 2, hat.img.width * 2, hat.img.height * 2); }
   }
-  const status = (kind, c) => owns(kind, c[0]) ? (wearing()[kind] === c[0] ? (kind === 'hat' ? 'Wearing' : 'In use') : 'Yours') : c[3] === 'pond' ? 'From the Pond' : null;
+  const status = (kind, c) => owns(kind, c[0]) ? (wearing()[kind] === c[0] ? (kind === 'hat' ? 'Wearing' : 'In use') : 'Yours') : c[3] === 'pond' ? 'From the Pond' : c[3] === 'story' ? 'A gift' : null;
   function foot() {
     ov.querySelector('.mk-bal').innerHTML = amberTag(save.amber);
     if (!sel) { what.textContent = 'Pick something to try it on.'; go.classList.add('hidden'); return; }
@@ -5294,7 +5396,7 @@ function openMarket() {
     tabs.innerHTML = Object.keys(COSM).map(k => '<button class="btn ghost small" role="tab" aria-selected="' + (k === mkKind) + '" data-k="' + k + '">' + COSM_KIND[k] + '</button>').join('');
     tabs.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { mkKind = b.dataset.k; sel = peek = null; sfx('select'); list(); foot(); draw(); });
     const dl = dealToday();
-    grid.innerHTML = (mkKind === 'hat' ? [['', 'No Hat', 0, 'free']] : []).concat(COSM[mkKind].filter(c => c[3] !== 'pond' || placeOpen('pond') || owns(mkKind, c[0]))).map(c => {
+    grid.innerHTML = (mkKind === 'hat' ? [['', 'No Hat', 0, 'free']] : []).concat(COSM[mkKind].filter(c => (c[3] !== 'pond' || placeOpen('pond') || owns(mkKind, c[0])) && (c[3] !== 'story' || owns(mkKind, c[0])))).map(c => {
       const kind = mkKind, st = c[0] ? status(kind, c) : (wearing().hat ? 'Take yours off' : 'Wearing'), deal = dl && dl.kind === kind && dl.id === c[0];
       const ic = c[0] ? cosIcon(kind, c[0]) : null, on = c[0] ? wearing()[kind] === c[0] : !wearing().hat;
       const price = st || (deal ? '<s>' + c[2] + '</s> ' + priceOf(kind, c[0]) + ' amber today' : c[2] + ' amber');
@@ -5327,12 +5429,15 @@ const CONSTS = [
   { id: 'frog', name: 'The Frog', r: 1, prize: ['hat', 'moon'], stars: [['leye', 'Left Eye', 17, 8], ['reye', 'Right Eye', 43, 8], ['tongue', 'Tongue', 30, 19], ['belly', 'Belly', 30, 33]], lines: [[0, 1], [0, 2], [1, 2], [2, 3]] },
   { id: 'moth', name: 'The Moth', r: 2, prize: ['flare', 'star'], stars: [['feeler', 'Feeler', 30, 3], ['ltip', 'Wingtip', 9, 13], ['dust', 'Dust', 51, 13], ['heart', 'Heart', 30, 26]], lines: [[0, 3], [1, 3], [2, 3], [1, 0]] },
 ];
-const ALL_STARS = CONSTS.flatMap(c => c.stars.map(st => ({ key: c.id + ':' + st[0], name: st[1], c })));
+// a fourth one shows up the night after Taper comes home (Stargazer still only needs the first three)
+const FIREFLY_CONST = { id: 'firefly', name: 'The Firefly', r: 1, prize: ['flare', 'bluebell'], stars: [['head', 'Head', 12, 10], ['wing', 'Wing', 28, 3], ['body', 'Body', 32, 18], ['tail', 'Blue Tail', 50, 31]], lines: [[0, 2], [1, 2], [2, 3]] };
+const pondConsts = () => save.dlg.flags.fireflyStars ? [...CONSTS, FIREFLY_CONST] : CONSTS;
+const allStars = () => pondConsts().flatMap(c => c.stars.map(st => ({ key: c.id + ':' + st[0], name: st[1], c })));
 function pondState() { if (!save.pond) save.pond = { casts: POND_PER_RUN, got: {}, done: [], fresh: false }; return save.pond; }
 function pondGain() { if (!placeOpen('pond') || rush || tut) return; const pd = pondState(), b = pd.casts; pd.casts = Math.min(POND_MAX, pd.casts + POND_PER_RUN); if (pd.casts > b) pd.fresh = true; persist(); }
 const constDone = c => c.stars.every(st => pondState().got[c.id + ':' + st[0]]);
 // which star bites: any of the twelve, but ones you don't have yet are three times as keen, and rarer stars bite less
-function pondPick() { const got = pondState().got, w = ALL_STARS.map(s2 => STAR_RARE[s2.c.r].w * (got[s2.key] ? 1 : 3)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ALL_STARS[i]; return ALL_STARS[0]; }
+function pondPick() { const ALL_STARS = allStars(), got = pondState().got, w = ALL_STARS.map(s2 => STAR_RARE[s2.c.r].w * (got[s2.key] ? 1 : 3)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot; for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return ALL_STARS[i]; return ALL_STARS[0]; }
 const PELL_FISH = {
   ready: ["Cast when you're ready. No hurry. The stars aren't going anywhere. Well. They are. Slowly.", "Line in the water. Then we wait. Waiting is most of it. I'm very good at it."],
   none: "No more casts tonight. Fly a night, and the stars will come back to the water. They always do.",
@@ -5345,7 +5450,7 @@ const PELL_FISH = {
 const starIcon = (r, big) => ART.px(big ? 9 : 5, big ? 9 : 5, (c, dot) => { const col = STAR_RARE[r].col, n = big ? 4 : 2; for (let i = -n; i <= n; i++) { dot(n + i, n, col); dot(n, n + i, col); } if (big) { dot(n - 1, n - 1, col); dot(n + 1, n - 1, col); dot(n - 1, n + 1, col); dot(n + 1, n + 1, col); } dot(n, n, '#ffffff'); });
 function openPond() {
   const pd = pondState(); pd.fresh = false; persist();
-  const ov = hubPanel('pond', 'The Pond', '<div class="pd"><canvas class="pd-water px" width="160" height="100" aria-hidden="true"></canvas><div class="pd-side"><canvas class="pd-chart px" width="190" height="52" aria-hidden="true"></canvas><div class="pd-names"></div>' +
+  const ov = hubPanel('pond', 'The Pond', '<div class="pd"><canvas class="pd-water px" width="160" height="100" aria-hidden="true"></canvas><div class="pd-side"><canvas class="pd-chart px" width="' + (4 + pondConsts().length * 62) + '" style="aspect-ratio:' + (4 + pondConsts().length * 62) + '/52" height="52" aria-hidden="true"></canvas><div class="pd-names"></div>' +
     '<p class="mk-say pd-say" aria-live="polite"></p><div class="pd-foot"><span class="pd-casts"></span><button class="btn" data-go></button></div></div></div>', 'big');
   const wcv = ov.querySelector('.pd-water'), ccv = ov.querySelector('.pd-chart'), say = ov.querySelector('.pd-say'), go = ov.querySelector('[data-go]'), castsEl = ov.querySelector('.pd-casts'), names = ov.querySelector('.pd-names');
   const pell = t => { say.textContent = fillName(t); };
@@ -5356,12 +5461,12 @@ function openPond() {
   function ui() {
     castsEl.innerHTML = pd.casts + (pd.casts === 1 ? ' cast' : ' casts') + ' left';
     go.disabled = st === 'idle' && !pd.casts; go.textContent = st === 'idle' ? 'Cast' : st === 'caught' ? 'Nice' : 'Reel in';
-    names.innerHTML = CONSTS.map(c => '<span' + (constDone(c) ? ' class="done"' : '') + '><b>' + c.name.replace('The ', '') + '</b>' + c.stars.filter(s2 => pd.got[c.id + ':' + s2[0]]).length + '/4</span>').join('');
+    names.innerHTML = pondConsts().map(c => '<span' + (constDone(c) ? ' class="done"' : '') + '><b>' + c.name.replace('The ', '') + '</b>' + c.stars.filter(s2 => pd.got[c.id + ':' + s2[0]]).length + '/4</span>').join('');
     drawChart();
   }
   function drawChart() {
-    const c = ccv.getContext('2d'); c.fillStyle = '#070d14'; c.fillRect(0, 0, 190, 52);
-    CONSTS.forEach((k, i) => {
+    const c = ccv.getContext('2d'); c.fillStyle = '#070d14'; c.fillRect(0, 0, ccv.width, 52);
+    pondConsts().forEach((k, i) => {
       const ox = 4 + i * 62, oy = 8, got = s2 => pd.got[k.id + ':' + s2[0]];
       for (const [a, b] of k.lines) { const A = k.stars[a], Bs = k.stars[b], lit = got(A) && got(Bs); c.strokeStyle = lit ? 'rgba(' + STAR_RARE[k.r].rgb.join(',') + ',.55)' : '#1c2735'; c.lineWidth = 1; c.beginPath(); c.moveTo(ox + A[2] + .5, oy + A[3] + .5); c.lineTo(ox + Bs[2] + .5, oy + Bs[3] + .5); c.stroke(); }
       for (const s2 of k.stars) { if (got(s2)) c.drawImage(starIcon(k.r), ox + s2[2] - 2, oy + s2[3] - 2); else { c.fillStyle = '#3a4656'; c.fillRect(ox + s2[2], oy + s2[3], 1, 1); } }
@@ -5476,37 +5581,305 @@ function openRoad() {
   draw();
 }
 
-// ---- news: a "!" over anyone with something new to tell you. They say it first when you talk to them. ----
+// ---- arrivals: someone moving in, or a place opening, is told first, whatever night it is ----
 function newsFor(who) {
   const out = [];
   // someone new introduces themselves before anything else
   const meet = MEET[who]; if (meet && !placeOpen(meet[0])) return out; // not moved in yet
   if (meet && !save.seen['meet_' + who]) out.push(['meet_' + who, meet[1]]);
   if (who === 'glim' && placeOpen('roost') && !save.seen.roost) out.push(['roost', ["Your new bug needed somewhere to sleep, so I grew the Roost, down past the tree. Three caps, one for each of you, eventually.", "Go there to pick who flies out with you. The firefly won't sulk. Much."]]);
-  if (who === 'shellby' && placeOpen('market')) {
-    if (!save.seen.market) { const dl = dealToday(); out.push(['market', ["{name}! Don't just stand there, look! The boards are down! The Market is OPEN!", "Hats, trail colours, a flare or two. It all looks lovely on you, and none of it helps you fight. That's what makes it fashion.", "Everything's paid in amber. I mark one thing down every day, so do come back. I'd take gossip instead, but the supplier wouldn't."]]); if (dl) out.push(['deal', [], dl.day]); }
-    else { const dl = dealToday(); if (dl && save.seen.deal !== dl.day) out.push(['deal', ["Today's deal: the " + cosItem(dl.kind, dl.id)[1] + " is " + Math.round(DEAL_OFF * 100) + "% off. Don't tell the others. Actually, do. Tell everyone."], dl.day]); }
-  }
+  if (who === 'shellby' && placeOpen('market') && !save.seen.market) out.push(['market', ["{name}! Don't just stand there, look! The boards are down! The Market is OPEN!", "Hats, trail colours, a flare or two. It all looks lovely on you, and none of it helps you fight. That's what makes it fashion.", "Everything's paid in amber. I mark one thing down every day, so do come back. I'd take gossip instead, but the supplier wouldn't."]]);
   if (who === 'glim' && placeOpen('road') && !save.seen.road) out.push(['road', ["{name}! You beat one of the big ones. I heard it from three different moths, and they never agree on anything.", "So I've cleared the Old Road. The board at the bottom of the Haven has errands on it now, three new ones every day.", "Do them while you're out, come back, and the board pays in amber. It's honest work. Mostly squashing."]]);
-  if (who === 'pell' && placeOpen('pond')) {
-    const pd = pondState();
-    if (!save.seen.pond) { out.push(['pond', ["...Oh. {name}. The gate's open. Glim finally found the key.", "It was in the pond. Of course it was.", "Come and fish with me. The stars bite best after you've been out all night. I left you a rod on the jetty."]]); pd.fresh = false; }
-    else if (pd.fresh && pd.casts) out.push(['fresh', ["The stars are biting tonight. You've got " + pd.casts + (pd.casts === 1 ? " cast" : " casts") + " waiting on the jetty. Mm. Take your time."]]);
-  }
-  if (who === 'wick') {
-    const r = save.runs[0]; if (r && best.score && r.score === best.score && save.wickSeen !== r.d) out.push(['best', []]); // Wick's hello already shouts about it
-    else if (claimTotal()) out.push(['claim', ["Oh! Oh! You've got " + claimTotal() + " amber from badges just sitting there! Claim it in the full records before it gets lonely!"]]);
-  }
+  if (who === 'pell' && placeOpen('pond') && !save.seen.pond) { out.push(['pond', ["...Oh. {name}. The gate's open. Glim finally found the key.", "It was in the pond. Of course it was.", "Come and fish with me. The stars bite best after you've been out all night. I left you a rod on the jetty."]]); pondState().fresh = false; }
   return out;
 }
-const hasNews = who => newsFor(who).length > 0;
 // the news lines to say first, and mark them heard
 const MEET = {
   wick: ['meet:wick', ["Oh! Hi! You're {name}, right? Glim told me ALL about you! I'm Wick! I keep the Records, and I moved my whole board over here last night!", "Every run you fly goes up on that board. Best score, longest night, how many bugs you squashed. I count everything. It's kind of my whole thing.", "Come and see me after a run and I'll tell you how you did! Even the bad ones. ESPECIALLY the bad ones, they have the best numbers."]],
   shellby: ['market', ["Well, look who it is. {name}, isn't it? Everyone's been talking about you, and I'd know, because usually it's me doing the talking. I'm Shellby."]],
   pell: ['meet:pell', ["...Oh. Hello. You must be {name}. Glim said you'd find the pond eventually.", "I'm Pell. I fish here. For stars. The ones that fall in the water.", "The gate's locked. Glim's lost the key again. I'm not in a hurry. Neither are the stars."]],
 };
-function newsSteps(who) { const out = []; for (const [k, lines, v] of newsFor(who)) { if (k === 'fresh') pondState().fresh = false; else if (k !== 'claim' && k !== 'best') save.seen[k] = v === undefined ? 1 : v; out.push(...lines); } persist(); return out; }
+function newsSteps(who) { const out = []; for (const [k, lines] of newsFor(who)) { save.seen[k] = 1; out.push(...lines); } persist(); return out; }
+
+/* ---------- the Haven's nights ----------
+   Every run you finish is a night. The first time you walk into the Haven after one, the night is rolled once: each resident
+   gets one new thing to say (the next beat of their own story, something about the run you just flew, or a line about Haven
+   life), and on some nights two of them are standing somewhere else, talking. Nothing changes again until you fly another
+   run, so going out to the menu and back gets you the same Haven. All four stories lead to Taper, Wick's big sister, who
+   flew out before the Haven had walls and never came back. */
+const hvn = () => save.dlg;
+const nightN = () => save.stats.runs;
+const wasHeard = id => hvn().heard[id] !== undefined;
+const isHere = who => who === 'glim' ? true : who === 'wick' ? placeOpen('meet:wick') : who === 'shellby' ? placeOpen('market') : who === 'pell' ? placeOpen('meet:pell') : who === 'taper' ? hvn().taper === 'home' : false;
+const lastEv = () => (save.runs[0] && save.runs[0].ev) || null;
+const evHas = (k, v) => { const e = lastEv(); return !!(e && (v === undefined ? e[k] : Array.isArray(e[k]) && e[k].includes(v))); };
+const bossesDown = () => Object.keys(save.stats.bossKills || {}).length;
+const beaten = name => !!(save.stats.bossKills || {})['The ' + name];
+const flagOn = k => !!hvn().flags[k];
+const someDone = () => CONSTS.some(constDone);
+const taperCan = () => hvn().taper === 'look' && !daily && !tut && !rush;
+function giveCos(kind, id) { const k = kind + ':' + id; if (!save.cos.own.includes(k)) save.cos.own.push(k); persist(); setTimeout(() => toast(cosItem(kind, id)[1] + ' is yours. Find it at the Market'), 400); }
+const taperLook = () => { if (wasHeard('wk4') && wasHeard('gl6') && !hvn().taper) { hvn().taper = 'look'; persist(); } };
+
+// [id, who, kind, when, lines, then]. kind: 'beat' (their story, in order), 'react' (to the run you just flew), 'amb' (Haven life).
+// `after` on a beat is the line or scene that has to come first. Lines are strings or functions; a beat can end with `then`.
+const L = (id, who, k, o) => Object.assign({ id, who, k }, o);
+const LINES = [
+  // ---------------- Glim: "The Ledger" ----------------
+  L('gl1', 'glim', 'beat', { if: () => nightN() >= 3, say: ["You know I write everything down. Names, mostly. I keep a ledger, back behind the tree.", "Everyone who's ever flown out of the Haven is in it. You're on page... well. A page. A good one.", "How many names? Oh, look at that gutter. That gutter needs me. Excuse me."] }),
+  L('gl2', 'glim', 'beat', { after: 'gl1', if: () => bossesDown() >= 1 || !!save.ach.lucky, say: ["Those stone lanterns out in the meadow. The shrines. Are they still standing?", "I carved those. A long, long time ago, before the Haven had a single wall. One for every place a light might need to stop and rest.", "If one of them still spins for you, then I did one thing right out there. Don't tell Shellby. She'll want a cut."] }),
+  L('gl3', 'glim', 'beat', { after: 'gl2', if: () => nightN() >= 10 && bossesDown() >= 2, say: ["I told you once I've had three names. You didn't ask. I respected that. I'm going to tell you anyway.", "Every light I ever sent out called me something different. One called me Old Dust. One called me Sir, which I liked more than I should have.", "The very first one called me Lamplighter. That's what I was, you see. Every lamp in the meadow, every night.", "Then there were fewer lamps to light. Then there was this place."] }),
+  L('gl4', 'glim', 'beat', { after: 'gl3', if: () => save.stats.wins >= 1, say: ["You brought one back. A dawn. I lit the first lamp on the road the minute I heard.", "You're the first light to come home with the morning in a long time. I won't tell you how long. It's embarrassing for both of us.", "Go and look at it. I'll pretend I'm not watching you look at it."] }),
+  L('gl6', 'glim', 'beat', { after: ['wk3', 'sc_noline'], say: ["{name}. Sit down. No, stand, there's nowhere to sit, I keep meaning to build a second bench.", "Wick's sister. Taper. He told you about her. Pell told me he told you. Nobody in this Haven can keep a secret except me, and I've kept this one too long.", "I sent her out. Before the walls, before the lamps on the road. She asked to go and find the lost ones, and she was the brightest thing I'd ever seen, so I said yes.", "She never came back. So I built all of this, so the next light would have somewhere to come back to.", "You're the next light. I'm sorry. And I'm not. Both at once. That's most of what being old is."], then: taperLook }),
+  L('gl7', 'glim', 'beat', { after: 'sc_taper', say: ["I did something tonight. Come here. Look at the ledger.", "That's a line under the whole list. Not through any of them. Under them.", "And below the line, in the good ink, the ink I've been saving for longer than you've been alive: {name}.", "Oh, and I fixed the lamp by the bench. Turns out it wasn't character. It was a loose wick. Don't tell Wick.", "Here. Something for your flares. I used to carry this light from lamp to lamp. Now you can carry it for me."], then: () => { hvn().flags.lampFixed = 1; giveCos('flare', 'lamp'); } }),
+  // Glim's reactions
+  L('gl_r_six', 'glim', 'react', { if: () => bossesDown() >= 6, say: ["Six plinths, six relics. I polished every one of them this morning. The Maw's bit me. I think it's fine. It's probably fine."] }),
+  L('gl_r_lit', 'glim', 'react', { if: () => wasHeard('gl2') && evHas('lit') && lastEv().lit.length, say: ["You lit one of the old lanterns last night. Three alike in the windows. I felt it from here, like an old bone that knows the weather."] }),
+  L('gl_r_clean', 'glim', 'react', { if: () => evHas('clean'), say: ["A big one went down last night and never laid a claw on you. I've written that in the margin of the ledger.", "I don't write in the margins, {name}. Nobody writes in the margins."] }),
+  L('gl_r_orbit', 'glim', 'react', { if: () => evHas('evo', 'orbit'), say: ["Moths steer by the moon, you know. Last night there were two of them out there, and one was spinning. I got lost twice just watching your Harvest Moon. Show-off."] }),
+  L('gl_r_spore', 'glim', 'react', { if: () => evHas('evo', 'spore'), say: ["The mushrooms by the roots doubled overnight. I'm taking the credit, obviously. You can have an honourable mention for Full Bloom."] }),
+  L('gl_r_nm', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].mode === 'nightmare' && save.runs.filter(r => r.mode === 'nightmare').length === 1, say: ["You flew a Nightmare last night. I'm not worried. I'm a moth. This is just what my face does.", "Fly safe. Safer. As safe as a Nightmare lets you, which isn't very."] }),
+  L('gl_r_moth', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].bug === 'Moth', say: ["You flew as a moth! Wings out, hold the turn longer, and never, ever chase a lamp.", "I chased a lamp once. Long story. It ends in a teapot."] }),
+  L('gl_r_dawn', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].win && save.stats.wins > 1, say: [() => save.stats.wins >= 7 ? "All seven lamps on the road are lit. I'm going to have to build more road. Don't tell anyone. It'll go to their heads." : "Another dawn. Another lamp on the road. I'm running out of road, {name}, which is the best problem I've ever had."] }),
+  L('gl_r_grow', 'glim', 'react', { if: () => ['chain', 'thorn', 'spores', 'chill'].some(grown), say: ["You grew a new weapon on my tree. I'm not crying. Amber gets in your eyes. It's a known hazard."] }),
+  // Glim's ambient lines
+  L('gl_a1', 'glim', 'amb', { say: ["I've been renovating the path to the Root Tree. You won't notice. That's how you know it's good renovating."] }),
+  L('gl_a2', 'glim', 'amb', { say: ["Do you ever wonder what's past the mist? I do. Then I remember I made the mist. Well, I made the not-building that makes the mist."] }),
+  L('gl_a3', 'glim', 'amb', { say: ["The tree grew a new knot last night. I've named it. I'm not telling you what. That's between me and the knot."] }),
+  L('gl_a4', 'glim', 'amb', { if: () => isHere('wick'), say: ["I tried to teach Wick to whistle. He counted the notes instead. Forty-one. He was very pleased with himself."] }),
+  L('gl_a5', 'glim', 'amb', { if: () => isHere('pell'), say: ["Pell borrowed my good ladle for the pond. That was a season ago. I've decided it's a gift, from me to Pell. Very generous of me."] }),
+  L('gl_a6', 'glim', 'amb', { if: () => isHere('shellby'), say: ["Shellby told a customer I'm two hundred years old. I'm a hundred and ninety-six. Accuracy matters, especially when it's flattering."] }),
+  L('gl_a7', 'glim', 'amb', { say: ["Amber's funny stuff. It's just light that stopped somewhere long enough to remember itself. I read that on a mushroom. Or I wrote it on one."] }),
+  L('gl_a8', 'glim', 'amb', { say: ["Every root in this Haven goes back to the same tree. Every single one. I checked with a very long stick."] }),
+  L('gl_a9', 'glim', 'amb', { say: ["I used to sleep through the day like a proper moth. Now I nap in the evening and worry all night. It's a great system. Nobody recommends it."] }),
+  L('gl_a10', 'glim', 'amb', { say: ["If you ever see a lamp out there in the meadow that's still lit, leave it be. Someone lit it for a reason."] }),
+  L('gl_a11', 'glim', 'amb', { say: ["Every night you come home, the Haven gets a little louder. I pretend to mind. I'm very good at pretending to mind."] }),
+  L('gl_a12', 'glim', 'amb', { say: ["Somebody asked me once why I built the Haven so close to the dark. So it's easy to find, I said. They said that's also why it's easy to lose. I didn't like them much."] }),
+
+  // ---------------- Wick: "Counting Nights" ----------------
+  L('wk_best', 'wick', 'react', { if: () => { const r = save.runs[0]; return !!(r && best.score && r.score === best.score && save.runs.length > 1); }, say: ["NEW BEST SCORE! I could tell from across the Haven! You've got that new-record glow and it's honestly a bit blinding!", () => "It's going straight to the top of the board. " + num(best.score) + "! I'm going to write it in my biggest handwriting!"] }),
+  L('wk_lost', 'wick', 'react', { if: () => { const e = lastEv(); return !!(e && e.taper === 'lost'); }, say: ["You found her. I just know. I could feel the board go quiet.", "And then she was gone again. That's okay. That's okay. She came close. Close is a number too.", "Next time. I've made a column for next time."] }),
+  L('wk1', 'wick', 'beat', { if: () => nightN() >= 4, say: ["Okay! Okay okay okay. I made a new column. Look! It's called the Home Count!", () => "It's every firefly you've ever rescued. All of them! Not the score, not the runs, just them. " + num(save.stats.rescued) + " so far!", "These are my favourite numbers. Don't tell the others. They'll get jealous. Numbers get jealous. I've seen it happen."] }),
+  L('wk2', 'wick', 'beat', { after: 'wk1', if: () => !!save.ach.freed || save.stats.rescued >= 100, say: [() => save.ach.freed ? "You pulled one out of a nightjar's claws. I saw the Home Count jump and I... yeah." : "A hundred fireflies home. I watched the Home Count tick over and I... yeah.", "Nightjars took somebody, once. A long time ago. From right about where the gate is now.", "Anyway! Doesn't matter! New column idea: fireflies rescued per minute! I'm going to need a bigger board!"] }),
+  L('wk3', 'wick', 'beat', { after: 'wk2', if: () => !!save.ach.flight30 || save.stats.rescued >= 300, say: ["Can I show you the number at the very top of the board? The one that doesn't have a label?", () => "It isn't a score. It's nights. How many nights since my big sister Taper flew out to find the lost ones. " + num(2915 + nightN()) + " of them.", "She was the brightest firefly in the meadow. Actually. I measured. I was very small and I measured with a twig.", "I count because if I stop counting, it means I stopped waiting. So I don't stop. That's all.", () => save.ach.flight30 ? "Anyway! Your Full Flight was AMAZING! Forty fireflies! I'm fine! It was amazing!" : "Anyway! You're doing amazing! Statistically!"] }),
+  L('wk4', 'wick', 'beat', { after: 'sc_stillup', say: ["Pell says her star never fell. Pell doesn't say things he doesn't mean. Pell barely says the things he does mean.", "So I'm asking you, because you're the one who goes out there. If you see a firefly with a little blue at the end of her tail, that's her. It was always blue. She hated it.", "If you find her, keep her in your trail all the way to the end of the night. Don't trade her at a lantern. Don't let a nightjar near her. Don't let the Maw breathe on her.", "I'm not going to count the nights until you find her. I'm going to count them anyway. But quieter."], then: taperLook }),
+  L('wk5', 'wick', 'beat', { after: 'sc_taper', say: ["{name}. {name}. I wiped the board. The top number. I wiped it clean.", "I started a new column instead. Look. 'Nights since Taper came home.' It says one. ONE. It's the best number I've ever written.", "She doesn't remember much. She remembers me, though. She said I got taller. I did not get taller. I'm keeping it.", "This is for you. It's her colour. She said you should have it. She actually said that. I wrote it down."], then: () => giveCos('trail', 'taper') }),
+  // Wick's reactions
+  L('wk_r_evo3', 'wick', 'react', { if: () => evHas('evo') && lastEv().evo.length >= 3, say: ["THREE evolutions in one night! I had to start a new page! I've never had to start a new page for one night!"] }),
+  L('wk_r_nova', 'wick', 'react', { if: () => evHas('evo', 'nova'), say: ["The board SHOOK last night. I made a seismograph out of a spoon this morning, just in case you do it again.", "Supernova! Do it again! For science! For the spoon!"] }),
+  L('wk_r_fly', 'wick', 'react', { if: () => evHas('evo', 'fly'), say: ["Seven fireflies at once! The Swarm! That's more fireflies than live in the whole Haven!", "Seven's a good number. It's a very good number."] }),
+  L('wk_r_gulp', 'wick', 'react', { if: () => evHas('gulp'), say: ["The Maw ate fireflies off your trail last night. I'm not mad. I'm VERY mad.", "I've written its name on the board in red. Small red. Angry small red."] }),
+  L('wk_r_paid', 'wick', 'react', { if: () => evHas('paid'), say: ["Hey, so, quick question! When you feed fireflies into those old lanterns, where do they go?", "Not a big deal! I just need to know which column they go in. It's been keeping me up. Everything keeps me up, but this especially."] }),
+  L('wk_r_many', 'wick', 'react', { if: () => { const e = lastEv(); return !!(e && e.rescued >= 25); }, say: [() => num(lastEv().rescued) + " fireflies home in one night! The Home Count jumped so far I had to sharpen my pencil twice!"] }),
+  L('wk_r_none', 'wick', 'react', { if: () => { const e = lastEv(); return !!(e && e.rescued === 0); }, say: ["You didn't bring home a single firefly last night. That's okay! The Home Count didn't move, and I'm being very brave about it."] }),
+  L('wk_r_level', 'wick', 'react', { if: () => save.runs[0] && save.runs[0].level >= 30 && save.runs.every((r, i) => !i || r.level < 30), say: [() => "Level " + save.runs[0].level + "! That's the kind of number you put on a cake. I don't have a cake. I drew one."] }),
+  // Wick's ambient lines
+  L('wk_a1', 'wick', 'amb', { say: ["Did you know the average firefly blinks about once every two seconds? I blink more when I'm excited. So, constantly."] }),
+  L('wk_a2', 'wick', 'amb', { say: ["I alphabetised the board last night, then sorted it by colour, then put it back. It was a long night. A good night, though!"] }),
+  L('wk_a3', 'wick', 'amb', { say: ["Glim says I count too much. I counted how many times he's said it. Eleven! That's a lot of times to be wrong!"] }),
+  L('wk_a4', 'wick', 'amb', { if: () => isHere('shellby'), say: ["Shellby offered to buy my numbers. I said they're not for sale. She said everything's for sale. I keep them in my glasses now. For safety."] }),
+  L('wk_a5', 'wick', 'amb', { say: ["My glasses aren't for seeing far. They're for seeing small. Numbers are very small when they're far away."] }),
+  L('wk_a6', 'wick', 'amb', { if: () => isHere('pell'), say: ["Pell told me there are more stars in the pond than numbers on my board. That can't be right. I'm going to count them. Pell said 'Mm.' I think that means good luck."] }),
+  L('wk_a7', 'wick', 'amb', { say: ["If you ever beat a boss without getting hit, come and tell me first! Before anyone! I want to scream about it!"] }),
+  L('wk_a8', 'wick', 'amb', { say: ["I made a little graph of your runs. It goes up and down like a hill! A good hill. A hill you could sled down."] }),
+  L('wk_a9', 'wick', 'amb', { say: ["I tried to fly out once. Just past the gate. I got as far as the third stone and came back. That's further than the second stone! Progress!"] }),
+  L('wk_a10', 'wick', 'amb', { say: [() => "Fun fact: you've spent " + num(Math.round(save.stats.time / 60)) + " minutes out there in total. That's a LOT of night. I'd need snacks."] }),
+  L('wk_a11', 'wick', 'amb', { say: ["Sometimes I glow in my sleep. Glim says it's dreams. I think it's leftover counting."] }),
+  L('wk_a12', 'wick', 'amb', { say: ["The board only has room for fifty runs. After that, the old ones fall off the end. I keep the fallen ones in a box. A nice box."] }),
+
+  // ---------------- Shellby: "Unpacking" ----------------
+  L('sh1', 'shellby', 'beat', { if: () => nightN() >= 5, say: ["Don't look at the straps. Everyone looks at the straps.", "They're a fashion choice. Very in. All the best snails are strapped this season.", "...Fine. They're packing straps. I never took them off. Opening a shop doesn't mean you've unpacked, sweetheart. It means you've unpacked a little."] }),
+  L('sh2', 'shellby', 'beat', { after: 'sh1', if: () => beaten('Weaver') || nightN() >= 9, say: () => [
+    ...(beaten('Weaver') ? ["You beat the Weaver. The Weaver! Do you know what that means for me? No, of course you don't. Lean in."] : ["You want to know about the straps. I can tell. You've got a strap-wanting face. Lean in."]),
+    "I used to be the Travelling Market. Carried the whole stall on my back, every path in the meadow. Mushroom tea at the crossroads, hats at the pond, gossip everywhere.",
+    "Then the night came in thick, and the paths closed one by one. The north path went last. Webbed right over. So I crawled in here to wait it out.",
+    beaten('Weaver') ? "And you've just cleared the north path. ...Huh. Huh. I'm going to need a minute. And possibly a hat." : "Waiting it out. That was a while ago now."] }),
+  L('sh3', 'shellby', 'beat', { after: 'sh2', if: () => (save.runs[0] && save.runs[0].bug === 'Beetle') || (nightN() >= 18 && bossesDown() >= 3), say: () => [
+    ...(save.runs[0] && save.runs[0].bug === 'Beetle' ? ["{name}? Oh! Oh, it's you. You came in looking like a beetle and for a second I thought... never mind what I thought."] : ["You've been very patient about the beetle. More patient than he is, even. Almost."]),
+    "There's a beetle. Thatch. He made most of my stock. We ran the Travelling Market together, him up front, me with the stall.",
+    "He won't come into the Haven. Says 'Havens are for people who've stopped.' He leaves the stock at the end of the Old Road, wrapped in leaves. No note. Every time. No note.",
+    "So now you know. Don't tell Glim. He'll make a face. He has a face for everything."] }),
+  L('sh4', 'shellby', 'beat', { after: 'sh3', if: () => bossesDown() >= 3, say: ["I've got a rumour, and it's a bad one, so you're getting it for free.", "A moth swears it saw a blue light way out past the Old Road. Not gold. Blue. Moving like it was looking for something.", "Moths. They'll swear to anything with a glow on it. I don't believe a word.", "...I'm telling you, and not Wick. Notice that. Don't make me say why."] }),
+  L('sh5', 'shellby', 'beat', { after: 'sh4', if: () => bossesDown() >= 4, say: ["The paths are opening, {name}. Every big thing you knock down out there, another one clears. Moths are using routes I haven't heard named in years.",
+    { say: "I could pack up. Properly. Straps tight, stall on, back out on the road. Or I could stay and keep this counter warm and keep you in hats. What do you think? Honestly. I'll pretend I didn't ask if it's bad.", choices: [
+      ['Go. The meadow misses you.', () => { hvn().flags.shellby = 'go'; persist(); dlgGo(["Go. Ha. Bold. I like bold. I'm not saying yes. I'm saying I heard you."]); }],
+      ['Stay. The Haven needs its gossip.', () => { hvn().flags.shellby = 'stay'; persist(); dlgGo(["Stay. Hm. Flattery. If I'm honest, I like flattery even more than bold. I'm not saying yes. I'm saying I heard you."]); }],
+    ] }] }),
+  L('sh6', 'shellby', 'beat', { after: 'sh5', if: () => wasHeard('sc_taper') || bossesDown() >= 6, say: () => ["Come round the side. Quietly. Look who's at the stall.",
+    "That's Thatch. He walked in. Down the Old Road, through the gate, right into the Haven. Said, and I quote, 'Thought I'd see it.' Four words. For him that's a speech.",
+    hvn().flags.shellby === 'stay' ? "You told me to stay. He said the same thing, in fewer words. So I'm staying. We'll do short trips down the road together, back by dawn." : "You told me to go. He told me to stay. I've decided you're both right, which is very annoying for everyone. We're doing deliveries. Short trips. Back by dawn.",
+    "So. The straps are off. I unpacked. Don't make it a whole thing.",
+    "He made you something, by the way. A little pack, for the road. Don't thank him. He'll leave."], then: () => { hvn().flags.unpacked = 1; giveCos('hat', 'pack'); } }),
+  // Shellby's reactions: gossip tailored to whatever got you, and the rest
+  L('sh_k_gloom', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Gloom', say: ["The Gloom got you? Those rings, sweetheart. You dash THROUGH the rings. I've told everyone. I'm telling you twice, at no extra charge."] }),
+  L('sh_k_maw', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Maw', say: ["The Maw? Everyone says the same thing after the Maw. 'It just kept breathing.' Get behind it when it clamps shut. That's the whole trick. I normally sell that trick."] }),
+  L('sh_k_eclipse', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Eclipse', say: ["The Eclipse? Did you wrap a flare round it? The corona cracks. A moth swore that to me on its own mother, and its mother was standing right there, agreeing."] }),
+  L('sh_k_weaver', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Weaver', say: ["The Weaver got you. Dash out of the webs, sweetheart, don't wriggle. Wriggling is how it knows you're delicious."] }),
+  L('sh_k_hive', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Hive', say: ["The Hive? You've got to flare those drones off before you can touch it. I'd charge a moth for that tip. You, I like."] }),
+  L('sh_r_fast', 'shellby', 'react', { if: () => { const r = save.runs[0]; return !!(r && !r.win && r.T < 120); }, say: [() => "Over in " + fmt(save.runs[0].T) + "? I've had customers take longer to pick a mushroom. Still, you went. That counts."] }),
+  L('sh_r_zap', 'shellby', 'react', { if: () => evHas('evo', 'zap'), say: ["It rained on my awning all night, and the sky was CLEAR. Was that you? Thunderhead? I'm sending you the bill for the awning. And for my mood."] }),
+  L('sh_r_thorn', 'shellby', 'react', { if: () => evHas('evo', 'thorn'), say: ["Something blew my sign clean off last night. Razor Wind, Wick says. I'm billing you. Well, I'm writing the bill. I'll decide later about sending it."] }),
+  L('sh_r_daily', 'shellby', 'react', { if: () => save.runs[0] && save.runs[0].mode === 'daily', say: ["Everyone flew the same night today. Do you know what that does for gossip? It writes itself. I barely had to make anything up."] }),
+  L('sh_r_nmwin', 'shellby', 'react', { if: () => save.runs[0] && save.runs[0].mode === 'nightmare' && save.runs[0].win, say: ["A Nightmare dawn! I've been telling everyone. I've told the same moth four times. It doesn't mind. It's a very patient moth."] }),
+  L('sh_r_beetle', 'shellby', 'react', { if: () => wasHeard('sh3') && save.runs[0] && save.runs[0].bug === 'Beetle', say: ["Flew as a beetle again? Thatch would approve. He'd never say so. He'd nod. Once."] }),
+  ...[['acorn', "An Acorn Cap. A classic. Squirrels will stare. Let them."], ['leaf', "The Leaf! Simple. Fresh. You look like spring decided to go for a walk."], ['daisy', "The Daisy Crown! Royalty, but the friendly kind. The kind that waves."],
+    ['toad', "A Toadstool. Bold. Very bold. Don't let anything sit under it, it gets ideas."], ['lamp', "The Tiny Lantern. Glim's going to cry. Don't wear it near Glim. Actually, do."], ['crown', "The Gold Crown. Well. Somebody's doing well. I'll be raising my prices accordingly."],
+    ['moon', "Pell's Crescent? You fished that up yourself? I can't even sell that. I'm furious. It's lovely on you."], ['pack', "Thatch's pack. He watched you go out in it last night. He didn't say anything. That's how I know he's pleased."]]
+    .map(([h, line]) => L('sh_hat_' + h, 'shellby', 'react', { if: () => wearing().hat === h, say: [line] })),
+  // Shellby's ambient lines
+  L('sh_a1', 'shellby', 'amb', { say: ["Glim says the counter's his. Thatch says the counter's his. The counter says nothing. Best one of the three."] }),
+  L('sh_a2', 'shellby', 'amb', { if: () => isHere('wick'), say: ["I sold Wick a pencil sharpener. He used it on a carrot to see how many turns it took. Thirty-two. He wrote it down."] }),
+  L('sh_a3', 'shellby', 'amb', { say: ["Rumour is there's a cricket in the east meadow who can sing in two keys at once. I don't believe it. I've booked it for Thursday."] }),
+  L('sh_a4', 'shellby', 'amb', { if: () => isHere('pell'), say: ["Pell came by and asked what the most expensive thing in the shop was. I told him. He said 'Mm' and left. Best customer I've ever had."] }),
+  L('sh_a5', 'shellby', 'amb', { say: ["I've been in the Haven so long the moss on my shell has moss on it. Don't look. It's a whole ecosystem back there."] }),
+  L('sh_a6', 'shellby', 'amb', { say: ["Haggling tip, free of charge: always ask for one more thing after they say yes. Doesn't work on me. Works on everyone else."] }),
+  L('sh_a7', 'shellby', 'amb', { say: ["A firefly asked me for directions to the dawn once. I said, keep going till it's bright. Charged him nothing. I regret it daily."] }),
+  L('sh_a8', 'shellby', 'amb', { say: ["Business is up. Well, sideways. Sideways is up if you're a snail."] }),
+  L('sh_a9', 'shellby', 'amb', { if: () => wasHeard('gl1'), say: ["Glim's ledger? Oh, I've seen it. Big book. He holds it like it might bite. I've never once asked what's in it. Remarkable restraint, on my part."] }),
+  L('sh_a10', 'shellby', 'amb', { say: ["If anyone asks, the hats are imported. From the far meadow. Very exclusive. They are not from the far meadow."] }),
+  L('sh_a11', 'shellby', 'amb', { say: ["Do you know what sells best? Hope. Second best is hats. I only stock the second one. The first is very hard to price."] }),
+  L('sh_a12', 'shellby', 'amb', { if: () => !!hvn().flags.shellby, say: [() => hvn().flags.shellby === 'stay' ? "'Stay, the Haven needs its gossip.' Your words. I've had them embroidered. In my head. It's a lovely cushion." : "'Go, the meadow misses you.' Your words. I think about them every time I look at the gate. Rude of you, really."] }),
+
+  // ---------------- Pell: "The Stars That Don't Fall" ----------------
+  L('pl1', 'pell', 'beat', { if: () => placeOpen('pond') && nightN() >= 6, say: ["...They're not reflections, you know. The stars in the pond.", "They come down. Mind your feet."] }),
+  L('pl2', 'pell', 'beat', { after: 'pl1', if: () => flagOn('evo:bolt') || nightN() >= 10, say: () => [
+    flagOn('evo:bolt') ? "Lot of stars fell last night. Sparks, really. Yours. Starstorm, Wick calls it." : "I should tell you what the fishing is. Since you do it with me.",
+    ...(flagOn('evo:bolt') ? ["None of them landed in the pond. Good."] : []),
+    "When a real star lands in the water, it means a light went out somewhere. Out in the meadow. So I catch them. So they're not alone in the cold water.",
+    "Then I let them go back up. That's all fishing is. Keeping someone company for a bit."] }),
+  L('pl3', 'pell', 'beat', { after: 'pl2', if: () => flagOn('gulp') || flagOn('trail20') || nightN() >= 16, say: ["Wick counts the ones who come home. I count the ones who don't. Quieter. Someone should.", "When the night takes one off your trail, a small star comes down here a few nights later. I know which.", "I won't tell you the number. It isn't a number you need."] }),
+  L('pl4', 'pell', 'beat', { after: ['pl3', 'sh4'], if: () => someDone() && save.stats.wins >= 3, say: ["There's one star that never came down.", "Before Glim built the walls, a light went out into the meadow and didn't come back. Everyone thinks it went out.", "But it never fell. I've watched this pond every night since. Every one. It never landed.", "So she's still lit. Somewhere out there.", "I never told anyone. Hope's heavy. You don't hand it to someone unless they can carry it.", "You go out there every night. So. Now you're carrying it too. Sorry. Mm."] }),
+  L('pl6', 'pell', 'beat', { after: 'sc_taper', say: ["Huh. There's a new one in the pond tonight.", "Four stars. Never seen it before. Looks like a firefly. With a tail.", "...I think it's for her. Fish it up when you've got casts. I'll hold the jetty.", "Been waiting for something since before the walls. Didn't know what it was.", "...Oh. That was it."], then: () => { hvn().flags.fireflyStars = 1; } }),
+  // Pell's reactions
+  L('pl_lost', 'pell', 'react', { if: () => { const e = lastEv(); return !!(e && (e.taper === 'lost' || e.taper === 'missed')); }, say: ["She was out there with you last night. I felt the water go still.", "...She'll come round again. They like this pond."] }),
+  L('pl_r_frost', 'pell', 'react', { if: () => evHas('evo', 'frost'), say: ["The pond froze last night. Just for a breath. The stars didn't mind. Neither did I. Cold's quiet."] }),
+  L('pl_r_moons', 'pell', 'react', { if: () => evHas('moons'), say: ["Three moons out there, in the lantern. I saw lights land on the water and then not stay. Went home instead. Good."] }),
+  L('pl_r_shade', 'pell', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Shade', say: ["Your own shadow got you. Mm. Hardest thing there is to outrun. It knows everywhere you've been."] }),
+  L('pl_r_endless', 'pell', 'react', { if: () => evHas('ach', 'endless5'), say: ["You stayed out after the night was over. I do that too. Sit up past the end. See what comes next."] }),
+  L('pl_r_trail', 'pell', 'react', { if: () => { const r = save.runs[0], e = lastEv(); return !!(r && e && !r.win && e.trail >= 20); }, say: ["You went down with a lot of light behind you last night. They scattered when you fell. Some of them came here. They're fine. They're playing."] }),
+  L('pl_r_dawn', 'pell', 'react', { if: () => save.runs[0] && save.runs[0].win && save.stats.wins === 1, say: ["You brought the morning back. Mm. I watched it come up over the water. Didn't catch it. Some things you just watch."] }),
+  L('pl_r_frog', 'pell', 'react', { if: () => !!save.ach.sit, say: ["The frog's not mine, you know. He just likes it here. Same as you."] }),
+  L('pl_keep_trail', 'pell', 'react', { if: () => wearing().trail === 'star', say: ["That's the Starlight trail. From the pond. ...I know those stars. They know you now."] }),
+  L('pl_keep_hat', 'pell', 'react', { if: () => wearing().hat === 'moon', say: ["The Crescent. Suits you. It sat at the bottom of the pond for years, looking up. Now it gets to look around."] }),
+  // Pell's ambient lines
+  L('pl_a1', 'pell', 'amb', { say: ["Fishing's mostly waiting. The rest is also waiting."] }),
+  L('pl_a2', 'pell', 'amb', { say: ["Glim asked me what I'm waiting for. I said I'd tell him when it got here. He said that's not how waiting works. It's exactly how waiting works."] }),
+  L('pl_a3', 'pell', 'amb', { say: ["The lily pads move a little every night. Nobody moves them. I think they're going somewhere very slowly. Like me."] }),
+  L('pl_a4', 'pell', 'amb', { if: () => isHere('wick'), say: ["Wick sat with me once. He counted for an hour. Then he stopped. Then he fell asleep. Best hour of his life, he said."] }),
+  L('pl_a5', 'pell', 'amb', { say: ["Water remembers everything that falls in it. It just doesn't talk about it. I like water."] }),
+  L('pl_a6', 'pell', 'amb', { if: () => hvn().taper !== 'home', say: ["I'm waiting for something. Don't know what. I'll know."] }),
+  L('pl_a7', 'pell', 'amb', { if: () => isHere('shellby'), say: ["Shellby says I'm bad for business. Nobody buys anything near the pond. They just sit. I think that's good business. Different business."] }),
+  L('pl_a8', 'pell', 'amb', { say: ["The best stars bite at the very end of the night. Right before it gets light. They know they're about to go."] }),
+  L('pl_a9', 'pell', 'amb', { say: ["There's a frog that comes by when it's quiet. He eats a firefly sometimes. Then he looks sorry. He isn't."] }),
+  L('pl_a10', 'pell', 'amb', { say: ["Moths came by asking where the stars go when I let them back up. Up, I said. They wanted more. There isn't more."] }),
+  L('pl_a11', 'pell', 'amb', { say: ["You walk softer than you used to. The water noticed."] }),
+  L('pl_a12', 'pell', 'amb', { say: ["Glim built the walls. Shellby built the noise. Wick built the numbers. I just sat here. Someone had to be first."] }),
+
+  // ---------------- Taper, home ----------------
+  L('tp1', 'taper', 'beat', { say: ["Hello, {name}. You're the one who flew me home.", "I don't remember much of the meadow. Lanterns. Cold water. A lot of waiting in the dark for someone to come by.", "And then someone did. Thank you. Wick says thank you too. He's said it eleven times. He's counting."] }),
+  L('tp_a1', 'taper', 'amb', { say: ["Wick made me a column on his board. It just says my name. He checks on it like it might leave."] }),
+  L('tp_a2', 'taper', 'amb', { say: ["Glim keeps apologising. I keep telling him I asked to go. I think we're going to do this every night. It's nice, a bit."] }),
+  L('tp_a3', 'taper', 'amb', { say: ["Pell doesn't talk much. I don't either, these days. We sit and watch the water. It's the best conversation I've had in years."] }),
+  L('tp_a4', 'taper', 'amb', { say: ["Shellby sold me a hat on my first night. I don't know what I paid. I think I paid a story."] }),
+  L('tp_a5', 'taper', 'amb', { say: ["Out there, I used to rest in the old stone lanterns. They're warm inside, if you're small enough. Glim made them well."] }),
+  L('tp_a6', 'taper', 'amb', { say: ["My tail's still blue. I used to hate it. Now it's how you found me. So I'm keeping it."] }),
+  L('tp_a7', 'taper', 'amb', { say: ["Sometimes I still look for the lost ones. From here. Just in case. Old habit."] }),
+  L('tp_a8', 'taper', 'amb', { say: ["You smell like the meadow. In a good way. Mostly."] }),
+];
+const LINE = {}; for (const l of LINES) LINE[l.id] = l;
+
+// Overheard: two or more of them somewhere together, talking where you can walk up and listen. [who, line] pairs.
+// at: where they stand. story: part of someone's arc, so it rolls as soon as it can. big: everyone who lives here comes.
+const SCENES = [
+  { id: 'sc_counter', who: ['glim', 'shellby'], at: 'market', if: () => nightN() >= 6, lines: [['glim', "That counter is mine. I built it. With my own legs."], ['shellby', "You built a plank. Thatch built a counter out of your plank."], ['glim', "A plank is just a counter that hasn't been appreciated yet."], ['shellby', "Then this one's been appreciated by somebody else."], ['glim', "...I'm going to go and renovate something. Elsewhere."]] },
+  { id: 'sc_pondcount', who: ['wick', 'pell'], at: 'pond', if: () => nightN() >= 7, lines: [['wick', "Forty-one, forty-two... Pell, did that one move?"], ['pell', "They all move."], ['wick', "Then how do you count them?"], ['pell', "I don't. You'll lose count when they go back up anyway."], ['wick', "Back UP? Where do they go?"], ['pell', "Mm. Up."], ['wick', "That's not a column, Pell. That's not a column at all."]] },
+  { id: 'sc_exchange', who: ['shellby', 'wick'], at: 'records', if: () => nightN() >= 8, lines: [['shellby', "Wick, darling. I'll trade you a juicy bit of gossip for one of your numbers."], ['wick', "Which number? I have ALL of them!"], ['shellby', "Any number. Your favourite."], ['wick', "Okay! Seven hundred and twelve. That's how many times Glim's said 'renovating' this year!"], ['shellby', "...That's better gossip than mine. I'm going to need a minute."]] },
+  { id: 'sc_lines', who: ['glim', 'wick'], at: 'tree', story: true, after: 'gl3', lines: [['wick', "Glim? Why are so many names in the ledger crossed out?"], ['glim', "Ink is expensive. I economise."], ['wick', "You don't save ink by crossing out. Crossing out USES ink."], ['glim', "Then I'm very bad at economising. Run along."], ['wick', "I'm not going to run along. I'm going to count them."], ['glim', "...Please don't."]] },
+  { id: 'sc_noline', who: ['glim', 'pell'], at: 'pond', story: true, after: ['gl4', 'pl2'], lines: [['glim', "You saw it again, didn't you."], ['pell', "Didn't see it. That's the point."], ['glim', "One name in the whole ledger without a line through it. I can't cross it out. I've tried. The pen won't."], ['pell', "Then don't."], ['glim', "It's been so long, Pell."], ['pell', "Mm. Still hasn't fallen."]] },
+  { id: 'sc_stillup', who: ['pell', 'wick'], at: 'pond', story: true, after: 'pl4', lines: [['pell', "Wick. Sit a minute."], ['wick', "I'm sitting. I'm sitting. Why are we sitting?"], ['pell', "When a light goes out, its star comes down here. I catch them. Every one."], ['wick', "...Every one?"], ['pell', "Taper's never came down. Not once. Not in all the nights you've counted."], ['wick', "So she's..."], ['pell', "Still lit. Somewhere."], ['wick', "..."], ['wick', "Okay."]] },
+  { id: 'sc_wherego', who: ['wick', 'pell'], at: 'pond', after: 'wk_r_paid', lines: [['wick', "Pell! The fireflies that go into the old lanterns. Where do they go? I need a column."], ['pell', "They rest. Glim made the lanterns warm inside."], ['wick', "And then?"], ['pell', "Some come here, when they're ready. They're the ones who play over the water when someone sits with me."], ['wick', "So they're... home-ish?"], ['pell', "Home-ish. Good column."]] },
+  { id: 'sc_sell', who: ['shellby', 'pell'], at: 'pond', if: () => nightN() >= 10, lines: [['shellby', "I've worked it out, Pell. Your shop. The one that sells quiet."], ['pell', "Mm."], ['shellby', "Three amber an hour. Five if there's frogs."], ['pell', "Frogs are free."], ['shellby', "Frogs are a premium experience."], ['pell', "...Mm. Fair."]] },
+  { id: 'sc_hat', who: ['shellby', 'glim'], at: 'tree', if: () => nightN() >= 12, lines: [['shellby', "Glim, you'd look lovely in the Tiny Lantern."], ['glim', "I AM a tiny lantern, Shellby. Functionally."], ['shellby', "Then you'd look like a tiny lantern wearing a tiny lantern."], ['glim', "...How much?"], ['shellby', "For you? Double."]] },
+  { id: 'sc_lamp', who: ['wick', 'glim'], at: 'records', if: () => nightN() >= 13 && !flagOn('lampFixed'), lines: [['wick', "Glim, the lamp by the bench flickered two hundred and six times last night."], ['glim', "Character, Wick. It's character."], ['wick', "Character doesn't make a buzzing noise."], ['glim', "Some character does."]] },
+  { id: 'sc_stone', who: ['wick', 'glim'], at: 'plaza', if: () => nightN() >= 14, lines: [['wick', "Glim! I got to the fourth stone today! Past the gate!"], ['glim', "The fourth? You were stuck on three for a year."], ['wick', "I know! The fourth stone has a crack shaped like a seven!"], ['glim', "Of course it does. Mind you come back."], ['wick', "I always come back! I'm the one who counts who comes back!"]] },
+  { id: 'sc_thatch', who: ['glim', 'shellby'], at: 'market', after: 'sh3', lines: [['glim', "Another leaf bundle at the end of the road this morning. No note."], ['shellby', "He never leaves a note."], ['glim', "You could invite him in."], ['shellby', "I could. He'd say no. Then I'd have to know he said no."], ['glim', "That's the most sensible thing you've ever said."], ['shellby', "Don't get used to it."]] },
+  { id: 'sc_gossip', who: ['shellby', 'pell'], at: 'pond', if: () => nightN() >= 16, lines: [['shellby', "Pell, I've got gossip about you."], ['pell', "Mm?"], ['shellby', "They say you've never once left this pond."], ['pell', "True."], ['shellby', "It isn't gossip if it's true, Pell. You've ruined it."]] },
+  { id: 'sc_roots', who: ['glim', 'wick'], at: 'tree', after: 'wk1', if: () => save.stats.rescued >= 60, lines: [['wick', "Glim! The Home Count passed the number of roots on your tree!"], ['glim', "You counted my roots?"], ['wick', "Twice! Two hundred and nine. Well, two hundred and ten. One was being shy."], ['glim', "That's the knot. Leave the knot alone."]] },
+  // the big nights: everyone who lives here comes out to the plaza
+  { id: 'sc_dawn', big: true, at: 'plaza', if: () => save.stats.wins >= 1, lines: [['glim', "Everyone, gather round. Yes, you too, Pell. Especially you, Pell."], ['wick', () => save.stats.wins === 1 ? "Dawn number ONE! I've drawn a little sun! It's the best sun I've ever drawn!" : "Dawns! Plural! I've drawn little suns! I ran out of yellow!"], ['shellby', "I brought snacks. They're a gift. Mostly. There's a tip jar."], ['pell', "Mm. Saw it come up over the water. Pink, then gold."], ['glim', "{name}. Welcome home. Properly, this time."]] },
+  { id: 'sc_six', big: true, at: 'plaza', if: () => bossesDown() >= 6, lines: [['glim', "Six plinths. Six relics. I've prepared a short speech."], ['shellby', "He's prepared a long speech."], ['glim', "Friends. Neighbours. Pell."], ['pell', "Mm."], ['glim', "When I set those plinths out, I wasn't sure they'd ever fill. I'm a very old moth. I've set out a lot of things that never filled."], ['wick', "Is this the short part?"], ['glim', "This is the short part. {name}, thank you. That's the speech."], ['shellby', "Best speech he's ever given. Shortest, too."]] },
+  { id: 'sc_taper', big: true, at: 'plaza', story: true, if: () => hvn().taper === 'home', lines: [['wick', "Everyone! Everyone. She's here. She's HERE."], ['taper', "Hello, Wick. You got taller."], ['wick', "I did not get taller."], ['glim', "Taper. I... the ledger. I'm sorry. I'm so sorry."], ['taper', "I asked to go, Glim. I'd ask again. Look how many came home."], ['shellby', "I've put a hat aside for you, on the house. Don't tell anyone it was on the house."], ['pell', "Your star never fell. I kept watch."], ['taper', "I know. I could feel someone watching the water. Thank you, Pell."], ['glim', "{name}. You brought her home. Welcome home, both of you."]] },
+  // and once she's settled in
+  { id: 'sc_taperwick', who: ['taper', 'wick'], at: 'records', after: 'sc_taper', lines: [['taper', "Wick, what's this number?"], ['wick', "That's how many times you've said my name since you got back. Forty-four."], ['taper', "Wick."], ['wick', "Forty-five!"]] },
+  { id: 'sc_tapershellby', who: ['taper', 'shellby'], at: 'market', after: 'sc_taper', lines: [['shellby', "So, Taper. What's it like out there now? Honestly. I'll know if you lie. I invented lying."], ['taper', "Quieter than it was. The paths are opening. The lanterns are still warm."], ['shellby', "Warm lanterns, open paths. That's a good market, that is."], ['taper', "You should see it, Shellby."], ['shellby', "...Maybe I will. Back by dawn, though."]] },
+];
+const SCENE = {}; for (const sc of SCENES) SCENE[sc.id] = sc;
+const RESIDENTS = ['glim', 'wick', 'shellby', 'pell', 'taper'];
+const sceneWho = sc => sc.big ? RESIDENTS.filter(isHere) : sc.who;
+const sceneLines = sc => sc.lines.filter(([w]) => sceneWho(sc).includes(w)).map(([w, t]) => [w, typeof t === 'function' ? t() : t]);
+const lineOk = l => !wasHeard(l.id) && (!l.after || [].concat(l.after).every(wasHeard)) && (!l.if || l.if());
+const frac = n => { const x = Math.sin(n * 12.9898 + 4.1414) * 43758.5453; return x - Math.floor(x); };
+
+// roll tonight, once per run: one greeting each (at most two story beats, and nobody's story moves two nights running),
+// maybe a scene, and where everyone stands
+function rollNight() {
+  const d = hvn(), n = nightN(); if (d.night === n) return;
+  d.night = n; const t = d.tonight = { said: {}, spots: {} }; let beats = 0;
+  // who gets first claim on tonight's two story beats goes round, so nobody's story waits behind everyone else's
+  for (const who of RESIDENTS.map((_, i) => RESIDENTS[(i + n) % RESIDENTS.length])) {
+    if (!isHere(who)) continue;
+    let pick = null;
+    if (beats < 2 && n - (d.last[who] === undefined ? -9 : d.last[who]) >= 2) { pick = LINES.find(l => l.who === who && l.k === 'beat' && lineOk(l)); if (pick) beats++; }
+    if (!pick) pick = LINES.find(l => l.who === who && l.k === 'react' && lineOk(l));
+    if (!pick) { // a line about Haven life, each one once, then round again in a new order
+      const pool = LINES.filter(l => l.who === who && l.k === 'amb' && (!l.if || l.if())); let fresh = pool.filter(l => !wasHeard(l.id));
+      if (!fresh.length && pool.length) { const recent = pool.filter(l => d.heard[l.id] >= n - 5); for (const l of pool) delete d.heard[l.id]; fresh = pool.filter(l => !recent.includes(l)); if (!fresh.length) fresh = pool; }
+      pick = fresh.length ? fresh[Math.floor(frac(n * 3 + who.length) * fresh.length)] : null;
+    }
+    t[who] = pick ? pick.id : null;
+  }
+  // a scene: the big nights always happen, story scenes as soon as they can, the rest about one night in three
+  const ok = SCENES.filter(sc => !wasHeard(sc.id) && sceneWho(sc).length >= 2 && sceneWho(sc).every(isHere) && (!sc.after || [].concat(sc.after).every(wasHeard)) && (!sc.if || sc.if()));
+  let sc = ok.find(x => x.big && x.story) || ok.find(x => x.big);
+  if (!sc && n >= 6 && d.sceneAt !== n - 1) sc = ok.find(x => x.story) || (n - d.sceneAt >= 4 || frac(n) < 1 / 3 ? ok[0] : null);
+  if (sc) { t.scene = sc.id; t.si = 0; d.sceneAt = n; for (const w of sceneWho(sc)) t.spots[w] = sc.at; }
+  // the quiet looks: Wick at the gate with a new best, Pell dozing at his post, Thatch at the stall on his one night in
+  if (!t.spots.wick && t.wick === 'wk_best') t.spots.wick = 'gate';
+  if (!t.spots.pell && isHere('pell') && !(LINE[t.pell] && LINE[t.pell].k === 'beat') && frac(n * 7 + 1) < .15) t.spots.pell = 'asleep';
+  if (t.shellby === 'sh6') t.spots.thatch = 'market';
+  persist();
+}
+const spotOf = who => { const t = hvn().tonight; return (t && t.spots && t.spots[who]) || 'home'; };
+// the first time you talk to someone tonight they open with tonight's line, and it's marked heard
+function greeting(who) {
+  rollNight(); const d = hvn(), t = d.tonight, l = LINE[t[who]];
+  if (!l || t.said[who]) return null;
+  t.said[who] = 1; d.heard[l.id] = d.night; if (l.k === 'beat') d.last[who] = d.night; persist();
+  const steps = (typeof l.say === 'function' ? l.say() : l.say).map(x => typeof x === 'function' ? x() : x);
+  if (l.then) steps.push(() => { l.then(); persist(); });
+  return steps;
+}
+// the "..." over someone's head: only for someone moving in, a place opening, or a part of their story waiting tonight
+const storyWaiting = who => { if (!save.met) return false; if (who !== 'taper' && who !== 'thatch' && newsFor(who).length) return true; rollNight(); const t = hvn().tonight, l = LINE[t[who]]; return !!(l && l.k === 'beat' && !t.said[who]); };
+// overheard scenes play as speech bubbles once you walk close, pause if you walk off, and pick up where they left off
+let chatNow = null;
+function sceneTick(dt) {
+  const d = hvn(), t = d.tonight, sc = t && SCENE[t.scene];
+  if (!sc || wasHeard(sc.id) || dlg || hubOpen || where !== 'haven' || !hollow || hollow.sitting) { if (chatNow && (wasHeard(t && t.scene) || where !== 'haven')) chatNow = null; if (chatNow) chatNow.hold = true; return; }
+  const pts = sceneWho(sc).map(w => hollow.npcAt(w)).filter(Boolean); if (!pts.length) return;
+  const mx = pts.reduce((a, p) => a + p[0], 0) / pts.length, my = pts.reduce((a, p) => a + p[1], 0) / pts.length, me = hollow.me, dist = Math.hypot(me.x - mx, me.y - (my - 8));
+  if (!chatNow) { if (dist > 64) return; chatNow = { i: t.si || 0, t: 0 }; }
+  else if (dist > 140) { chatNow = null; return; }
+  chatNow.hold = false;
+  const lines = sceneLines(sc); if (chatNow.i >= lines.length) { d.heard[sc.id] = d.night; chatNow = null; persist(); return; }
+  chatNow.t += dt; const text = lines[chatNow.i][1], dur = Math.max(2.4, Math.min(7.5, 1.6 + text.length * .055));
+  if (chatNow.t > dur) { chatNow.i++; chatNow.t = 0; t.si = chatNow.i; if (chatNow.i >= lines.length) { d.heard[sc.id] = d.night; chatNow = null; } persist(); }
+}
+const chatLine = () => { if (!chatNow || chatNow.hold) return null; const sc = SCENE[hvn().tonight.scene]; if (!sc) return null; const l = sceneLines(sc)[chatNow.i]; return l ? { who: l[0], text: fillName(l[1]), t: chatNow.t } : null; };
+// routine things to come back for, shown on the thing itself instead of over anyone's head
+const cueOn = c => c === 'amber' ? placeOpen('meet:wick') && claimTotal() > 0 : c === 'float' ? placeOpen('pond') && pondState().casts > 0 && pondState().fresh
+  : c === 'tag' ? placeOpen('market') && !!dealToday() && save.seen.deal !== today() : c === 'note' ? roadNews() : false;
+
 
 function openTree() {
   const ov = hubPanel('tree', 'The Root Tree', '<div class="hp-tree"></div><div class="tree-foot"><span id="treeBal"></span><p class="tree-help">Drag or use WASD to look around, and tap a node. Anything you grow can be switched off.</p><button class="btn ghost small" id="treeAll"></button></div>', 'big');
@@ -5601,7 +5974,7 @@ function treeView(host) {
 // ---- talking: one dialogue box, a portrait, a name, text that types itself out, and answers to pick ----
 let dlg = null;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const NPC_NAME = { glim: 'Glim', shellby: 'Shellby', wick: 'Wick', pell: 'Pell' };
+const NPC_NAME = { glim: 'Glim', shellby: 'Shellby', wick: 'Wick', pell: 'Pell', taper: 'Taper', thatch: 'Thatch' };
 const fillName = s => String(s).replace(/\{name\}/g, save.name || 'friend');
 function talk(who, steps, onEnd) {
   hubClose(); dlg = { who, steps, i: -1, onEnd, typing: 0, wait: false };
@@ -5725,7 +6098,7 @@ function glimIntro() {
 function talkTo(who) {
   save.talked = Object.assign(save.talked || {}, { [who]: 1 }); persist(); if (['glim', 'shellby', 'wick', 'pell'].every(k => save.talked[k])) award('talk');
   if (who === 'glim' && !save.met) { glimIntro(); return; }
-  ({ glim: talkGlim, shellby: talkShellby, wick: talkWick, pell: talkPell })[who]();
+  ({ glim: talkGlim, shellby: talkShellby, wick: talkWick, pell: talkPell, taper: talkTaper, thatch: talkThatch })[who]();
 }
 function talkGlim() {
   const menu = say => ({ say, choices: [
@@ -5736,7 +6109,8 @@ function talkGlim() {
     ['Just saying hi', () => dlgGo(["Hello. Mind the lamps on the way out. I just refilled them and they're sulking."])],
   ] });
   const news = newsSteps('glim'); if (news.length) { talk('glim', [...news, menu("Anyway. What do you need?")]); return; }
-  talk('glim', [menu(pickLine('glimHi', ["{name}. Good. The place is too quiet without someone walking around in it. What do you need?", "Ah, {name}. I was just admiring my own work. Bad habit. What can I do for you?", "You're back. Out here, that's the best compliment there is. What can I do for you?"]))]);
+  const g = greeting('glim'); if (g) { talk('glim', [...g, menu("Anyway. What do you need?")]); return; }
+  talk('glim', [menu(pickLine('glimHi', ["Still here? Good. The place is quieter when you're not.", "Back again. I haven't moved. I rarely do. What do you need?", "{name}. Good. The place is too quiet without someone walking around in it. What do you need?", "Ah, {name}. I was just admiring my own work. Bad habit. What can I do for you?", "You're back. Out here, that's the best compliment there is. What can I do for you?"]))]);
 }
 const GLIM_NEWS = [
   () => { const n = Object.keys(save.stats.bossKills || {}).length; return n ? "Those plinths by the path? I put one out for every big thing you've beaten. " + (n >= 6 ? "All six are full now. I'm going to need more plinths, or fewer monsters." : n + " of six full. The others are waiting. Plinths are very patient.") : "I set six empty plinths out by the path. Don't ask what for yet. You'll know when one fills up."; },
@@ -5761,8 +6135,8 @@ function talkShellby() {
     : ['When does the Market open?', () => dlgGo([pickLine('market', ["Any day now. I've got the awning and the sign. I'm only missing stock, staff, and a door that shuts.", "Soon. I keep meaning to open at dawn, but I'm always asleep by then. Small flaw in the plan.", "When it's ready. Glim says that about his paths too. At least we're consistent."]), menu("Anything else?")])],
     ['Bye', () => dlgGo(["Off you go. Bring back some gossip. I'm running low."])],
   ] });
-  const news = newsSteps('shellby');
-  talk('shellby', [...news, menu(news.length ? "Now. What can I do for you?" : pickLine('shellbyHi', ["Oh, {name}! Come closer. I don't shout, it's bad for the shell.", "{name}! Perfect timing. I had something to tell somebody, and you're somebody.", open ? "Back again? Good. The Market's open and the gossip's free. One of those is a bargain." : "Back again? Good. The Market's closed, but the gossip counter never is."]))]);
+  const news = newsSteps('shellby'), g = news.length ? null : greeting('shellby');
+  talk('shellby', [...news, ...(g || []), menu(news.length || g ? "Now. What can I do for you?" : pickLine('shellbyHi', ["Back for more? Of me? Understandable.", "Oh, it's you again. Good. Lean in.", "Oh, {name}! Come closer. I don't shout, it's bad for the shell.", "{name}! Perfect timing. I had something to tell somebody, and you're somebody.", open ? "Back again? Good. The Market's open and the gossip's free. One of those is a bargain." : "Back again? Good. The Market's closed, but the gossip counter never is."]))]);
 }
 const SHELLBY_GOSSIP = [
   "The Gloom's been throwing those shockwave rings again. Dash straight through them. The ones who try to outrun them? Don't ask.",
@@ -5776,10 +6150,8 @@ const SHELLBY_GOSSIP = [
   "Three moons in that lantern's windows and your lost fireflies come home. I've seen it once. I tell everyone it was twice.",
 ];
 function talkWick() {
-  const st = save.stats, r = save.runs[0], newBest = r && best.score && r.score === best.score && save.wickSeen !== r.d;
-  if (r) { save.wickSeen = r.d; persist(); }
-  const hi = newBest ? "NEW BEST SCORE! I could tell from across the Haven! You've got that new-record glow and it's honestly a bit blinding!"
-    : pickLine('wickHi', ["{name}! Hi! You've flown " + num(st.runs) + " runs so far! I counted. I count everything. It's kind of my whole thing.", "{name}! I just re-sorted the board by how much each run made me gasp! You're on it! Twice!", "Hi! Hang on, finding your page! I keep everyone in order of how fun their numbers are to read out loud."]);
+  const st = save.stats;
+  const hi = pickLine('wickHi', ["Hi again! I'm still counting! Nothing's changed in the last minute! Well. Two things.", "Back already! I love that. What else can I tell you?", "{name}! Hi! You've flown " + num(st.runs) + " runs so far! I counted. I count everything. It's kind of my whole thing.", "{name}! I just re-sorted the board by how much each run made me gasp! You're on it! Twice!", "Hi! Hang on, finding your page! I keep everyone in order of how fun their numbers are to read out loud."]);
   const todo = ACH.filter(a => !save.ach[a[0]]), goal = todo.length ? todo[(save.stats.runs + todo.length) % todo.length] : null;
   const menu = say => ({ say, choices: [
     ['How am I doing?', () => dlgGo(["Best score: " + num(best.score || 0) + "! Longest night: " + fmt(best.time) + "! I wrote both down twice. In case one wanders off.",
@@ -5788,8 +6160,8 @@ function talkWick() {
     ['Show me the full records', () => { endTalk(); showStats(); }],
     ['Bye', () => dlgGo(["Bye! I'll keep counting while you're gone! I won't lose a single one!"])],
   ] });
-  const news = newsSteps('wick');
-  talk('wick', [...news, menu(news.length && !newBest ? "Anyway! What else can I tell you?" : hi)]);
+  const news = newsSteps('wick'), g = news.length ? null : greeting('wick');
+  talk('wick', [...news, ...(g || []), menu(news.length || g ? "Anyway! What else can I tell you?" : hi)]);
 }
 function talkPell() {
   const bug = { glow: "A firefly. Steady. Not many steady things left. Thank you for being one.",
@@ -5797,13 +6169,27 @@ function talkPell() {
     beetle: "A beetle. Slow and tough. Like a good log. That's the nicest thing I know how to say." }[save.char];
   const menu = say => ({ say, choices: [
     ...(placeOpen('pond') ? [['Fish for stars', () => { endTalk(); openPond(); }]] : []),
-    ['Sit with Pell for a while', () => dlgGo([pickLine('pell', PELL_THOUGHTS), "Sit, if you like. The fireflies come out when it's quiet. They don't mind company. If it holds still.", () => { endTalk(); hollow.sit(); }])],
+    // (only by the pond: on a night he's out in the plaza there's nowhere to sit)
+    ...(['home', 'asleep', 'pond'].includes(spotOf('pell')) ? [['Sit with Pell for a while', () => dlgGo([pickLine('pell', PELL_THOUGHTS), "Sit, if you like. The fireflies come out when it's quiet. They don't mind company. If it holds still.", () => { endTalk(); hollow.sit(); }])]] : []),
     ['What do you make of my bug?', () => dlgGo([bug, menu("...")])],
     ['Bye', () => dlgGo(["Mm. Go on. The pond will be here. So will I. Probably right here."])],
   ] });
-  const news = newsSteps('pell');
-  if (news.length) { talk('pell', [...news, menu("...")]); return; }
-  talk('pell', [menu(pickLine('pellHi', ["Oh. Hello, {name}. Mind the line. I've almost got one.", "...Mm? Oh. It's you. The stars are biting tonight.", "Shh. No. It's fine. You didn't scare anything. They always come back."]))]);
+  const news = newsSteps('pell'), woke = spotOf('pell') === 'asleep' ? ["...Mm? Oh. I wasn't asleep. I was resting my eyes on the pond."] : [];
+  if (news.length) { talk('pell', [...woke, ...news, menu("...")]); return; }
+  const g = greeting('pell'); if (g) { talk('pell', [...woke, ...g, menu("...")]); return; }
+  talk('pell', [...woke, menu(pickLine('pellHi', ["Mm. Still here.", "...Oh. You again. Good.", "Back? The pond doesn't mind. Neither do I.", "Oh. Hello, {name}. Mind the line. I've almost got one.", "...Mm? Oh. It's you. The stars are biting tonight.", "Shh. No. It's fine. You didn't scare anything. They always come back."]))]);
+}
+function talkTaper() {
+  const menu = say => ({ say, choices: [
+    ['What was it like out there?', () => dlgGo([pickLine('taperOut', ["Dark, mostly. But not empty. There's more out there than the night wants you to think.", "Cold. Then the lanterns. Then cold again. I counted the lanterns. Don't tell Wick. He'll want the number.", "Lonely, until it wasn't. You came by. That's the part I remember best."]), menu("Anything else?")])],
+    ['Bye', () => dlgGo(["Go on, then. Come home after. That's the important part."])],
+  ] });
+  const g = greeting('taper'); if (g) { talk('taper', [...g, menu("What can I do for you?")]); return; }
+  talk('taper', [menu(pickLine('taperHi', ["Hello again. I'm still here. I keep checking too.", "{name}. Good. Sit with us at the water sometime.", "Back from the dark? Me too. Well. Earlier. You know what I mean."]))]);
+}
+function talkThatch() {
+  const first = !hvn().heard.thatch; if (first) { hvn().heard.thatch = hvn().night; persist(); }
+  talk('thatch', first ? ["...", "Thought I'd see it. The Haven.", "...Shellby talks enough for both of us. So."] : [pickLine('thatch', ["He nods. Once.", "He looks at your hat for a long moment, then nods.", "...Hm."])]);
 }
 const PELL_THOUGHTS = [
   "Stars in the pond are easier to catch than the ones up there. Same stars. They just came closer.",
@@ -5902,7 +6288,7 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 window.__glow = { sprite, SPRITES, get dmgDone() { return dmgDone; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, hasNews, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
+  get kills() { return kills; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, storyWaiting, rollNight, cueOn, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };
 })();

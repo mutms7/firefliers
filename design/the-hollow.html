@@ -259,6 +259,22 @@ function pellRows(f) {
   return g;
 }
 const PELL = [0, 1].map(f => bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85a', '#b0e890'], e: '#1a1208', K: '#245a2e', b: '#d8d0a0', m: '#12301e', c: '#e8a0a0', r: '#8f5c36', s: '#9ab0c4' }, pellRows(f)));
+// Pell asleep at his post: lids shut, rod propped, and a small "z" drifting up off him
+const PELL_SLEEP = [0, 1].map(f => { const g = pellRows(0); for (const cx of [12, 18]) { put(g, cx, 5, 'K'); put(g, cx - 1, 5, 'K'); line(g, cx - 2, 6, cx + 1, 6, 'm'); }
+  const z = f ? [[23, 2], [24, 2], [25, 2], [24, 3], [23, 4], [24, 4], [25, 4]] : [[22, 4], [23, 4], [24, 4], [23, 5], [22, 6], [23, 6], [24, 6]]; for (const [x, y] of z) put(g, x, y, 'z');
+  return bake({ F: ['#12301e', '#245a2e', '#3c8a3e', '#6ab85a', '#b0e890'], K: '#245a2e', b: '#d8d0a0', m: '#12301e', c: '#e8a0a0', r: '#8f5c36', s: '#9ab0c4', z: '#cfe8ff' }, g); });
+// Taper: Wick's big sister, home from the meadow. No glasses, a calmer face, and the blue tail she used to hate.
+function taperRows(f) {
+  const g = pg(18, 22);
+  line(g, 7, 4, 4, 0, 'a'); line(g, 10, 4, 13, 0, 'a');
+  ell(g, 2.6, 11, 2.4, f ? 2.6 : 4, 'W'); ell(g, 15.4, 11, 2.4, f ? 2.6 : 4, 'W');
+  ell(g, 9, 13.5, 4.6, 4, 'B'); ell(g, 9, 18.6, 4, 3.2, 'G');
+  ell(g, 9, 7, 5, 4.4, 'H');
+  put(g, 7, 7, 'e'); put(g, 11, 7, 'e'); put(g, 7, 6, 'l'); put(g, 11, 6, 'l'); put(g, 8, 9, 'm'); put(g, 9, 9, 'm'); put(g, 10, 9, 'm');
+  return g;
+}
+const TAPER = [0, 1].map(f => bake({ a: '#4a3a6a', W: WINGS, B: ['#1a1028', '#2b2140', '#3d2f5a', '#56447a', '#7a68a0'], H: ['#120a1e', '#20163a', '#2b2140', '#3d2f5a', '#56447a'],
+  G: f ? ['#3a7ac0', '#7ac8ff', '#c8ecff', '#f0faff', '#ffffff'] : ['#1a3a6a', '#3a7ac0', '#7ac8ff', '#c8ecff', '#f0faff'], l: '#cfe8ff', e: '#120a1e', m: '#7a68a0' }, taperRows(f)));
 
 // the fireflies that trail behind you, and a lost one waiting to be rescued
 const FIREFLY = [0, 1].map(f => bake({ G: ['#8a6a10', '#d8a820', '#ffe066', '#fff3a0', '#ffffe0'], w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208'));
@@ -274,12 +290,15 @@ const TRAIL_PAL = {
   mint: { G: ['#1a5a4a', '#3aa088', '#7fd6c2', '#c0f4e8', '#f0fffa'], glow: '#b0f0e0', rope: '127,214,194' },
   violet: { G: ['#3a2070', '#6040b0', '#a888ff', '#d8c8ff', '#f8f0ff'], glow: '#c8b0ff', rope: '170,140,255' },
   star: { G: ['#3a4a7a', '#8aa0d8', '#e8f0ff', '#ffffff', '#ffffff'], glow: '#e8f0ff', rope: '220,230,255' },
+  // Taper's Blue: blue bodies that still glow warm, like hers did
+  taper: { G: ['#1a3a6a', '#3a7ac0', '#7ac8ff', '#c8ecff', '#f0faff'], glow: '#ffe2a8', rope: '150,200,255' },
 };
 const TRAILS = {}; for (const k in TRAIL_PAL) { const t = TRAIL_PAL[k]; TRAILS[k] = { frames: [0, 1].map(f => bake({ G: t.G, w: WING, b: '#3d2f5a' }, f ? ['.w.w.', 'bGGG.', '.GGG.'] : ['ww.ww', 'bGGG.', '.GGG.'], '#1a1208')), glow: t.glow, rope: t.rope }; }
 // Prism walks through the others, one colour per firefly, shifting slowly
 TRAILS.prism = { cycle: ['ember', 'gold', 'mint', 'frost', 'violet', 'rose'], frames: TRAILS.gold.frames, glow: '#ffe9a0', rope: '255,230,200' };
 // Flares recolour the shape that burns when you close a ring: [fill rgb, edge rgb]
-const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'] };
+const FLARES = { gold: ['255,215,106', '255,240,190'], frost: ['120,200,255', '220,245,255'], ember: ['255,120,50', '255,210,170'], bloom: ['255,120,190', '255,215,235'], void: ['150,100,255', '225,210,255'], star: ['200,215,255', '255,255,255'],
+  lamp: ['255,176,92', '255,248,228'], bluebell: ['110,150,240', '232,240,255'] };
 // Hats sit on the bug's head. Drawn small, in the bug's own pixel size, with the same dark outline.
 const HAT_ROWS = {
   acorn: [['..s..', '.CCC.', 'CcCcC', 'ccccc'], { C: ['#3a2410', '#6a4420', '#a8703a', '#d8a060', '#ffd8a0'], c: '#5a3418', s: '#3a2410' }],
@@ -289,12 +308,21 @@ const HAT_ROWS = {
   lamp: [['k....', 'k.LLL', 'kLyyL', '.LyyL', '..LLL'], { k: '#2a2018', L: P.brass, y: '#fff3a0' }],
   crown: [['y.y.y', 'YYYYY', 'YrYbY'], { y: '#fff3a0', Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], r: '#e8604c', b: '#7ad7ff' }],
   moon: [['..MM', '.M..', 'M...', 'M...', '.M..', '..MM'], { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'] }],
+  // Thatch's Travelling Pack: a canvas bundle with a strap, the kind Shellby used to carry the whole Market in
+  pack: [['.sss.', 'sCCCs', 'CcCcC', 'CCCCC'], { C: ['#3a2a18', '#6a5030', '#a88a5a', '#d8c08a', '#fff0c8'], c: '#5a4024', s: '#2a160c' }],
 };
 const HATS = {}; for (const k in HAT_ROWS) { const [r, pal] = HAT_ROWS[k], img = bake(pal, r); HATS[k] = { img, flip: flipX(img) }; }
 // where a hat sits on a bug sprite (in the baked sprite's pixels): centred over the head, its brim on the head's top row
 const HAT_AT = (bugImg, hat, flipped) => { const cx = flipped ? bugImg.width - 13 : 13; return [cx - hat.width / 2, 5 - hat.height]; };
 // the "!" over a resident or a board with something new to say
 const BUBBLE = bake({ c: '#fff4d8', y: '#b8401a', k: '#3a2410' }, ['.ccccc.', 'cccyccc', 'cccyccc', 'cccyccc', 'ccccccc', 'cccyccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+// the "..." over a resident with a story to tell you tonight
+const BUBBLE_DOTS = bake({ c: '#fff4d8', y: '#b8401a' }, ['.ccccc.', 'ccccccc', 'cycycyc', 'ccccccc', '.ccccc.', '..cc...', '..c....'], '#1a1208');
+// quiet cues on the things themselves, for anything routine: a float bobbing at the jetty, a price tag on the Market,
+// a fresh note pinned to the errand board (the Records board uses a glint of amber)
+const CUE_FLOAT = bake({ r: '#e8604c', w: '#fff4d8', k: '#3a2410' }, ['.k.', 'rrr', 'rrr', 'www', '.w.'], '#1a1208');
+const CUE_TAG = bake({ r: '#c8402f', R: '#e8604c', s: '#d8d0b0', h: '#3a1a10' }, ['..s..', '..s..', '.RRR.', 'RRhRR', 'RRRRR', 'rrrrr'], '#1a1208');
+const CUE_NOTE = bake({ p: '#fff4d8', l: '#c8bca0', r: '#e8604c' }, ['..r..', 'ppppp', 'plllp', 'ppppp', 'plllp', 'ppppp'], '#3a2410');
 const trailOf = id => TRAILS[id] || TRAILS.gold;
 // which colour the i-th firefly of a trail is at time t (Prism shifts through its colours)
 const trailAt = (tr, i, t) => tr.cycle ? TRAILS[tr.cycle[(i + Math.floor(t * .6)) % tr.cycle.length]] : tr;
@@ -1129,16 +1157,29 @@ function makeHaven() {
   add(SIGNPOST, 22.4, 22.6, { station: 'gate', label: 'Fly out' });
   // the Root Tree and its keeper
   add(ELDER, 9, 16, { ms: 900, station: 'tree', label: 'The Root Tree', box: [9 * 16 - 40, 16 * 16 - 10, 80, 10], light: [9 * 16, 13 * 16, 72, AMBERL] });
-  add(GLIM, 14, 17, { ms: 500, station: 'npc', npc: 'glim', label: 'Talk to Glim', anim: [0, 1, 0, 0], light: [14 * 16, 17 * 16 - 13, 28, AMBERL] });
+  // the residents. Most nights everyone stands at home, but some nights they're somewhere else: two of them chatting by the
+  // Market, Wick waiting at the gate with news of a new best, Pell asleep at his post. Each resident has one prop per spot,
+  // and only the one at tonight's spot shows (opt.spot(who) says which).
+  const NPC = { glim: [GLIM, 500, AMBERL, [0, 1, 0, 0]], wick: [WICK, 260, [255, 225, 130]], pell: [PELL, 700, MINT], shellby: [SHELLBY, 600, WARM], taper: [TAPER, 320, [150, 200, 255]], thatch: [BUGS.beetle, 520, WARM] };
+  const NPC_SHOW = { wick: 'meet:wick', pell: 'meet:pell', shellby: 'market', taper: 'taper', thatch: 'market' }, NPC_LABEL = { glim: 'Glim', wick: 'Wick', pell: 'Pell', shellby: 'Shellby', taper: 'Taper', thatch: 'Thatch' };
+  const resident = (who, spot, fx, fy, o = {}) => { const [frames, ms, col, anim] = NPC[who]; return add(o.frames || frames, fx, fy, { ms, station: 'npc', npc: who, spot, show: NPC_SHOW[who], label: 'Talk to ' + NPC_LABEL[who], anim: o.frames ? undefined : anim, light: [fx * 16, fy * 16 - 12, who === 'glim' && spot === 'home' ? 28 : 26, col], ...o }); };
+  // where each of them stands for each kind of night: home, or the place tonight's conversation happens
+  const SPOTS = {
+    glim: { home: [14, 17], plaza: [23, 19.4], market: [38.8, 28.6], pond: [37.4, 11.9], records: [35.6, 26.3], tree: [14, 17] },
+    wick: { home: [37, 24.6], gate: [28.8, 20.8], plaza: [24.6, 21.8], market: [38.8, 28.6], pond: [37.4, 11.9], records: [37, 24.6], tree: [12.2, 18.9] },
+    shellby: { home: [36.4, 30.4], plaza: [29.2, 20.6], market: [36.4, 30.4], pond: [37.4, 11.9], records: [35.6, 26.3], tree: [12.2, 18.9] },
+    pell: { home: [35.2, 11.2], asleep: [35.2, 11.2], plaza: [28.2, 22.6], pond: [35.2, 11.2] },
+    taper: { home: [32.8, 12.2], plaza: [27.2, 17.8], market: [38.8, 28.6], pond: [32.8, 12.2], records: [35.6, 26.3] },
+    thatch: { market: [45.4, 31.2] },
+  };
+  for (const who in SPOTS) for (const spot in SPOTS[who]) { const [fx, fy] = SPOTS[who][spot]; resident(who, spot, fx, fy, who === 'pell' && spot === 'asleep' ? { frames: PELL_SLEEP, ms: 900, label: 'Wake Pell' } : who === 'wick' && spot === 'gate' ? { ms: 200 } : {}); }
   add(LECTERN, 16.4, 17.4, { ms: 420, station: 'book', label: 'The Bestiary', light: [16.4 * 16, 17.4 * 16 - 26, 26, WARM] });
   // the Roost: one mushroom per bug, each with its bug perched on top
   for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick
   // the Haven fills in over your first few nights: `show` keeps a prop out of sight (and out of the way) until its key opens
-  add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM], show: 'meet:wick' });
-  add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]], place: 'wick:out', sticky: true, open: { hidden: true }, show: 'meet:wick' });
-  // with a new best to shout about, Wick waits for you by the gate instead
-  add(WICK, 28.8, 20.8, { ms: 200, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [28.8 * 16, 20.8 * 16 - 12, 26, [255, 225, 130]], hidden: true, place: 'wick:out', sticky: true, open: { hidden: false }, show: 'meet:wick' });
+  // (Wick's board glints with amber when badges are waiting to be claimed)
+  add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM], show: 'meet:wick', cue: 'amber' });
   // the relic garden: one plinth per boss, which fills once you've beaten it
   ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'].forEach((k, i) => { const x = 16.4 + (i % 3) * 1.7, y = 21 + Math.floor(i / 3) * 2; add(PLINTH, x, y, { show: 'road', place: 'relic:' + k, box: [x * 16 - 6, y * 16 - 5, 12, 5], open: { frames: [RELICS[k]], light: [x * 16, y * 16 - 18, 18, WARM], station: 'relic', relic: k, label: 'The ' + k[0].toUpperCase() + k.slice(1) + '\'s relic' } }); });
   // dawn lamps down the road: each night you see the dawn lights one more
@@ -1147,13 +1188,14 @@ function makeHaven() {
   add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
     open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
   // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
-  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
-  add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT], show: 'meet:pell' });
-  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
-  add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM], show: 'market' });
-  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32],
+  // (a float bobs at the end of the jetty when casts are waiting, a price tag hangs off the Market on a deal day,
+  // and a fresh note gets pinned to the errand board)
+  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, cue: 'float', open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
+  add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', cue: 'tag', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
+  add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32], cue: 'note',
     open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
-  for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4] });
+  // the lamp by the bench has flickered for a hundred nights, until somebody finally fixes it ('lamp:fixed')
+  for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4], flicker: x === 30 ? 'lamp:fixed' : null });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
   for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
@@ -1191,12 +1233,14 @@ const FLIPPED = {}; for (const k in BUGS) FLIPPED[k] = BUGS[k].map(flipX);
 const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px(f.width, f.height, c => { c.drawImage(f, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = '#0e1414'; c.fillRect(0, 0, 99, 99); }));
 // opt.keys: where to listen for keys (default: the root). opt.lit(p): is a station open yet. opt.bugOpen(bug): is that bug unlocked.
 // opt.placeOpen(key): has the Market, Pond or Old Road opened. opt.news(p): does this resident or board have something new (shows a "!").
+// opt.spot(who): where a resident stands tonight ('home' unless the game says otherwise). opt.chat(): the line someone is
+// saying out loud right now, { who, text, t }, drawn as a speech bubble over their head.
 // opt.look(): what you're wearing, { hat, trail }. ui.lifted(key): the mist over a newly opened place has finished lifting.
 function mountHaven(root, ui, opt = {}) {
-  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
+  const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({})), spotOf = opt.spot || (() => 'home');
   // a place swaps to its open picture, station and light once it opens
   for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes, hidden: p.hidden };
-  const syncPlaces = all => { syncSwap(all); for (const p of world.props) if (p.show && (all || !p.sticky)) p.hidden = !placeOpen(p.show) || !!(p.place ? (p.isOpen && p.open && 'hidden' in p.open ? p.open.hidden : p.shut.hidden) : false); };
+  const syncPlaces = all => { syncSwap(all); for (const p of world.props) if (p.spot) p.hidden = (p.show ? !placeOpen(p.show) : false) || spotOf(p.npc) !== p.spot; else if (p.show && (all || !p.sticky)) p.hidden = !placeOpen(p.show) || !!(p.place ? (p.isOpen && p.open && 'hidden' in p.open ? p.open.hidden : p.shut.hidden) : false); };
   const syncSwap = all => { for (const p of world.props) if (p.place && (all || !p.sticky)) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -1270,6 +1314,7 @@ function mountHaven(root, ui, opt = {}) {
     near = null; let bd = 34;
     if (!me.sitting) for (const p of world.props) if (p.station && !p.hidden) { const cx = p.x + p.w / 2, d = Math.hypot(me.x - cx, me.y - p.foot); if (d < bd + p.w * .35) { bd = d - p.w * .35; near = p; } }
     ui.prompt(near && !paused ? near : null);
+    if (ui.tick) ui.tick(dt);
     // camera: follows you, or glides to whatever Glim is pointing at
     const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH, (focus ? focus[1] : me.y - 10) - VH / 2));
     if (!cam || still) cam = [tx, ty]; else { const k = 1 - Math.exp(-dt * (focus ? 3 : 10)); cam[0] += (tx - cam[0]) * k; cam[1] += (ty - cam[1]) * k; }
@@ -1298,8 +1343,11 @@ function mountHaven(root, ui, opt = {}) {
       if (p.perch) { const b = p.perch, ok = bugOpen(b), fr = ok && !still ? Math.floor(T * 3 + p.x) % 2 : 0, img = ok ? BUGS[b][fr] : SILHOUETTE[b][0]; bc.drawImage(img, Math.round(p.x + p.w / 2 - img.width / 2 - cx), Math.round(p.y - img.height + 5 - cy)); }
       const arrow = (p === near && open) || (p.beacon && open && !near), ax = Math.round(p.x + p.w / 2 - cx), ay = Math.round(p.y - (p.beacon ? 10 : 6) - cy + Math.sin(T * 5) * 1.5);
       // something new to say: a "!" bubble bobbing over their head (it moves aside for the pointer when you're close)
-      if (open && news(p)) { const by = Math.round(p.y - BUBBLE.height - 2 - (arrow ? 6 : 0) - cy + (still ? 0 : Math.round(Math.sin(T * 3 + p.x) * 1.5))); bc.drawImage(BUBBLE, ax - 3, by); }
-      if (arrow) { bc.fillStyle = p.beacon ? '#ffe066' : '#f2c14e'; bc.fillRect(ax - 3, ay, 7, 1); bc.fillRect(ax - 2, ay + 1, 5, 1); bc.fillRect(ax - 1, ay + 2, 3, 1); bc.fillRect(ax, ay + 3, 1, 1); }
+      if (open && news(p)) {
+        if (p.cue) drawCue(p, cx, cy, T);
+        else { const by = Math.round(p.y - BUBBLE_DOTS.height - 2 - (arrow ? 6 : 0) - cy + (still ? 0 : Math.round(Math.sin(T * 3 + p.x) * 1.5))); bc.drawImage(BUBBLE_DOTS, ax - 3, by); }
+      }
+      if (arrow && !(p.cue && news(p))) { bc.fillStyle = p.beacon ? '#ffe066' : '#f2c14e'; bc.fillRect(ax - 3, ay, 7, 1); bc.fillRect(ax - 2, ay + 1, 5, 1); bc.fillRect(ax - 1, ay + 2, 3, 1); bc.fillRect(ax, ay + 3, 1, 1); }
     }
     // your fireflies, trailing behind
     // (while you sit with Pell, your own fireflies are off playing over the pond with the others)
@@ -1335,14 +1383,14 @@ function mountHaven(root, ui, opt = {}) {
     }
     // dusk, with warm holes around the open stations and you
     if (darkness.width !== VW || darkness.height !== VH) { darkness.width = VW; darkness.height = VH; }
-    const lights = world.props.filter(p => p.light && !p.hidden && lit(p)).map(p => p.light);
+    const lights = world.props.filter(p => p.light && !p.hidden && lit(p)).map(p => p.flicker && !placeOpen(p.flicker) ? [...p.light, 1] : p.light);
     const dc = darkness.getContext('2d'); dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, VW, VH); const wv = opt.warmth ? opt.warmth() : 0; dc.fillStyle = 'rgba(' + Math.round(4 + 10 * wv) + ',' + Math.round(8 + 2 * wv) + ',' + Math.round(14 - 8 * wv) + ',' + (.5 - .08 * wv).toFixed(3) + ')';
     // darker between features, so the lit stations stand out
     dc.fillRect(0, 0, VW, VH); dc.globalCompositeOperation = 'destination-out';
     for (const [lx, ly, r] of [...lights, [me.x, me.y - 8, 50]]) dc.drawImage(haloOf(r), Math.round(lx - r - cx), Math.round(ly - r - cy));
     bc.drawImage(darkness, 0, 0);
     bc.globalCompositeOperation = 'lighter';
-    for (const [lx, ly, r, col] of lights) { const k = .9 + Math.sin(T * 5 + lx) * .08, rr = Math.round(r * .62); bc.globalAlpha = k; bc.drawImage(warmOf(rr, col), Math.round(lx - rr - cx), Math.round(ly - rr - cy)); }
+    for (const [lx, ly, r, col, fl] of lights) { const k = fl && !still ? (Math.sin(T * 23) * Math.sin(T * 7.3 + 1) > .35 ? .3 : .95) : .9 + Math.sin(T * 5 + lx) * .08, rr = Math.round(r * .62); bc.globalAlpha = k; bc.drawImage(warmOf(rr, col), Math.round(lx - rr - cx), Math.round(ly - rr - cy)); }
     bc.globalAlpha = 1;
     for (const mo of motes) { const x = Math.round((mo.x + Math.sin(T * mo.s + mo.p) * 12) - cx), y = Math.round((mo.y + Math.cos(T * mo.s * .8 + mo.p) * 8) - cy); if (x < -4 || y < -4 || x > VW + 4 || y > VH + 4) continue; const b = .5 + .5 * Math.sin(T * 2 + mo.p); if (b > .25) { bc.globalAlpha = b; bc.drawImage(warmOf(3), x - 3, y - 3); bc.fillStyle = '#fff3a0'; bc.fillRect(x, y, 1, 1); } }
     bc.globalAlpha = 1; bc.globalCompositeOperation = 'source-over';
@@ -1355,13 +1403,38 @@ function mountHaven(root, ui, opt = {}) {
       if (iris < .35) { bc.globalAlpha = 1 - iris / .35; bc.fillRect(0, 0, VW, VH); bc.globalAlpha = 1; }
     }
     ctx.imageSmoothingEnabled = false; ctx.drawImage(buf, 0, 0, VW * S, VH * S);
+    const say = opt.chat && iris >= 1 ? opt.chat() : null; if (say) speech(say, cx, cy);
     raf = requestAnimationFrame(frame);
+  }
+  // the routine "something's here" cues, drawn on the thing itself (positions are in the prop's own pixels)
+  const CUE_AT = { amber: [.78, .12], float: [.92, .55], tag: [.07, .42], note: [.66, .22] };
+  function drawCue(p, cx, cy, T) {
+    const [fx, fy] = CUE_AT[p.cue], x = Math.round(p.x + p.w * fx - cx), y = Math.round(p.y + p.h * fy - cy), bob = still ? 0 : Math.round(Math.sin(T * 2.4 + p.x) * 1);
+    if (p.cue === 'amber') { bc.drawImage(AMBER_SMALL, x - 3, y - 3 + bob); const tw = (T * .7 + p.x) % 1.6; if (tw < .3 && !still) { bc.fillStyle = '#fff6d8'; bc.fillRect(x + 2, y - 6, 1, 3); bc.fillRect(x + 1, y - 5, 3, 1); } }
+    else if (p.cue === 'float') { bc.drawImage(CUE_FLOAT, x - 1, y - 4 + bob); const r = still ? 4 : 2 + ((T * 4) % 6); bc.globalAlpha = still ? .4 : Math.max(0, 1 - r / 8) * .6; bc.strokeStyle = '#cfe8ff'; bc.lineWidth = 1; bc.beginPath(); bc.ellipse(x + .5, y + 1.5, r, r * .4, 0, 0, TAU); bc.stroke(); bc.globalAlpha = 1; }
+    else if (p.cue === 'tag') bc.drawImage(CUE_TAG, x - 2 + (still ? 0 : Math.round(Math.sin(T * 1.8) * .8)), y);
+    else if (p.cue === 'note') bc.drawImage(CUE_NOTE, x - 2, y - (still ? 0 : Math.floor(T * 1.3 + p.x) % 4 === 0 ? 1 : 0));
+  }
+  // a cream speech bubble over whoever is talking, in the game's own font at full size
+  function speech(say, cx, cy) {
+    const p = world.props.find(q => q.npc === say.who && !q.hidden); if (!p) return;
+    const fs = S < 3 ? 17 : 20, maxW = Math.min(260, VW * S * .62), pad = 8;
+    ctx.font = fs + "px 'Jersey 20', system-ui, sans-serif"; ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+    const lines = []; let cur = ''; for (const w of String(say.text).split(' ')) { const t = cur ? cur + ' ' + w : w; if (ctx.measureText(t).width > maxW - pad * 2 && cur) { lines.push(cur); cur = w; } else cur = t; } if (cur) lines.push(cur);
+    const lh = Math.round(fs * 1.05), bw = Math.ceil(Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2), bh = lines.length * lh + pad * 2 - 4;
+    const hx = (p.x + p.w / 2 - cx) * S; let bx = Math.round(hx - bw / 2), by = Math.round((p.y - cy) * S - bh - 14); const below = by < 6; if (below) by = Math.round((p.foot - cy) * S + 10);
+    bx = Math.max(6, Math.min(VW * S - bw - 6, bx));
+    ctx.globalAlpha = Math.min(1, (say.t || 1) * 5);
+    ctx.fillStyle = '#1a1208'; ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4); ctx.fillStyle = '#fff4d8'; ctx.fillRect(bx, by, bw, bh);
+    const tx = Math.max(bx + 6, Math.min(bx + bw - 12, Math.round(hx - 3))); ctx.fillStyle = '#1a1208'; if (below) ctx.fillRect(tx - 2, by - 8, 10, 6); else ctx.fillRect(tx - 2, by + bh + 2, 10, 6); ctx.fillStyle = '#fff4d8'; if (below) ctx.fillRect(tx, by - 6, 6, 6); else ctx.fillRect(tx, by + bh, 6, 6);
+    ctx.fillStyle = '#2a1c10'; lines.forEach((l, i) => ctx.fillText(l, bx + pad, by + pad - 2 + i * lh));
+    ctx.globalAlpha = 1;
   }
   const hc = {}, wc = {}, mc = {}; const haloOf = r => hc[r] || (hc[r] = px(r * 2, r * 2, (c, dot) => { for (let y = 0; y < r * 2; y++) for (let x = 0; x < r * 2; x++) { const d = Math.hypot(x + .5 - r, y + .5 - r) / r; if (d < 1) dot(x, y, 'rgba(0,0,0,' + (Math.ceil((1 - d) * 5) / 5).toFixed(2) + ')'); } }));
   const mistWisp = r => mc[r] || (mc[r] = px(r * 2, r * 2, c => { for (let y = 0; y < r * 2; y += 2) for (let x = 0; x < r * 2; x += 2) { const d = Math.hypot(x + 1 - r, y + 1 - r) / r; if (d < 1) { c.fillStyle = 'rgba(70,86,100,' + (Math.ceil((1 - d) * 3) / 3 * .22).toFixed(3) + ')'; c.fillRect(x, y, 2, 2); } } }));
   const warmOf = (r, col = WARM) => wc[r + '' + col] || (wc[r + '' + col] = halo(r, col, 4));
   raf = requestAnimationFrame(frame);
-  const stationAt = s => world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
+  const stationAt = s => world.props.find(p => p.npc === s && !p.hidden) || world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
     enter: at => { syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
@@ -1369,6 +1442,7 @@ function mountHaven(root, ui, opt = {}) {
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
     sit: () => { frog = null; frogDone = false; me.x = world.seat[0]; me.y = world.seat[1]; me.face = 1; me.sitting = .001; me.trail = []; focus = [world.pondPlay[0] - 20, world.pondPlay[1] + 30]; flies = Array.from({ length: 7 }, (_, i) => ({ p: (i >> 1) * 2.1, o: i * 1.3, s: 1.6 + (i % 3) * .5, r: 6 + (i % 2) * 6 + (i % 3) * 2, x: world.pondPlay[0], y: world.pondPlay[1], gone: 0 })); if (ui.rest) ui.rest(true); },
     get sitting() { return !!me.sitting; },
+    npcAt: who => { const p = world.props.find(q => q.npc === who && !q.hidden); return p ? [p.x + p.w / 2, p.foot] : null; }, sync: () => syncPlaces(true),
     step: ms => { const r = raf; frameInner(performance.now() + (ms || 0)); cancelAnimationFrame(raf); raf = r; }, get flyCount() { return flies.length; }, get focus() { return focus; }, // for automated checks
     goto: (tx, ty) => { me.x = tx * 16; me.y = ty * 16; }, setBug: b => { me.bug = b; },
     pause: v => { paused = v; for (const k in keys) keys[k] = false; joy = null; }, get near() { return near; }, get me() { return me; }, get irisDone() { return iris >= 1; },
@@ -1381,7 +1455,7 @@ const makeHollow = makeHaven, mountHollow = mountHaven;
 function hollowOverview() {
   const w = makeHaven(), M = px(w.W, w.H, () => {}), c = M.getContext('2d');
   c.drawImage(w.ground, 0, 0);
-  for (const p of [...w.props].sort((a, b) => a.foot - b.foot)) { if (p.solid !== false) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Math.round(p.x + p.w / 2), Math.round(p.foot - 2), Math.round(p.w * .4), 4, 0, 0, TAU); c.fill(); } c.drawImage(p.frames[0], p.x, p.y); if (p.perch) { const im = BUGS[p.perch][0]; c.drawImage(im, Math.round(p.x + p.w / 2 - im.width / 2), p.y - im.height + 5); } }
+  for (const p of [...w.props].filter(q => !q.spot || q.spot === 'home').sort((a, b) => a.foot - b.foot)) { if (p.solid !== false) { c.fillStyle = 'rgba(0,0,0,.3)'; c.beginPath(); c.ellipse(Math.round(p.x + p.w / 2), Math.round(p.foot - 2), Math.round(p.w * .4), 4, 0, 0, TAU); c.fill(); } c.drawImage(p.frames[0], p.x, p.y); if (p.perch) { const im = BUGS[p.perch][0]; c.drawImage(im, Math.round(p.x + p.w / 2 - im.width / 2), p.y - im.height + 5); } }
   c.drawImage(BUGS.firefly[0], w.spawn[0] - 8, w.spawn[1] - 16);
   for (const [x, y, ww, hh] of w.mist) c.drawImage(mistPatch(ww, hh), x, y);
   const lights = w.props.filter(p => p.light).map(p => p.light);
@@ -1392,7 +1466,7 @@ function hollowOverview() {
   return M;
 }
 // the Haven's residents, for the dialogue box portraits
-const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL };
+const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: TAPER, thatch: BUGS.beetle };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 
