@@ -834,14 +834,19 @@ function persist() { try { localStorage.setItem('firefliers.save', JSON.stringif
 
 /* ---------- the Haven's places and cosmetics ----------
    The Market, the Pond and the Old Road sit in mist until you've played enough to earn them. Each opens for good. */
-const PLACES = { market: () => save.stats.runs >= 2, pond: () => save.stats.runs >= 4, road: () => Object.keys(save.stats.bossKills || {}).length > 0 };
+// The Haven fills in one thing a night: Wick and his board, then Shellby and her Market, then Pell, then the Pond. Your first boss clears the Old Road
+// (with the relic garden and dawn lamps along it), and the Roost grows once there's a second bug to sleep on it. Anything you'd already opened stays open.
+const PLACES = { 'meet:wick': () => save.stats.runs >= 2, market: () => save.stats.runs >= 3 || !!save.seen.market, 'meet:pell': () => save.stats.runs >= 4 || !!save.pond,
+  pond: () => save.stats.runs >= 5 || !!save.pond, road: () => Object.keys(save.stats.bossKills || {}).length > 0, roost: () => hasBug('moth') || hasBug('beetle') };
 // the Haven also remembers you: a relic for each boss you've beaten, a dawn lamp for each dawn, and Wick at the gate with news of a new best
-const wickOut = () => { const r = save.runs[0]; return !!(save.met && r && best.score && r.score === best.score && save.wickSeen !== r.d); };
+const wickOut = () => { const r = save.runs[0]; return !!(save.met && placeOpen('meet:wick') && r && best.score && r.score === best.score && save.wickSeen !== r.d); };
 const placeOpen = k => k.startsWith('relic:') ? !!(save.stats.bossKills || {})['The ' + k[6].toUpperCase() + k.slice(7)]
   : k.startsWith('dawn:') ? save.stats.wins > +k.slice(5) : k === 'wick:out' ? wickOut() : !!(PLACES[k] && PLACES[k]());
 const havenWarmth = () => save.stats.wins ? Math.min(1, .45 + (save.stats.wins - 1) * .09) : 0;
 save.seen = Object.assign({}, save.seen); // things a resident has already told you about
 save.lift = Object.assign({}, save.lift); // places whose mist you've already watched lift
+// saves from before the Haven filled in a night at a time already met everyone on Glim's tour, so nobody arrives twice
+if (!save.hv) { if (save.met) for (const k of ['meet:wick', 'meet:pell', 'roost']) { save.lift[k] = 1; save.seen['told_' + k] = 1; save.seen[k.replace(':', '_')] = 1; } if (save.met) save.seen.meet_shellby = 1; save.hv = 1; }
 // Shellby's stock. [id, name, price]. A price of 0 with 'pond' comes from the Pond instead; 'free' is what everyone starts with.
 const COSM = {
   hat: [['acorn', 'Acorn Cap', 60], ['leaf', 'Leaf', 60], ['daisy', 'Daisy Crown', 90], ['toad', 'Toadstool', 90], ['lamp', 'Tiny Lantern', 150], ['crown', 'Gold Crown', 220], ['moon', 'Crescent', 0, 'pond']],
@@ -3580,24 +3585,25 @@ function makeHaven() {
   add(ELDER, 9, 16, { ms: 900, station: 'tree', label: 'The Root Tree', box: [9 * 16 - 40, 16 * 16 - 10, 80, 10], light: [9 * 16, 13 * 16, 72, AMBERL] });
   add(GLIM, 14, 17, { ms: 500, station: 'npc', npc: 'glim', label: 'Talk to Glim', anim: [0, 1, 0, 0], light: [14 * 16, 17 * 16 - 13, 28, AMBERL] });
   // the Roost: one mushroom per bug, each with its bug perched on top
-  for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE] });
+  for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick
-  add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM] });
-  add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]], place: 'wick:out', sticky: true, open: { hidden: true } });
+  // the Haven fills in over your first few nights: `show` keeps a prop out of sight (and out of the way) until its key opens
+  add(RECORDS, 34, 23.8, { station: 'records', label: 'Records', light: [34 * 16, 21.8 * 16, 50, WARM], show: 'meet:wick' });
+  add(WICK, 37, 24.6, { ms: 260, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [37 * 16, 24.6 * 16 - 12, 26, [255, 225, 130]], place: 'wick:out', sticky: true, open: { hidden: true }, show: 'meet:wick' });
   // with a new best to shout about, Wick waits for you by the gate instead
-  add(WICK, 28.8, 20.8, { ms: 200, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [28.8 * 16, 20.8 * 16 - 12, 26, [255, 225, 130]], hidden: true, place: 'wick:out', sticky: true, open: { hidden: false } });
+  add(WICK, 28.8, 20.8, { ms: 200, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [28.8 * 16, 20.8 * 16 - 12, 26, [255, 225, 130]], hidden: true, place: 'wick:out', sticky: true, open: { hidden: false }, show: 'meet:wick' });
   // the relic garden: one plinth per boss, which fills once you've beaten it
-  ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'].forEach((k, i) => { const x = 16.4 + (i % 3) * 1.7, y = 21 + Math.floor(i / 3) * 2; add(PLINTH, x, y, { place: 'relic:' + k, box: [x * 16 - 6, y * 16 - 5, 12, 5], open: { frames: [RELICS[k]], light: [x * 16, y * 16 - 18, 18, WARM] } }); });
+  ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'].forEach((k, i) => { const x = 16.4 + (i % 3) * 1.7, y = 21 + Math.floor(i / 3) * 2; add(PLINTH, x, y, { show: 'road', place: 'relic:' + k, box: [x * 16 - 6, y * 16 - 5, 12, 5], open: { frames: [RELICS[k]], light: [x * 16, y * 16 - 18, 18, WARM] } }); });
   // dawn lamps down the road: each night you see the dawn lights one more
-  [[24.2, 24.8], [27.6, 24.8], [27.6, 26.6], [24.2, 28.6], [27.6, 28.6], [24.2, 30.4], [27.6, 30.4]].forEach(([x, y], i) => add(DAWN_LAMP[0], x, y, { place: 'dawn:' + i, box: [x * 16 - 2, y * 16 - 3, 4, 3], open: { frames: [DAWN_LAMP[1]], light: [x * 16, y * 16 - 17, 22, AMBERL] } }));
+  [[24.2, 24.8], [27.6, 24.8], [27.6, 26.6], [24.2, 28.6], [27.6, 28.6], [24.2, 30.4], [27.6, 30.4]].forEach(([x, y], i) => add(DAWN_LAMP[0], x, y, { show: 'road', place: 'dawn:' + i, box: [x * 16 - 2, y * 16 - 3, 4, 3], open: { frames: [DAWN_LAMP[1]], light: [x * 16, y * 16 - 17, 22, AMBERL] } }));
   // the places that aren't built yet, with their neighbours waiting outside
   add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
     open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
   // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
   add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
-  add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT] });
+  add(PELL, 35.2, 11.2, { ms: 700, station: 'npc', npc: 'pell', label: 'Talk to Pell', light: [35.2 * 16, 11.2 * 16 - 12, 28, MINT], show: 'meet:pell' });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
-  add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM] });
+  add(SHELLBY, 36.4, 30.4, { ms: 600, station: 'npc', npc: 'shellby', label: 'Talk to Shellby', light: [36.4 * 16, 30.4 * 16 - 12, 28, WARM], show: 'market' });
   add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32],
     open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
   for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4] });
@@ -3606,9 +3612,10 @@ function makeHaven() {
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
   add(BENCH, 29.5, 24.4);
   const solidTile = (tx, ty) => { const t = T[ty] && T[ty][tx]; return t === undefined || t === 'R' || t === 'F' || t === 'w'; };
-  const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) for (const b of p.boxes || (p.box ? [p.box] : [])) { const [bx, by, bw, bh] = b; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
+  const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) if (!p.hidden) for (const b of p.boxes || (p.box ? [p.box] : [])) { const [bx, by, bw, bh] = b; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
   // mist over the unbuilt places: [x, y, w, h] in tiles, and which place it hides
-  const mist = [[39, 2, 13, 11, 'pond'], [38, 26, 14, 8, 'market'], [22, 31, 8, 3, 'road']].map(([x, y, w, h, k]) => [x * 16, y * 16, w * 16, h * 16, k]);
+  // and over the corners nobody has moved into yet: Wick's clearing, the Roost and Pell's bit of shore
+  const mist = [[39, 2, 13, 11, 'pond'], [38, 26, 14, 8, 'market'], [22, 31, 8, 3, 'road'], [31, 20, 8, 7, 'meet:wick'], [3, 24, 13, 8, 'roost'], [32, 8, 6, 5, 'meet:pell']].map(([x, y, w, h, k]) => [x * 16, y * 16, w * 16, h * 16, k]);
   return { W, H, ground, props, blocked, mist, spawn: [26 * 16, 19.6 * 16], seat: [33.5 * 16, 11.4 * 16], pondPlay: [37.6 * 16, 6.6 * 16] };
 }
 
@@ -3642,7 +3649,8 @@ function mountHaven(root, ui, opt = {}) {
   const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({}));
   // a place swaps to its open picture, station and light once it opens
   for (const p of world.props) if (p.place) p.shut = { frames: p.frames, ms: p.ms, station: p.station, label: p.label, light: p.light, box: p.box, boxes: p.boxes, hidden: p.hidden };
-  const syncPlaces = all => { for (const p of world.props) if (p.place && (all || !p.sticky)) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
+  const syncPlaces = all => { syncSwap(all); for (const p of world.props) if (p.show && (all || !p.sticky)) p.hidden = !placeOpen(p.show) || !!(p.place ? (p.isOpen && p.open && 'hidden' in p.open ? p.open.hidden : p.shut.hidden) : false); };
+  const syncSwap = all => { for (const p of world.props) if (p.place && (all || !p.sticky)) { const o = !!placeOpen(p.place); if (o === !!p.isOpen) continue; p.isOpen = o; Object.assign(p, o && p.open ? p.open : p.shut); if (o && p.open && p.open.frames) { p.w = p.frames[0].width; p.h = p.frames[0].height; p.x = Math.round(p.x + (p.shut.frames[0].width - p.w) / 2); p.y = Math.round(p.foot - p.h); } } };
   const cv = document.createElement('canvas'); cv.className = 'px hollow-cv'; root.appendChild(cv);
   const ctx = cv.getContext('2d');
   let S = 3, VW = 0, VH = 0, buf = null, bc = null;
@@ -3780,7 +3788,7 @@ function mountHaven(root, ui, opt = {}) {
     }
     // dusk, with warm holes around the open stations and you
     if (darkness.width !== VW || darkness.height !== VH) { darkness.width = VW; darkness.height = VH; }
-    const lights = world.props.filter(p => p.light && lit(p)).map(p => p.light);
+    const lights = world.props.filter(p => p.light && !p.hidden && lit(p)).map(p => p.light);
     const dc = darkness.getContext('2d'); dc.globalCompositeOperation = 'source-over'; dc.clearRect(0, 0, VW, VH); const wv = opt.warmth ? opt.warmth() : 0; dc.fillStyle = 'rgba(' + Math.round(4 + 10 * wv) + ',' + Math.round(8 + 2 * wv) + ',' + Math.round(14 - 8 * wv) + ',' + (.5 - .08 * wv).toFixed(3) + ')';
     // darker between features, so the lit stations stand out
     dc.fillRect(0, 0, VW, VH); dc.globalCompositeOperation = 'destination-out';
@@ -4712,9 +4720,10 @@ function toHaven(at) {
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   sendOutbox();
   if (!save.met) setTimeout(() => { if (where === 'haven' && !dlg) glimIntro(); }, 900);
-  else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k] && !save.seen['told_' + k]); if (fresh.length) { const k = fresh[fresh.length - 1]; save.seen['told_' + k] = 1; persist(); setTimeout(() => toast(PLACE_NAME[k] + ' is open. Go and have a look.'), 1100); } }
+  else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k] && !save.seen['told_' + k]); if (fresh.length) { const k = fresh[fresh.length - 1]; save.seen['told_' + k] = 1; persist(); setTimeout(() => toast(ARRIVED[k] || PLACE_NAME[k] + ' is open. Go and have a look.'), 1100); } }
 }
-const PLACE_NAME = { market: "Shellby's Market", pond: 'The Pond', road: 'The Old Road' };
+const PLACE_NAME = { market: "Shellby's Market", pond: 'The Pond', road: 'The Old Road', roost: 'The Roost' };
+const ARRIVED = { 'meet:wick': 'Someone new has moved in just east of the plaza. Go and say hello.', 'meet:pell': 'Someone is sitting by the pond. Go and say hello.' };
 function hubRefresh() { $('hubAmber').innerHTML = amberTag(save.amber); hollow.setBug(BUG_OF[save.char]); }
 function hubClose() { const ov = $('hubOv'); ov.classList.add('hidden'); ov.innerHTML = ''; hubOpen = null; if (hollow && !dlg) hollow.pause(false); }
 function hubCloseAll() { if (dlg) endTalk(true); hubClose(); }
@@ -5000,6 +5009,10 @@ function openRoad() {
 // ---- news: a "!" over anyone with something new to tell you. They say it first when you talk to them. ----
 function newsFor(who) {
   const out = [];
+  // someone new introduces themselves before anything else
+  const meet = MEET[who]; if (meet && !placeOpen(meet[0])) return out; // not moved in yet
+  if (meet && !save.seen['meet_' + who]) out.push(['meet_' + who, meet[1]]);
+  if (who === 'glim' && placeOpen('roost') && !save.seen.roost) out.push(['roost', ["Your new bug needed somewhere to sleep, so I grew the Roost, down past the tree. Three caps, one for each of you, eventually.", "Go there to pick who flies out with you. The firefly won't sulk. Much."]]);
   if (who === 'shellby' && placeOpen('market')) {
     if (!save.seen.market) { const dl = dealToday(); out.push(['market', ["{name}! Don't just stand there, look! The boards are down! The Market is OPEN!", "Hats, trail colours, a flare or two. It all looks lovely on you, and none of it helps you fight. That's what makes it fashion.", "Everything's paid in amber. I mark one thing down every day, so do come back. I'd take gossip instead, but the supplier wouldn't."]]); if (dl) out.push(['deal', [], dl.day]); }
     else { const dl = dealToday(); if (dl && save.seen.deal !== dl.day) out.push(['deal', ["Today's deal: the " + cosItem(dl.kind, dl.id)[1] + " is " + Math.round(DEAL_OFF * 100) + "% off. Don't tell the others. Actually, do. Tell everyone."], dl.day]); }
@@ -5018,6 +5031,11 @@ function newsFor(who) {
 }
 const hasNews = who => newsFor(who).length > 0;
 // the news lines to say first, and mark them heard
+const MEET = {
+  wick: ['meet:wick', ["Oh! Hi! You're {name}, right? Glim told me ALL about you! I'm Wick! I keep the Records, and I moved my whole board over here last night!", "Every run you fly goes up on that board. Best score, longest night, how many bugs you squashed. I count everything. It's kind of my whole thing.", "Come and see me after a run and I'll tell you how you did! Even the bad ones. ESPECIALLY the bad ones, they have the best numbers."]],
+  shellby: ['market', ["Well, look who it is. {name}, isn't it? Everyone's been talking about you, and I'd know, because usually it's me doing the talking. I'm Shellby."]],
+  pell: ['meet:pell', ["...Oh. Hello. You must be {name}. Glim said you'd find the pond eventually.", "I'm Pell. I fish here. For stars. The ones that fall in the water.", "The gate's locked. Glim's lost the key again. I'm not in a hurry. Neither are the stars."]],
+};
 function newsSteps(who) { const out = []; for (const [k, lines, v] of newsFor(who)) { if (k === 'fresh') pondState().fresh = false; else if (k !== 'claim' && k !== 'best') save.seen[k] = v === undefined ? 1 : v; out.push(...lines); } persist(); return out; }
 
 function openTree() {
@@ -5224,11 +5242,12 @@ function glimIntro() {
     "That orange stuff on your wings is amber. The night drops it when someone outlasts it. Bring it to me and I'll grow you something.",
     { focus: 'tree', reveal: ['tree'], say: "The Root Tree. Feed it amber and it grows branches that change your nights. Don't like a branch? Switch it off. I won't be hurt. Much." },
     { focus: 'gate', reveal: ['gate', 'daily'], say: "The Lantern Gate. Every way out starts here: a normal night, the Daily everyone shares, and Nightmare, once you've earned it." },
-    { focus: 'roost', reveal: ['roost'], say: "The Roost. Bugs who'll fly for you rest on those caps. Only the firefly trusts you so far. Grow the right branches and the rest will come." },
-    { focus: 'wick', reveal: ['records', 'wick'], say: "That's Wick, by the records board. Ask him how you're doing. Then get comfortable." },
-    { focus: 'shellby', reveal: ['shellby'], say: placeOpen('market') ? "Shellby runs the Market. It was 'opening any day now' for years, and then one day it actually did. She hears everything, too." : "Shellby runs the Market. Well. She will. It's been opening any day now for years. She hears everything, though." },
-    { focus: 'pell', reveal: ['pell'], say: "Pell, by the pond. Says very little. Somehow it makes sense by morning." },
-    ...(['market', 'pond', 'road'].some(k => !placeOpen(k)) ? [{ focus: 'locked', say: "Those misty paths go places I haven't finished. I'm renovating. I'm a very old moth, so it's slow going." }] : []),
+    // the tour only shows what's here so far; everyone else turns up over the next few nights and introduces themselves
+    ...(placeOpen('roost') ? [{ focus: 'roost', reveal: ['roost'], say: "The Roost. Bugs who'll fly for you rest on those caps. Grow the right branches and the rest will come." }] : []),
+    ...(placeOpen('meet:wick') ? [{ focus: 'wick', reveal: ['records', 'wick'], say: "That's Wick, by the records board. Ask him how you're doing. Then get comfortable." }] : []),
+    ...(placeOpen('market') ? [{ focus: 'shellby', reveal: ['shellby'], say: "Shellby runs the Market. It was 'opening any day now' for years, and then one day it actually did. She hears everything, too." }] : []),
+    ...(placeOpen('meet:pell') ? [{ focus: 'pell', reveal: ['pell'], say: "Pell, by the pond. Says very little. Somehow it makes sense by morning." }] : []),
+    ...(Object.keys(PLACES).some(k => !placeOpen(k)) ? [{ focus: 'locked', say: placeOpen('meet:wick') ? "Those misty paths go places I haven't finished. I'm renovating. I'm a very old moth, so it's slow going." : "It's quiet now, but not for long. Folk are on their way, and those misty paths go places I haven't finished. Come back after a night or two and you'll see." }] : []),
     { focus: 'glim', say: "That's the tour. If something bugs you, or you've got an idea, tell me. I didn't make the game, but I know who did, and I pass every word along." },
     () => { save.met = true; persist(); hubRefresh(); },
   ], () => { save.met = true; persist(); $('haven').classList.remove('intro'); });
@@ -5299,8 +5318,8 @@ function talkWick() {
     ['Show me the full records', () => { endTalk(); showStats(); }],
     ['Bye', () => dlgGo(["Bye! I'll keep counting while you're gone! I won't lose a single one!"])],
   ] });
-  const news = newBest ? [] : newsSteps('wick');
-  talk('wick', [...news, menu(news.length ? "Anyway! What else can I tell you?" : hi)]);
+  const news = newsSteps('wick');
+  talk('wick', [...news, menu(news.length && !newBest ? "Anyway! What else can I tell you?" : hi)]);
 }
 function talkPell() {
   const bug = { glow: "A firefly. Steady. Not many steady things left. Thank you for being one.",
