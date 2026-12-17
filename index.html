@@ -263,27 +263,6 @@
   .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
   .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
   .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
-  .bookPanel .bk{display:flex;flex-direction:column;gap:8px}
-  .bk-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:430px;background:#5a2e18;border:3px solid #2a160c;border-radius:4px;padding:10px;gap:0;perspective:1600px;box-shadow:inset 0 0 0 2px #8a4a24}
-  .bk-page{background:#ecd6a8;color:#3a2a1a;padding:16px 18px;text-align:left;font-size:18px;line-height:1.25;overflow:hidden;min-height:410px}
-  .bk-l{border-right:2px solid #c8aa7a;box-shadow:inset -10px 0 14px -10px #8a7050}.bk-r{box-shadow:inset 10px 0 14px -10px #8a7050}
-  .bk-page h3{font-size:30px;font-weight:400;margin:4px 0 0;color:#5a1c10;text-align:center;letter-spacing:.04em}
-  .bk-page h4{font-size:20px;font-weight:400;margin:12px 0 2px;color:#7a1024;text-transform:uppercase;letter-spacing:.08em}
-  .bk-page p{margin:4px 0;color:#3a2a1a;font-size:18px}.bk-lore{color:#5a4632;font-style:italic}.bk-dim{color:#7a6448;font-size:17px}
-  .bk-pic{display:flex;align-items:center;justify-content:center;min-height:150px}.bk-pic img{display:block}
-  .bk-kind{display:block;text-align:center;color:#8a7050;font-size:16px;margin-bottom:8px}
-  .bk-st{margin:0 auto;border-collapse:collapse;font-size:18px}.bk-st td{padding:1px 8px}.bk-st td:first-child{color:#8a7050;text-align:right}
-  .bk-title{display:flex;flex-direction:column;justify-content:center;height:100%;text-align:center;gap:10px}.bk-title h3{font-size:38px}
-  .bk-toc{display:flex;flex-direction:column}.bk-toc b{font-weight:400;font-size:22px;color:#5a1c10;margin-bottom:4px}
-  .bk-toc button{display:flex;justify-content:space-between;background:none;border:0;border-bottom:1px dotted #c8aa7a;font:inherit;font-size:17px;color:#3a2a1a;padding:1px 2px;cursor:pointer;text-align:left}
-  .bk-toc button:hover,.bk-toc button:focus-visible{color:#7a1024;outline:none}.bk-toc button.unk{color:#a08a68}.bk-toc i{font-style:normal;color:#8a7050}
-  .bk-leaf{position:absolute;top:10px;bottom:10px;width:calc(50% - 10px);transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.1,.3,1);z-index:2}
-  .bk-leaf.fwd{right:10px;transform-origin:left center}.bk-leaf.fwd.go{transform:rotateY(-180deg)}
-  .bk-leaf.back{left:10px;transform-origin:right center}.bk-leaf.back.go{transform:rotateY(180deg)}
-  .bk-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.bk-back{transform:rotateY(180deg)}
-  .bk-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}.bk-n{color:var(--dim);font-size:18px}
-  .bk-fade .bk-page{animation:bkFade .3s ease}@keyframes bkFade{from{opacity:.2}to{opacity:1}}
-  @media (max-width:640px){.bk-spread{grid-template-columns:1fr;min-height:0}.bk-page{min-height:0}.bk-l{border-right:0;border-bottom:2px solid #c8aa7a}.bk-pic{min-height:100px}}
   .ptree{width:100%}.ptree-pic{display:block;width:100%;max-width:520px;height:auto;margin:4px auto 6px}.ptree-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ptree-c{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:4px 8px;font-size:15px;color:var(--dim)}.ptree-c b{font-weight:400;color:var(--ink);margin-right:6px}.ptree-n{font-size:16px;color:var(--dim);margin:4px 0}
   .relic-tros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.relic-tro{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:10px 8px;text-align:center}.relic-tro img{display:block}.relic-tro b{font-size:18px;font-weight:400;color:var(--mute)}.relic-tro.got b{color:var(--ink)}.relic-tro span{font-size:16px;color:var(--dim)}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
@@ -841,7 +820,7 @@ const WIN_TIER = 2;
 let state = 'menu', RT = 0, T = 0, // RT: the run clock, which stops during boss fights; T keeps running for animation
    kills = 0, endless = false, won = false;
 let P, S, wl, pl, cds;
-let enemies = [], bullets = [], ebullets = [], gems = [], pickups = [], parts = [], texts = [], rings = [], arcs = [];
+let enemies = [], bullets = [], ebullets = [], gems = [], pickups = [], parts = [], texts = [], rings = [], arcs = [], falls = [];
 let clearWave = null, boss = null, bossCount = 0, nextBoss = 120, spawnAcc = 0;
 let cam = { x: 0, y: 0 }, shakeT = 0, flashT = 0, whiteT = 0, hitstop = 0, banner = null, dieT = 0, winT = 0;
 let src = 'bolt', dmgDone = {}; // which weapon the next hit() comes from, and the damage each one has dealt this run
@@ -966,7 +945,7 @@ function reset() {
   run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [], lit: {} }; boltVol = 0; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
   { const rnd = daily ? mkRng(4, 0) : Math.random; bossOrder = BOSSES.map((b, i) => i); for (let i = bossOrder.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = bossOrder[i]; bossOrder[i] = bossOrder[j]; bossOrder[j] = t; } }
   dmgLog = {}; shocks = []; beams = []; lobs = []; dark = 0; pathSer = 0; ringSer = 0; ringCd = 0; syncT = 2.4; strayT = 5; jarT = 12; ringsMade = 0; bossKills = 0; killsDawn = -1;
-  enemies = []; bullets = []; ebullets = []; gems = []; pickups = []; parts = []; texts = []; rings = []; arcs = [];
+  enemies = []; bullets = []; ebullets = []; gems = []; pickups = []; parts = []; texts = []; rings = []; arcs = []; falls = [];
   boss = null; bossCount = 0; nextBoss = 120; waveN = -1; waveG = 0; waveFx = 0; spawnAcc = 0;
   cam.x = cam.y = 0; clearWave = null; shakeT = flashT = whiteT = hitstop = 0; pending = 0; orbA = 0; xpShow = 0; winT = 0;
   banner = daily ? { text: 'Daily #' + (dday - DAY0 + 1), sub: 'Same bug, same cards, same waves for everyone today', t: 4.5, max: 4.5 }
@@ -1534,6 +1513,7 @@ function hit(e, base, kx, ky, quiet) {
   if (e.boss && e.shield) d *= .8; // the Hive behind its drones // the Maw is soft while its mouth is open
   dmgDone[src] = (dmgDone[src] || 0) + Math.min(d, Math.max(0, e.hp)); dmgRecent[src] = (dmgRecent[src] || 0) + (warded ? d / WARD : d);
   e.hp -= d; e.flash = .08; if (!quiet && P) P.joy = .4; // your bug smiles when an attack lands
+  if (!quiet && !(e.boss && e.hurt > -.3)) { e.hurt = HURT_T; e.hdir = kx ? Math.sign(kx) : e.x >= P.x ? 1 : -1; if (!e.boss && parts.length < 420) burst(e.x, e.y, e.col, 2, 120); } // a flinch (bosses flinch at most every half second)
   if (!e.boss && kx !== undefined) { const kb = endless ? Math.pow(.9, Math.floor(endT / 60)) : 1; e.kx += kx * kb; e.ky += ky * kb; } // heavier in the endless night
   if (!quiet) {
     if (texts.length < 60) texts.push({ x: e.x + rand(-8, 8), y: e.y - e.r - 2, t: Math.round(d), life: .55, max: .55, crit, col: warded ? '#8d9491' : undefined });
@@ -1584,7 +1564,7 @@ function kill(e) {
   if (endless && !e.boss && e.type !== 'drone') run.endPts += endK(); // a squash is worth 1 point, like before dawn, times the endless multiplier
   if (e.type !== 'drone') { kills++; if (kills === 1000) award('k1000'); } sfx('kill');
   if (e.type === 'drone' && e.hive && e.hive.guard && e.hive.guard.kind === 'drones') guardProgress(e.hive, 1);
-  burst(e.x, e.y, e.col, e.boss ? 90 : e.elite ? 22 : 7, e.boss ? 420 : 170);
+  burst(e.x, e.y, e.col, e.boss ? 90 : e.elite ? 22 : 5, e.boss ? 420 : 170); fallFrom(e);
   if (e.type === 'split' && !e.noSplit) for (let i = 0; i < 3; i++) spawn('mini', e.x + rand(-12, 12), e.y + rand(-12, 12));
   if (e.boss) {
     bossKills++; boss = null; shake(24); shocks = []; webs = []; beams = []; lobs = [];
@@ -2144,6 +2124,7 @@ function dash() {
   P.dvx = dx; P.dvy = dy; P.dashT = .17; if (P.dashN-- >= P.dashMax) P.dashCd = P.dashCdMax; P.inv = Math.max(P.inv, .32); sfx('dash');
 }
 function fx(dt) {
+  for (const f of falls) f.t += dt; falls = falls.filter(f => f.t < f.max + (f.pud ? .3 : 0));
   for (const p of parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; }
   for (const t of texts) { t.life -= dt; t.y -= 38 * dt; }
   for (const r of rings) r.life -= dt;
@@ -2185,7 +2166,7 @@ function update(dt) {
   const farR = viewR() * 2.1, pr = P.r - 2;
   for (const e of enemies) {
     if (e.dead) continue;
-    e.flash -= dt; e.orbT -= dt; e.slowT -= dt; if (e.exposed > 0) e.exposed -= dt; if (e.guard) guardTick(e, dt);
+    e.flash -= dt; if (e.hurt > -1) e.hurt -= dt; e.orbT -= dt; e.slowT -= dt; if (e.exposed > 0) e.exposed -= dt; if (e.guard) guardTick(e, dt);
     let dx = P.x - e.x, dy = P.y - e.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
     if (e.type === 'drone') { // drones ride a ring around their hive
       const h = e.hive; if (!h || h.dead) { e.dead = true; continue; }
@@ -2473,48 +2454,144 @@ const BESTIARY = [
 const BOSS_KEYS = ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'];
 const isBossPage = k => BOSS_KEYS.includes(k);
 const foeKnown = t => save.foesKnown || (isBossPage(t) ? (save.stats.bossKills || {})[BOSSES[BOSS_KEYS.indexOf(t)].name] > 0 : (save.stats.foes || {})[t] > 0);
-let bookArt = {};
-function bookPic(t) { // [picture, silhouette]
-  if (bookArt[t]) return bookArt[t];
-  const c = sprite(isBossPage(t) ? t : SPR_OF[t]).nm[0];
-  return bookArt[t] = [c, ART.px(c.width, c.height, g => { g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#6a5a44'; g.fillRect(0, 0, c.width, c.height); })];
+const bookSpr = t => sprite(isBossPage(t) ? t : SPR_OF[t]);
+const sepia = c => ART.px(c.width, c.height, g => { g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#9a7e58'; g.fillRect(0, 0, c.width, c.height); });
+let bookIcons = {};
+// a margin sketch: the sprite redrawn in sepia ink, outlines dark and the body cross-hatched
+const TELL = { boom: ['Fuse', 'fuse lit, so run'], maw: ['Inhale', 'breathing in'], weaver: ['Crouch', 'about to leap'], eclipse: ['Stunned', 'stunned, for a moment'] };
+function inkSketch(c) {
+  const out = ART.px(c.width, c.height, g => g.drawImage(c, 0, 0)), g = out.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; const p = i / 4, x = p % c.width, y = (p / c.width) | 0, l = (a[i] * 3 + a[i + 1] * 6 + a[i + 2]) / 10;
+    const col = l < 34 ? [90, 58, 34] : l < 90 ? ((x + y) % 2 ? [138, 106, 72] : [184, 154, 110]) : l < 160 ? ((x + y) % 2 ? [184, 154, 110] : [216, 188, 138]) : [228, 206, 160];
+    a[i] = col[0]; a[i + 1] = col[1]; a[i + 2] = col[2]; a[i + 3] = 255; }
+  g.putImageData(d, 0, 0); return out;
 }
-// one spread: [left page html, right page html]. Spread 0 is the title page and the contents.
+function sketchFig(t, unknown) {
+  const sp = bookSpr(t), three = !unknown && !!TELL[t], img = unknown ? plateSil(t) : inkSketch(sp.nm[three ? 2 : 1]), z = Math.max(1, Math.min(4, Math.floor(Math.min(120 / img.width, 84 / img.height))));
+  return '<figure class="bk-sketch' + (unknown ? ' unk' : '') + '"><img alt="" width="' + img.width * z + '" height="' + img.height * z + '" src="' + img.toDataURL() + '"><figcaption>' + (unknown ? 'something like this, from a distance' : three ? TELL[t][1] : 'sketched from life') + '</figcaption></figure>';
+}
+// the index shows each creature small, and each boss by the relic it leaves behind (a whole boss won't fit in a line)
+const bookIcon = (t, k) => { const key = t + (k ? 1 : 0); if (!bookIcons[key]) { const r = ART.RELICS[t], c = r ? ART.px(r.width, 11, g => g.drawImage(r, 0, 0)) : bookSpr(t).nm[0]; bookIcons[key] = k ? c : sepia(c); } return bookIcons[key]; };
+const plateSil = t => bookIcons['sil' + t] || (bookIcons['sil' + t] = sepia(bookSpr(t).nm[0]));
+const idxImg = c => iconImg(c, Math.max(1, Math.floor(24 / Math.max(c.width, c.height))));
+// ink pips out of five for a number on a scale, and tally marks for how many you've squashed
+const pips = (v, lo, hi) => { const n = Math.max(1, Math.min(5, Math.round(1 + 4 * (Math.log(Math.max(lo, v)) - Math.log(lo)) / (Math.log(hi) - Math.log(lo))))); return '<span class="bk-pips">' + [0, 1, 2, 3, 4].map(i => '<i' + (i < n ? ' class="on"' : '') + '></i>').join('') + '</span>'; };
+function tally(n) {
+  const groups = Math.min(5, Math.floor(n / 5)), rest = n >= 30 ? 0 : n % 5, w = groups * 9 + rest * 2 + 2;
+  if (!n) return '<span class="bk-n2">none yet</span>';
+  const img = ART.px(Math.max(4, w), 8, (c, dot, box) => { let x = 1; const k = '#3a2a1a';
+    for (let g = 0; g < groups; g++) { for (let i = 0; i < 4; i++) box(x + i * 2, 1, 1, 6, k); for (let i = 0; i < 8; i++) dot(x - 1 + i, 6 - Math.round(i * 5 / 7), '#7a1024'); x += 9; }
+    for (let i = 0; i < rest; i++) box(x + i * 2, 1, 1, 6, k); });
+  return '<img class="bk-tally" alt="" width="' + img.width * 2 + '" height="16" src="' + img.toDataURL() + '">' + (n >= 30 ? '<span class="bk-n2"> and then some (' + num(n) + ')</span>' : '');
+}
+// one spread: [left page, right page]. Spread 0 is Glim's title page and foreword; after that, one creature per spread.
 function bookSpread(i) {
-  if (i === 0) return ['<div class="bk-title"><h3>The Bestiary</h3><p>Being a true account of the things that come out after dark, written down by Glim (and corrected, where necessary, by Glim).</p><p class="bk-dim">A page fills in once you\'ve met its creature properly. Numbers are for the start of a night; everything gets tougher as it goes on.</p></div>',
-    '<div class="bk-toc"><b>Contents</b>' + BESTIARY.map(([t, name], j) => '<button data-go-page="' + (j + 1) + '"' + (foeKnown(t) ? '' : ' class="unk"') + '>' + (foeKnown(t) ? name : '???') + '<i>' + (j + 1) + '</i></button>').join('') + '</div>'];
-  const [t, name, lore, weak, tip] = BESTIARY[i - 1], k = foeKnown(t), boss = isBossPage(t), [pic, sil] = bookPic(t), sc = Math.max(1, Math.floor((boss ? 120 : 84) / Math.max(pic.width, pic.height)));
+  if (i === 0) {
+    const known = BESTIARY.filter(([t]) => foeKnown(t)).length, all = Object.values(save.stats.foes || {}).reduce((a, b) => a + b, 0);
+    return ['<div class="bk-title"><div class="bk-frame"><canvas class="bk-glim" width="120" height="120"></canvas><h3>The Bestiary</h3><span class="bk-rule"></span><p class="bk-by">set down by Glim,<br>keeper of the Haven</p><p class="bk-by">Being a true account of the things that creep, flutter and loom in the Hollow after dark</p></div></div>',
+      '<h4>A word first</h4><p class="bk-lore">Everything in these pages wants your light. I have written down what I know of each, which is more than they would like.</p>' +
+      '<p>A page fills in once you\'ve met its creature properly. Poke the picture to watch it flinch, or let it fall and get up again.</p><span class="bk-rule"></span>' +
+      '<table class="bk-st"><tr><td>Pages filled</td><td>' + known + ' of ' + BESTIARY.length + '</td></tr><tr><td>Squashed in all</td><td>' + num(all) + '</td></tr></table>' +
+      '<p class="bk-n2" style="margin-top:14px;text-align:center">Numbers are for the start of a night. Everything gets tougher as it goes on.</p><span class="bk-foot">~ i ~</span>'];
+  }
+  const [t, name, lore, weak, tip] = BESTIARY[i - 1], k = foeKnown(t), boss = isBossPage(t);
   let rows;
-  if (boss) { const bi = BOSS_KEYS.indexOf(t), B = BOSSES[bi], hm = bi === 5 ? .8 : 1; rows = [['Health', BOSS_HP.map(h => num(Math.round(h * hm))).join(' / ')], ['', 'first / middle / last'], ['Speed', B.sp ? B.sp : 'walks your trail'], ['Bite', B.dmg], ['Beaten', num((save.stats.bossKills || {})[B.name] || 0)]]; }
-  else { const d = ET[t]; rows = [['Health', d.hp], ['Speed', d.sp || 'stays put'], ['Bite', d.dmg || 'none, it steals'], ['Squashed', num((save.stats.foes || {})[t] || 0)]]; }
-  const left = '<div class="bk-pic">' + iconImg(k ? pic : sil, sc) + '</div><h3>' + (k ? name : '???') + '</h3><span class="bk-kind">' + (boss ? 'Boss' : 'Creature of the night') + '</span>' +
-    (k ? '<table class="bk-st">' + rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</table>' : '');
-  const right = k ? '<p class="bk-lore">' + lore + '</p><h4>Weakness</h4><p>' + weak + '</p><h4>Tip</h4><p>' + tip + '</p>' : '<p class="bk-lore">' + (boss ? 'Beat it to fill in this page.' : 'Squash one to fill in this page.') + '</p>';
+  if (!k) rows = '';
+  else if (boss) { const bi = BOSS_KEYS.indexOf(t), B = BOSSES[bi], hm = bi === 5 ? .8 : 1;
+    rows = '<tr><td>Health</td><td>' + BOSS_HP.map(h => num(Math.round(h * hm))).join(' · ') + '</td></tr><tr><td></td><td class="bk-n2">first · middle · last</td></tr>' +
+      '<tr><td>Speed</td><td>' + (B.sp ? pips(B.sp, 30, 80) + B.sp : '<span class="bk-n2">walks your trail</span>') + '</td></tr><tr><td>Bite</td><td>' + pips(B.dmg, 6, 26) + B.dmg + '</td></tr><tr><td>Beaten</td><td>' + tally((save.stats.bossKills || {})[B.name] || 0) + '</td></tr>'; }
+  else { const d = ET[t];
+    rows = '<tr><td>Health</td><td>' + pips(d.hp, 7, 150) + d.hp + '</td></tr><tr><td>Speed</td><td>' + (d.sp ? pips(d.sp, 40, 235) + d.sp : '<span class="bk-n2">stays put</span>') + '</td></tr>' +
+      '<tr><td>Bite</td><td>' + (d.dmg ? pips(d.dmg, 6, 16) + d.dmg : '<span class="bk-n2">none, it steals</span>') + '</td></tr><tr><td>Squashed</td><td>' + tally((save.stats.foes || {})[t] || 0) + '</td></tr>'; }
+  const acts = k ? '<div class="bk-acts"><button data-act="idle">Idle</button><button data-act="hurt">Flinch</button>' + (TELL[t] ? '<button data-act="tell">' + TELL[t][0] + '</button>' : '') + '<button data-act="fall">Fall</button></div>' : '';
+  const left = '<div class="bk-plate" title="' + (k ? 'Poke it' : '') + '"><canvas width="250" height="178" role="img" aria-label="' + (k ? name + ', moving' : 'An unknown creature') + '"></canvas><span class="bk-fig">Fig. ' + i + '</span></div>' + acts +
+    '<h3>' + (k ? name : '???') + '</h3><span class="bk-kind">' + (boss ? 'a great beast of the night' : 'a creature of the night') + '</span>' + (k ? '<table class="bk-st">' + rows + '</table>' : '') + '<span class="bk-foot">~ ' + (i * 2) + ' ~</span>';
+  const right = k ? '<p class="bk-lore">' + lore + '</p><span class="bk-rule"></span><h4>' + iconImg(ART.BOOK.weak, 2) + 'Weakness</h4><p>' + weak + '</p><h4>' + iconImg(ART.BOOK.tip, 2) + 'Tip</h4><p>' + tip + '</p>' + sketchFig(t) + '<span class="bk-foot">~ ' + (i * 2 + 1) + ' ~</span>'
+    : '<p class="bk-lore">Not yet seen. ' + (boss ? 'Beat it, and I\'ll tell you what I know.' : 'Squash one, and I\'ll tell you what I know.') + '</p><span class="bk-rule"></span>' + sketchFig(t, true) + '<span class="bk-foot">~ ' + (i * 2 + 1) + ' ~</span>';
   return [left, right];
+}
+// a live specimen on its plate: idles through its frames, flinches when poked, falls when asked and then gets back up.
+// It uses the same flinch and fall the game does, drawn into the plate's own canvas.
+function specimen(cv, t, known) {
+  const c = cv.getContext('2d'), sp = bookSpr(t), boss = isBossPage(t), fly = /^(dart|ghost|jar|drone|drag)$/.test(t), W = cv.width, H = cv.height;
+  const img0 = sp.nm[0], sc = Math.max(1, Math.floor(Math.min((W - 40) / img0.width, (H - 50) / img0.height, boss ? 4 : 6)));
+  let mode = 'idle', mt = 0, bits = [], T0 = 0; const st = boss ? FALL.boss : FALL[t] || FALL.wisp;
+  const set = m => { mode = m; mt = 0; if (m === 'fall') for (const [vx, vy, l, col, sz] of fallBits(st[0], ET[t] ? ET[t].col : '#8a1424')) bits.push({ x: W / 2, y: H * .55, vx: vx * .5, vy: vy * .5, life: l, max: l, col, s: sz }); };
+  const draw = dt => {
+    T0 += dt; mt += dt; c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = false;
+    const gy = H - 26, x = W / 2, h = img0.height * sc, y = (fly ? gy - h / 2 - 22 + Math.sin(T0 * 3) * 4 : gy - h / 2);
+    // ground: an inked hatch and a soft shadow
+    c.fillStyle = 'rgba(90,58,34,.22)'; c.beginPath(); c.ellipse(x, gy, img0.width * sc * .42, 6, 0, 0, TAU); c.fill();
+    c.fillStyle = '#8a6a48'; for (let i = -6; i <= 6; i++) { const hx = Math.round(x + i * 12); c.fillRect(hx, gy + 8 + (i % 2), 6, 2); }
+    if (!known) { drawPose(c, plateSil(t), x, y, sc, false, { a: .85 }); return; }
+    let fr = Math.floor(T0 * sp.fps) % 2;
+    if (mode === 'tell') { fr = 2; if (mt > 1.3) set('idle'); }
+    if (mode === 'idle' || mode === 'tell') { const v = mode === 'tell' && t === 'boom' && Math.floor(mt * 14) % 2 ? sp.fl : sp.nm; drawPose(c, v[Math.min(fr, v.length - 1)], x, y, sc, false, mode === 'tell' && t !== 'eclipse' ? { dx: Math.sin(mt * 60) * .4 } : {}); }
+    else if (mode === 'hurt') { const k = Math.max(0, 1 - mt / (HURT_T * 1.6)); drawPose(c, mt < .08 ? sp.fl[fr] : sp.nm[fr], x, y, sc, false, flinchPose(boss ? 'boss' : t, k, 1)); if (k <= 0) set('idle'); }
+    else if (mode === 'fall') { const max = st[1] * 1.4; drawFall(c, { img: sp.nm[fr], fl: sp.fl[fr], x, y, s: sc, flip: false, st: st[0], t: Math.min(mt, max) / 1.4, max: st[1], dir: 1, pud: st[0] === 'splat' || st[0] === 'melt', pcol: PUDDLE[t] || '#5a3a22' }); if (mt > max + .7) set('back'); }
+    else if (mode === 'back') { const k = Math.min(1, mt / .5); drawPose(c, sp.nm[fr], x, y + (1 - k) * 10, sc, false, { a: k, sy: .7 + .3 * k, sx: 1.2 - .2 * k }); if (k >= 1) set('idle'); }
+    for (const b of bits) { b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vx *= 1 - 3 * dt; b.vy *= 1 - 3 * dt; if (b.life > 0) { c.globalAlpha = b.life / b.max; c.fillStyle = b.col; const z = b.s * 1.5; c.fillRect(Math.round(b.x - z / 2), Math.round(b.y - z / 2), z, z); } }
+    c.globalAlpha = 1; bits = bits.filter(b => b.life > 0);
+  };
+  return { draw, set: m => { sfx(m === 'fall' ? 'kill' : m === 'hurt' ? 'hit' : 'select'); set(m); } };
 }
 let bookAt = 0;
 function openBook() {
-  const n = BESTIARY.length + 1;
-  const ov = hubPanel('book', 'The Bestiary', '<div class="bk"><div class="bk-spread"><div class="bk-page bk-l"></div><div class="bk-page bk-r"></div></div>' +
-    '<div class="bk-nav"><button class="btn ghost small" data-prev aria-label="Previous page">‹ Back</button><span class="bk-n" aria-live="polite"></span><button class="btn small" data-go aria-label="Next page">Next ›</button></div></div>', 'big bookPanel');
-  const spread = ov.querySelector('.bk-spread'), L = ov.querySelector('.bk-l'), R = ov.querySelector('.bk-r'), prev = ov.querySelector('[data-prev]'), next = ov.querySelector('[data-go]'), cnt = ov.querySelector('.bk-n');
-  let busy = false;
-  const fill = () => { const [l, r] = bookSpread(bookAt); L.innerHTML = l; R.innerHTML = r; cnt.textContent = bookAt ? bookAt + ' of ' + (n - 1) : 'Contents'; prev.disabled = !bookAt; next.disabled = bookAt >= n - 1;
-    R.querySelectorAll('[data-go-page]').forEach(b => b.onclick = () => turn(+b.dataset.goPage)); };
-  // turning a page: a leaf lifts off one side and swings over to the other, showing the new page on its back
+  const n = BESTIARY.length + 1, known = BESTIARY.filter(([t]) => foeKnown(t)).length;
+  const idx = '<nav class="bk-idx" aria-label="Index"><h3>Index</h3><span class="bk-got">' + known + ' of ' + BESTIARY.length + ' known</span><div class="bk-idx-l">' +
+    '<button data-go-page="0">' + idxImg(ART.BOOK.tip) + '<span>A word first</span></button>' +
+    BESTIARY.map(([t, name], j) => (j === 0 ? '<div class="bk-idx-g">Creatures</div>' : j === 14 ? '<div class="bk-idx-g">Bosses</div>' : '') +
+      '<button data-go-page="' + (j + 1) + '"' + (foeKnown(t) ? '' : ' class="unk"') + ' aria-label="' + (foeKnown(t) ? name : 'Unknown') + '">' + idxImg(bookIcon(t, foeKnown(t))) + '<span>' + (foeKnown(t) ? name : '???') + '</span></button>').join('') + '</div></nav>';
+  const ov = hubPanel('book', 'The Bestiary', '<div class="bk">' + idx + '<div><div class="bk-book"><span class="bk-rib"></span><div class="bk-spread"><div class="bk-page bk-l"></div><div class="bk-page bk-r"></div></div></div>' +
+    '<div class="bk-nav"><button class="btn ghost small" data-prev aria-label="Previous page">‹ Back</button><span class="bk-n" aria-live="polite"></span><button class="btn small" data-go aria-label="Next page">Next ›</button></div></div></div>', 'big bookPanel');
+  const panel = ov.querySelector('.bookPanel'), spread = ov.querySelector('.bk-spread'), L = ov.querySelector('.bk-l'), R = ov.querySelector('.bk-r'), prev = ov.querySelector('[data-prev]'), next = ov.querySelector('[data-go]'), cnt = ov.querySelector('.bk-n');
+  let busy = false, want = -1, spec = null, glim = null;
+  // the live pictures: whatever plate is on the left page, and Glim on the title page
+  const wire = root => {
+    spec = null; glim = null; const cv = root.querySelector('.bk-plate canvas');
+    if (cv && bookAt > 0) { const t = BESTIARY[bookAt - 1][0], kn = foeKnown(t); spec = specimen(cv, t, kn);
+      if (kn) { root.querySelector('.bk-plate').onclick = () => spec.set('hurt'); root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => spec.set(b.dataset.act)); } }
+    const gc = root.querySelector('.bk-glim'); if (gc) glim = gc.getContext('2d');
+  };
+  const fill = () => {
+    const [l, r] = bookSpread(bookAt); L.innerHTML = l; R.innerHTML = r; wire(L);
+    cnt.textContent = !bookAt ? 'A word first' : foeKnown(BESTIARY[bookAt - 1][0]) ? BESTIARY[bookAt - 1][1] : 'Page ' + (bookAt * 2);
+    prev.disabled = !bookAt; next.disabled = bookAt >= n - 1;
+    ov.querySelectorAll('.bk-idx [data-go-page]').forEach(b => { const on = +b.dataset.goPage === bookAt; b.setAttribute('aria-current', on); if (!on) return;
+      const l = b.parentElement; if (b.offsetTop < l.scrollTop || b.offsetTop + b.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = b.offsetTop - l.clientHeight / 2;
+      if (b.offsetLeft < l.scrollLeft || b.offsetLeft + b.offsetWidth > l.scrollLeft + l.clientWidth) l.scrollLeft = b.offsetLeft - l.clientWidth / 2; });
+  };
+  // turning a page: a leaf lifts off one side and swings over the spine, showing the new page on its back
   const turn = to => {
-    if (busy || to === bookAt || to < 0 || to >= n) return; const fwd = to > bookAt, [nl, nr] = bookSpread(to);
+    if (busy) { want = to; return; } // a click mid-turn waits for this turn to finish
+    if (to === bookAt || to < 0 || to >= n) return; const fwd = to > bookAt, [nl, nr] = bookSpread(to);
     sfx('select');
     if (reduceMotion || spread.offsetWidth < 560) { bookAt = to; fill(); spread.classList.remove('bk-fade'); void spread.offsetWidth; spread.classList.add('bk-fade'); return; }
-    busy = true; const leaf = document.createElement('div'); leaf.className = 'bk-leaf ' + (fwd ? 'fwd' : 'back');
-    leaf.innerHTML = '<div class="bk-page bk-face">' + (fwd ? R.innerHTML : L.innerHTML) + '</div><div class="bk-page bk-face bk-back">' + (fwd ? nl : nr) + '</div>';
-    spread.appendChild(leaf); if (fwd) R.innerHTML = nr; else L.innerHTML = nl;
+    busy = true; const leaf = document.createElement('div'), front = document.createElement('div'), back = document.createElement('div'), from = fwd ? R : L;
+    leaf.className = 'bk-leaf ' + (fwd ? 'fwd' : 'back'); front.className = 'bk-page bk-face ' + (fwd ? 'bk-r' : 'bk-l'); back.className = 'bk-page bk-face bk-back ' + (fwd ? 'bk-l' : 'bk-r');
+    while (from.firstChild) front.appendChild(from.firstChild); // the page that lifts is the real one, so its picture keeps moving as it turns
+    back.innerHTML = fwd ? nl : nr; leaf.append(front, back); spread.appendChild(leaf);
+    if (fwd) R.innerHTML = nr; else L.innerHTML = nl;
+    { const host = fwd ? back : L, fc = host.querySelector('.bk-plate canvas'), was = spec; // and the page coming into view is already alive
+      if (fc && to > 0) { const t2 = BESTIARY[to - 1][0], s2 = specimen(fc, t2, foeKnown(t2)); spec = { draw: dt => { s2.draw(dt); if (was) was.draw(dt); }, set: () => {} }; }
+      const gc = host.querySelector('.bk-glim'); if (gc) glim = gc.getContext('2d'); }
     void leaf.offsetWidth; leaf.classList.add('go'); // a forced layout first, so the swing animates from flat
-    setTimeout(() => { bookAt = to; fill(); leaf.remove(); busy = false; }, 560);
+    setTimeout(() => { bookAt = to; fill(); leaf.remove(); busy = false; if (want >= 0) { const w = want; want = -1; turn(w); } }, 620);
   };
   prev.onclick = () => turn(bookAt - 1); next.onclick = () => turn(bookAt + 1);
-  ov.querySelector('.bookPanel').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); turn(bookAt + 1); } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); turn(bookAt - 1); } });
+  ov.querySelectorAll('.bk-idx [data-go-page]').forEach(b => b.onclick = () => turn(+b.dataset.goPage));
+  panel.addEventListener('keydown', e => {
+    if (e.target.closest('.bk-idx')) { // up and down walk the index (left and right on phones, where it lies flat)
+      const d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!d) return; e.preventDefault();
+      const bs = [...ov.querySelectorAll('.bk-idx [data-go-page]')], b = bs[Math.max(0, Math.min(bs.length - 1, bs.indexOf(e.target.closest('button')) + d))]; if (b) { b.focus(); turn(+b.dataset.goPage); } return; } if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); turn(bookAt + 1); } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); turn(bookAt - 1); } });
   fill();
+  // the plates move at about 30 frames a second while the book is open
+  let last = performance.now();
+  const tick = setInterval(() => { if (!panel.isConnected) { clearInterval(tick); return; } const now = performance.now(), dt = Math.min(.1, (now - last) / 1000); last = now;
+    if (spec) spec.draw(dt);
+    if (glim) { const g = ART.GLIM, f = g[Math.floor(now / 500) % 2], z = 3; glim.clearRect(0, 0, 120, 120); glim.imageSmoothingEnabled = false; glim.drawImage(f, Math.round(60 - f.width * z / 2), Math.round(110 - f.height * z), f.width * z, f.height * z); }
+  }, 33);
+  window.__book = { turn, get at() { return bookAt; }, get spec() { return spec; } };
 }
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
@@ -3457,6 +3534,99 @@ function kitCSS() {
   `;
 }
 
+// ---------- the Bestiary: an old leather book on cream paper, inked in sepia and red ----------
+const BK_HASH = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const LEATHER = ['#160905', '#26110a', '#361a0f', '#4a2616', '#62351f'];
+const BOOK = {
+  // tiling textures: worn leather, and paper with fibres, flecks and the odd foxing spot
+  leather: px(32, 32, (c, dot) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = BK_HASH(x, y, 1), g = BK_HASH(x >> 2, y >> 2, 2); dot(x, y, LEATHER[r < .08 ? 1 : r > .93 ? 3 : g > .7 ? 3 : 2]); } }),
+  paper: px(48, 48, (c, dot, box) => { box(0, 0, 48, 48, '#ecd6a8');
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const r = BK_HASH(x, y, 3); if (r < .05) dot(x, y, '#e2c895'); else if (r > .965) dot(x, y, '#f4e4c0'); }
+    for (let i = 0; i < 9; i++) { const x = Math.floor(BK_HASH(i, 0, 4) * 46), y = Math.floor(BK_HASH(i, 1, 4) * 47), l = 2 + Math.floor(BK_HASH(i, 2, 4) * 3); for (let j = 0; j < l; j++) dot((x + j) % 48, y, '#ddc28e'); }
+    for (const [x, y] of [[9, 31], [37, 12]]) { dot(x, y, '#d4b27c'); dot(x + 1, y, '#dcbd88'); dot(x, y + 1, '#dcbd88'); } }),
+  // the cover's rim: stitching round the edge and brass caps on the corners (a 9-slice, 8px slices)
+  cover: px(24, 24, (c, dot, box) => {
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (x < 8 || x > 15 || y < 8 || y > 15) dot(x, y, LEATHER[BK_HASH(x, y, 5) < .1 ? 1 : 2]);
+    box(0, 0, 24, 1, '#0a0403'); box(0, 23, 24, 1, '#0a0403'); box(0, 0, 1, 24, '#0a0403'); box(23, 0, 1, 24, '#0a0403'); box(1, 1, 22, 1, LEATHER[4]); box(1, 1, 1, 22, LEATHER[3]);
+    for (let i = 4; i < 20; i += 2) { dot(i, 3, '#b07a44'); dot(i, 20, '#b07a44'); dot(3, i, '#b07a44'); dot(20, i, '#b07a44'); }
+    const cap = (ox, oy, fx, fy) => { const P2 = (x, y, col) => dot(ox + x * fx, oy + y * fy, col);
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (x < 3 || y < 3 || x + y < 7) P2(x, y, x === 0 || y === 0 ? '#ffd27a' : x + y > 7 ? '#6a420e' : '#d8a03a');
+      P2(1, 1, '#fff3c8'); P2(2, 2, '#3a2208'); P2(4, 1, '#a8701c'); P2(1, 4, '#a8701c'); };
+    cap(0, 0, 1, 1); cap(23, 0, -1, 1); cap(0, 23, 1, -1); cap(23, 23, -1, -1);
+  }),
+  // a specimen plate: an inked double rule with little squares on the corners (a 9-slice, 4px slices, clear in the middle)
+  plate: px(12, 12, (c, dot, box) => { const k = '#5a3a22', r = '#7a1024'; box(1, 1, 10, 1, k); box(1, 10, 10, 1, k); box(1, 1, 1, 10, k); box(10, 1, 1, 10, k); box(3, 3, 6, 1, k); box(3, 8, 6, 1, k); box(3, 3, 1, 6, k); box(8, 3, 1, 6, k);
+    for (const [x, y] of [[0, 0], [10, 0], [0, 10], [10, 10]]) { box(x, y, 2, 2, r); } }),
+  // ornaments in red and sepia ink
+  rule: bake({ k: '#5a3a22', r: '#7a1024' }, ['..kk..............r..............kk..', '.k..kkkkkkkkkkkkkrrrkkkkkkkkkkkkk..k.', '..kk..............r..............kk..'], null),
+  corner: bake({ k: '#8a6a48', r: '#7a1024' }, ['kkkkkkk.', 'k.......', 'k.rr....', 'k.r.....', 'k.......', 'k.......', 'k.......', '........'], null),
+  weak: bake({ r: '#7a1024', k: '#3a2a1a' }, ['...rrrrr...', '..r..r..r..', '.r...r...r.', 'r....r....r', 'r.........r', 'rrrr.k.rrrr', 'r.........r', 'r....r....r', '.r...r...r.', '..r..r..r..', '...rrrrr...'], null),
+  tip: bake({ y: '#f2c14e', o: '#e08a1c', w: '#fff3c8', k: '#5a3a22', c: '#e8e0c8' }, ['....y....', '...yoy...', '...ywy...', '....o....', '...ccc...', '...ccc...', '...ccc...', '...ccc...', '..kkkkk..', '.kkkkkkk.'], null),
+  ribbon: px(7, 46, (c, dot, box) => { box(1, 0, 5, 44, '#8a1424'); box(1, 0, 1, 44, '#c8283c'); box(5, 0, 1, 44, '#5a0a14'); for (let y = 4; y < 44; y += 6) dot(3, y, '#a81c30'); box(1, 44, 2, 2, '#8a1424'); box(4, 44, 2, 2, '#8a1424'); dot(0, 0, '#3a0408'); dot(6, 0, '#3a0408'); }),
+  mark: bake({ y: '#f2c14e', Y: '#a8701c' }, ['yyyyy', 'yyyyy', 'yyyyy', 'yyyyy', 'yyyyy', 'yY.Yy', 'y...y'], '#3a2208'),
+  pipOn: bake({ k: '#5a1c10' }, ['.kkk.', 'kkkkk', 'kkkkk', 'kkkkk', '.kkk.'], null),
+  pipOff: bake({ k: '#b89a6e' }, ['.kkk.', 'k...k', 'k...k', 'k...k', '.kkk.'], null),
+  edge: px(4, 9, (c, dot, box) => { for (let y = 0; y < 9; y++) box(0, y, 4, 1, y % 2 ? '#c8aa7a' : '#ecd6a8'); box(0, 8, 4, 1, '#2a160c'); }),
+};
+function bookCSS() {
+  const t = (img, k) => 'url(' + uri(img) + ') 0 0/' + img.width * (k || U) + 'px ' + img.height * (k || U) + 'px';
+  return `
+  .bookPanel{--bk-ink:#3a2a1a;--bk-red:#7a1024;--bk-sep:#8a6a48}
+  .bk{display:grid;grid-template-columns:176px minmax(0,1fr);gap:12px;text-align:left}.bk>*{min-width:0}
+  .bk-idx{background:${t(BOOK.leather)};image-rendering:pixelated;border-style:solid;border-image:url(${uri(BOOK.cover)}) 8 / 24px round;padding:14px 8px 12px;display:flex;flex-direction:column;min-height:0;max-height:560px}
+  .bk-idx h3{margin:0 0 2px;font-size:22px;font-weight:400;color:#f2c14e;text-align:center;letter-spacing:.08em;text-shadow:2px 2px 0 #0a0403}
+  .bk-idx .bk-got{text-align:center;color:#c8a070;font-size:16px;margin-bottom:6px}
+  .bk-idx-l{position:relative;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px;scrollbar-width:thin;scrollbar-color:#62351f #160905}
+  .bk-idx-g{color:#b07a44;font-size:15px;text-transform:uppercase;letter-spacing:.12em;margin:6px 4px 2px}
+  .bk-idx button{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:6px;width:100%;background:none;border:0;padding:2px 6px 2px 4px;font:inherit;font-size:17px;color:#ecd6a8;text-align:left;cursor:pointer;position:relative}
+  .bk-idx button img{display:block;margin:auto;image-rendering:pixelated}
+  .bk-idx button.unk{color:#8a6a48}.bk-idx button:hover,.bk-idx button:focus-visible{background:#4a2616;outline:none}
+  .bk-idx button[aria-current="true"]{background:#62351f;color:#fff4d8}
+  .bk-idx button[aria-current="true"]::after{content:"";position:absolute;right:-10px;top:50%;width:${5 * U}px;height:${7 * U}px;margin-top:${-3.5 * U}px;background:${t(BOOK.mark)};image-rendering:pixelated}
+  .bk-book{position:relative;background:${t(BOOK.leather)};image-rendering:pixelated;border-style:solid;border-image:url(${uri(BOOK.cover)}) 8 / 24px round;padding:12px 12px 22px}
+  .bk-book::after{content:"";position:absolute;left:24px;right:24px;bottom:8px;height:${9 * 1.5}px;background:url(${uri(BOOK.edge)}) 0 0/${4 * 1.5}px ${9 * 1.5}px repeat-x;image-rendering:pixelated}
+  .bk-rib{position:absolute;top:2px;left:calc(50% - ${3.5 * U}px);width:${7 * U}px;height:${46 * U}px;background:${t(BOOK.ribbon)};image-rendering:pixelated;z-index:3;pointer-events:none}
+  .bk-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;perspective:1800px;z-index:1}
+  .bk-page{position:relative;background:#ecd6a8 ${t(BOOK.paper)};background-repeat:repeat;image-rendering:pixelated;color:var(--bk-ink);padding:18px 20px 30px;font-size:18px;line-height:1.25;overflow:hidden;min-height:470px}
+  .bk-page::before,.bk-page::after{content:"";position:absolute;width:${8 * U}px;height:${8 * U}px;background:${t(BOOK.corner)};image-rendering:pixelated;opacity:.8}
+  .bk-page::before{top:8px;left:8px}.bk-page::after{bottom:8px;right:8px;transform:scale(-1,-1)}
+  .bk-r{display:flex;flex-direction:column}.bk-l{box-shadow:inset -18px 0 18px -14px rgba(90,58,34,.7),inset 6px 0 0 -2px #c8aa7a}.bk-r{box-shadow:inset 18px 0 18px -14px rgba(90,58,34,.7),inset -6px 0 0 -2px #c8aa7a}
+  .bk-page h3{font-size:32px;font-weight:400;margin:2px 0 0;color:var(--bk-red);text-align:center;letter-spacing:.05em;line-height:1}
+  .bk-page h4{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:400;margin:12px 0 3px;color:var(--bk-red);text-transform:uppercase;letter-spacing:.1em}
+  .bk-page h4 img{display:block}
+  .bk-page p{margin:3px 0;color:var(--bk-ink);font-size:18px}
+  .bk-rule{display:block;margin:6px auto;width:${38 * 2}px;height:${3 * 2}px;background:url(${uri(BOOK.rule)}) 0 0/100% 100%;image-rendering:pixelated}
+  .bk-plate{position:relative;margin:0 auto;width:250px;height:178px;border-style:solid;border-image:url(${uri(BOOK.plate)}) 4 / 12px stretch;image-rendering:pixelated;cursor:pointer}
+  .bk canvas{position:static;inset:auto;touch-action:auto}.bk-plate canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.bk-glim{width:120px;height:120px;image-rendering:pixelated}
+  .bk-fig{position:absolute;left:12px;bottom:6px;font-size:15px;color:var(--bk-sep)}
+  .bk-acts{display:flex;justify-content:center;gap:4px;margin:6px 0 2px}
+  .bk-acts button{background:none;border:0;border-bottom:2px solid transparent;font:inherit;font-size:17px;color:var(--bk-sep);padding:0 6px;cursor:pointer}
+  .bk-acts button:hover,.bk-acts button:focus-visible{color:var(--bk-red);border-bottom-color:var(--bk-red);outline:none}
+  .bk-kind{display:block;text-align:center;color:var(--bk-sep);font-size:16px}
+  .bk-st{margin:6px auto 0;border-collapse:collapse;font-size:18px}.bk-st td{padding:1px 6px;vertical-align:middle}.bk-st td:first-child{color:var(--bk-sep);text-align:right}
+  .bk-pips{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}.bk-pips i{width:${5 * 2}px;height:${5 * 2}px;background:url(${uri(BOOK.pipOff)}) 0 0/100% 100%;image-rendering:pixelated}.bk-pips i.on{background-image:url(${uri(BOOK.pipOn)})}
+  .bk-n2{color:var(--bk-sep);font-size:16px}
+  .bk-tally{display:block;image-rendering:pixelated}
+  .bk-sketch{margin:auto 6px 22px auto;padding-top:10px;transform:rotate(-4deg);text-align:center}.bk-sketch img{display:block;margin:0 auto;image-rendering:pixelated}.bk-sketch.unk img{opacity:.4}.bk-sketch figcaption{color:var(--bk-sep);font-size:15px;font-style:italic;margin-top:2px}
+  .bk-lore{font-style:italic;color:#4a3622 !important}
+  .bk-lore::first-letter{float:left;font-size:54px;line-height:.8;color:var(--bk-red);font-style:normal;margin:4px 6px 0 0;text-shadow:2px 2px 0 #d8bc8a}
+  .bk-foot{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:var(--bk-sep);font-size:16px}
+  .bk-title{display:flex;align-items:center;justify-content:center;height:100%;padding:6px 4px}.bk-frame{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px 16px 26px;border-style:solid;border-image:url(${uri(BOOK.plate)}) 4 / 12px stretch;image-rendering:pixelated}.bk-frame .bk-by+.bk-by{font-style:italic;max-width:220px;margin-top:4px}
+  .bk-title h3{font-size:42px}.bk-title .bk-by{color:var(--bk-sep);font-size:17px}
+  .bk-leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.45,.05,.3,1);z-index:2}
+  .bk-leaf.fwd{right:0;transform-origin:left center}.bk-leaf.fwd.go{transform:rotateY(-180deg)}
+  .bk-leaf.back{left:0;transform-origin:right center}.bk-leaf.back.go{transform:rotateY(180deg)}
+  .bk-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.bk-back{transform:rotateY(180deg)}
+  .bk-leaf .bk-face::selection{background:none}
+  .bk-leaf.fwd .bk-face:first-child{box-shadow:inset 18px 0 30px -10px rgba(60,30,10,.5)}.bk-leaf.back .bk-face:first-child{box-shadow:inset -18px 0 30px -10px rgba(60,30,10,.5)}
+  .bk-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.bk-n{color:var(--dim);font-size:18px}
+  .bk-fade .bk-page{animation:bkFade .3s ease}@keyframes bkFade{from{opacity:.25}to{opacity:1}}
+  @media (max-width:720px){.bk{grid-template-columns:minmax(0,1fr)}.bk-plate{max-width:100%}.bk-idx{max-height:none;padding:10px 8px}.bk-idx-l{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:4px;padding-bottom:4px}.bk-idx-g{display:none}
+    .bk-idx button{grid-template-columns:26px;justify-items:center;width:auto;padding:4px}.bk-idx button span{display:none}.bk-idx button[aria-current="true"]::after{display:none}
+    .bk-spread{grid-template-columns:1fr}.bk-page{min-height:0}.bk-rib{display:none}.bk-l{box-shadow:inset 0 -10px 14px -10px rgba(90,58,34,.6)}.bk-r{box-shadow:none}}
+  `;
+}
+
 // ---------- big stations and scenery for the walkable Hollow ----------
 const blob = (g, pts, r0, r1, ch) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; for (let t = 0; t <= 1; t += .02) { const k = (i + t) / (pts.length - 1), r = r0 + (r1 - r0) * k; ell(g, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r, ch); } } };
 const bez = (p0, p1, p2, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]; });
@@ -4056,7 +4226,7 @@ const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 
-return { MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES, TROPHY, RELICS };
+return { MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES, TROPHY, RELICS, BOOK, bookCSS, GLIM };
 })();
 /* ART:END */
 const shadeCache = {};
@@ -4395,8 +4565,9 @@ function sprite(name) {
   return s;
 }
 // draws a sprite centred on x, y, s world units per art pixel
+const frameOf = (sp, fr, e) => { const v = e && e.flash > 0 ? sp.fl : e && e.frz > 0 ? sp.ice : e && e.elite ? sp.el : sp.nm; return v[Math.min(fr, v.length - 1)]; };
 function blit(sp, fr, x, y, s, flip, e, alpha) {
-  const v = e && e.flash > 0 ? sp.fl : e && e.frz > 0 ? sp.ice : e && e.elite ? sp.el : sp.nm, c = v[Math.min(fr, v.length - 1)], w = c.width * s, h = c.height * s;
+  const c = frameOf(sp, fr, e), w = c.width * s, h = c.height * s;
   ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1); if (alpha !== undefined) ctx.globalAlpha = alpha;
   ctx.drawImage(c, -w / 2, -h / 2, w, h); ctx.restore();
 }
@@ -4431,6 +4602,87 @@ SPRITES.shrine = { r0: 24, px: PX, fps: 3, ol: '#070908',
       '...BBBBBBBBBBBBBBBmBBBBB...'];
   })
 };
+/* ---------- how creatures react: a flinch when a hit lands and a short fall when they go down ----------
+   Both stay small on purpose: a flinch lasts about a tenth of a second and a fall under half a second, and only a few dozen
+   falls play at once, so a wave going down reads as a crowd dropping without burying the field. The Bestiary plays the same
+   ones on its pages (it calls flinchPose, fallPose and drawFall with its own canvas). */
+const HURT_T = .14, FALL_MAX = 40, BOSS_SPR = ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'];
+// how each one flinches: squish (soft bodies splay), jolt (shells rattle), tilt (fliers get knocked aside), puff (swells up)
+const FLINCH = { wisp: ['squish', 1], dart: ['tilt', 1.2], brute: ['squish', .6], spit: ['jolt', 1], split: ['squish', 1.1], mini: ['squish', 1.2], boom: ['puff', 1], ghost: ['tilt', .8], jar: ['tilt', 1],
+  gloomling: ['squish', 1.2], drone: ['tilt', 1], burrow: ['jolt', 1], shield: ['jolt', .5], drag: ['tilt', 1.1], boss: ['squish', .25] };
+// and how each one goes down: [style, seconds]. A frozen one always shatters; a boss collapses.
+const FALL = { wisp: ['splat', .34], dart: ['spin', .4], brute: ['deflate', .5], spit: ['flip', .44], split: ['pop', .26], mini: ['splat', .28], boom: ['pop', .24], ghost: ['dust', .5], jar: ['tumble', .46],
+  gloomling: ['melt', .44], drone: ['spin', .38], burrow: ['sink', .46], shield: ['topple', .5], drag: ['spin', .36], frozen: ['shatter', .42], boss: ['collapse', .9] };
+// poses: sx, sy scale about the feet; rot turns about the middle (or the feet, with foot); dx, dy shift in art pixels;
+// a fades; cut hides whatever sinks below the feet; white draws the flash frame; pud leaves a puddle
+function flinchPose(kind, k, dir) { // k runs from 1 (just hit) down to 0
+  const [st, amt] = FLINCH[kind] || FLINCH.wisp, w = Math.sin((1 - k) * Math.PI * 3) * k; // a little wobble that dies away
+  if (st === 'squish') return { sx: 1 + .26 * amt * k - .06 * amt * w, sy: 1 - .22 * amt * k + .06 * amt * w, dx: dir * 1.4 * k };
+  if (st === 'jolt') return { sx: 1 + .05 * amt * k, sy: 1 - .04 * amt * k, dx: dir * (Math.floor((1 - k) * 7) % 2 ? -1.2 : 1.6) * amt * k };
+  if (st === 'tilt') return { rot: dir * .5 * amt * k, dy: -1.6 * k, dx: dir * 1.2 * k };
+  return { sx: 1 + .2 * k + .06 * w, sy: 1 + .2 * k + .06 * w }; // puff
+}
+const easeOut = k => 1 - (1 - k) * (1 - k);
+function fallPose(st, k, dir, h) { // k runs from 0 to 1; h is the sprite's height in art pixels
+  const fade = from => 1 - Math.max(0, (k - from) / (1 - from));
+  switch (st) {
+    case 'splat': { const q = Math.min(1, k * 2.6); return { sx: 1 + .6 * q, sy: Math.max(.16, 1 - .84 * q), a: fade(.4), white: k < .12, pud: 1 }; }
+    case 'pop': return { sx: 1 + .5 * easeOut(k), sy: 1 + .5 * easeOut(k), a: 1 - k * k, white: k < .4 };
+    case 'flip': return { dy: -h * .7 * 4 * k * (1 - k), rot: dir * Math.PI * Math.min(1, k * 1.7), a: fade(.55), white: k < .1 };
+    case 'spin': return { rot: dir * k * TAU * 1.4, sx: 1 - .55 * k, sy: 1 - .55 * k, dy: h * .5 * k, a: 1 - k * k, white: k < .1 };
+    case 'tumble': return { rot: dir * k * TAU * .8, sx: 1 - .3 * k, sy: 1 - .3 * k, dx: dir * h * .4 * k, dy: h * .6 * k * k, a: fade(.4), white: k < .1 };
+    case 'deflate': { const q = easeOut(Math.min(1, k * 1.4)); return { sy: 1 - .62 * q, sx: 1 + .26 * q + Math.sin(k * 26) * .05 * (1 - k), a: fade(.55), white: k < .1 }; }
+    case 'dust': return { dy: -h * .6 * k, sx: 1 - .35 * k, sy: 1 + .15 * k, a: (1 - k) * .9, white: k < .08 };
+    case 'melt': return { sy: Math.max(.05, 1 - .95 * easeOut(k)), sx: 1 + .55 * k, a: fade(.6), pud: 1 };
+    case 'sink': return { dy: h * 1.05 * easeOut(k), dx: Math.sin(k * 40) * .6 * (1 - k), cut: 1, white: k < .1 };
+    case 'topple': { const q = Math.min(1, k * 2.2), b = q * q + (q >= 1 ? Math.sin(Math.min(1, (k - .45) * 5) * Math.PI) * -.12 : 0); // its legs give out and it pitches forward onto its shield
+      return { rot: dir * .32 * b, foot: 1, pv: dir * .42, sy: 1 - .28 * q * q, sx: 1 + .08 * q, a: fade(.6), white: k < .1 }; }
+    case 'collapse': return { dx: Math.sin(k * 70) * 2.2 * (1 - k), sy: 1 - .55 * easeOut(k), sx: 1 + .14 * k, a: 1 - Math.pow(k, 1.6), white: k < .5 && Math.floor(k * 16) % 2 === 0 };
+  }
+  return { a: 1 - k };
+}
+// draws one frame (img, a baked canvas) centred on x, y at s units per art pixel, in pose o
+function drawPose(c, img, x, y, s, flip, o) {
+  const w = img.width * s, h = img.height * s, a = o.a === undefined ? 1 : o.a; if (a <= 0) return;
+  c.save(); c.imageSmoothingEnabled = false; c.globalAlpha *= Math.min(1, a); c.translate(x, y + h / 2); // to the feet
+  if (o.cut) { c.beginPath(); c.rect(-w * 2, -h * 3, w * 4, h * 3); c.clip(); }
+  c.translate((o.dx || 0) * s, (o.dy || 0) * s);
+  if (o.rot && !o.foot) { c.translate(0, -h / 2); c.rotate(o.rot); c.translate(0, h / 2); } else if (o.rot) { const pv = (o.pv || 0) * w; c.translate(pv, 0); c.rotate(o.rot); c.translate(-pv, 0); }
+  c.scale((o.sx || 1) * (flip ? -1 : 1), o.sy || 1); c.drawImage(img, -w / 2, -h, w, h); c.restore();
+}
+// a fall: f = { img, fl (flash frame), x, y, s, flip, st, t, max, dir, col }
+function drawFall(c, f) {
+  const k = Math.min(1, f.t / f.max), h = f.img.height;
+  if (f.pud) { const pa = Math.max(0, 1 - f.t / (f.max + .3)) * .55; if (pa > 0) { c.save(); c.globalAlpha *= pa; c.fillStyle = f.pcol; c.beginPath(); c.ellipse(f.x, f.y + h * f.s * .48, f.img.width * f.s * .5 * (.6 + Math.min(1, k * 2) * .5), h * f.s * .12, 0, 0, TAU); c.fill(); c.restore(); } }
+  if (f.st === 'shatter') { // four pieces of ice fly apart and drop
+    const w = f.img.width, hw = w >> 1, hh = h >> 1; c.save(); c.imageSmoothingEnabled = false; c.globalAlpha *= 1 - k * k;
+    for (let i = 0; i < 4; i++) { const ix = i & 1, iy = i >> 1, vx = (ix ? 1 : -1) * (14 + i * 3), vy = (iy ? -4 : -18) + 60 * k, px = f.x + ((ix ? hw : 0) - w / 2) * f.s + vx * k * f.s * .5, py = f.y + ((iy ? hh : 0) - h / 2) * f.s + vy * k * f.s * .5;
+      c.save(); c.translate(px + hw * f.s / 2, py + hh * f.s / 2); c.rotate((ix ? 1 : -1) * k * 2.4); if (f.flip) c.scale(-1, 1); c.drawImage(f.img, ix * hw, iy * hh, hw, hh, -hw * f.s / 2, -hh * f.s / 2, hw * f.s, hh * f.s); c.restore(); }
+    c.restore(); return;
+  }
+  const o = fallPose(f.st, k, f.dir, h); if (k >= 1) return;
+  drawPose(c, o.white && f.fl ? f.fl : f.img, f.x, f.y, f.s, f.flip, o);
+}
+// a few specks to go with a fall (the Bestiary uses these too): [vx, vy, life, colour, size]
+function fallBits(st, col) {
+  const b = [], n = (k, fn) => { for (let i = 0; i < k; i++) b.push(fn(i)); };
+  if (st === 'dust') n(5, () => [rand(-30, 30), rand(-70, -30), rand(.4, .7), '#dfe6ff', rand(2, 3.5)]);
+  else if (st === 'tumble') n(4, () => [rand(-60, 60), rand(-40, 20), rand(.3, .6), '#3a3260', rand(2.5, 4)]);
+  else if (st === 'topple') n(5, () => [rand(-80, 80), rand(-30, 0), rand(.3, .5), '#8a7a66', rand(3, 4.5)]);
+  else if (st === 'sink') n(5, () => [rand(-70, 70), rand(-50, -10), rand(.25, .45), '#6a4026', rand(2.5, 4)]);
+  else if (st === 'pop' || st === 'splat') n(4, () => { const a = rand(0, TAU); return [Math.cos(a) * 110, Math.sin(a) * 110, rand(.2, .35), col, rand(2, 3.5)]; });
+  else if (st === 'shatter') n(6, () => { const a = rand(0, TAU); return [Math.cos(a) * 140, Math.sin(a) * 140, rand(.25, .4), '#dff7ff', rand(2, 3.5)]; });
+  return b;
+}
+const PUDDLE = { wisp: '#5a0c22', mini: '#1a4a20', gloomling: '#1a0830' };
+function fallFrom(e) {
+  if (e.under || falls.length >= FALL_MAX || !P || (e.x - P.x) ** 2 + (e.y - P.y) ** 2 > (viewR() * 1.3) ** 2) return; // off screen, nobody sees it
+  const sp = sprite(e.boss ? BOSS_SPR[e.kind] : SPR_OF[e.type]), frozen = !e.boss && e.frz > 0, [st, max] = e.boss ? FALL.boss : frozen ? FALL.frozen : FALL[e.type] || FALL.wisp;
+  const fr = Math.min(e.boss ? 0 : e.lastFr || 0, sp.nm.length - 1), f = { img: (frozen ? sp.ice : sp.nm)[fr], fl: sp.fl[fr], x: e.x, y: e.y, s: sp.px * e.r / sp.r0, flip: P.x < e.x, st, t: 0, max, dir: e.x >= P.x ? 1 : -1 };
+  if (st === 'splat' || st === 'melt') { f.pud = 1; f.pcol = PUDDLE[e.type] || '#20101a'; }
+  falls.push(f);
+  if (parts.length < 450) for (const [vx, vy, l, col, sz] of fallBits(st, e.col)) parts.push({ x: e.x, y: e.y, vx, vy, life: l, max: l, col, s: sz });
+}
 const SPR_OF = { wisp: 'tick', dart: 'gnat', brute: 'toad', spit: 'beetle', split: 'brood', mini: 'grub', boom: 'puff', ghost: 'moth', jar: 'jar', gloomling: 'gloomling', drone: 'drone', burrow: 'mole', shield: 'stag', drag: 'dragon' };
 function drawEnemy(e) {
   const r = e.r, left = P.x < e.x;
@@ -4451,7 +4703,9 @@ function drawEnemy(e) {
     if (e.type === 'burrow' && e.mode === 'dive') y += r * .5 * (1 - e.t / .35);
     const frozen = e.frz > 0; if (frozen) fr = e.lastFr || 0; else e.lastFr = fr; // frozen solid: hold the pose it was in, wings and all
     if (sp.hop) { if (!frozen) e.lastHop = Math.abs(Math.sin((T * sp.fps + e.ph) * Math.PI / 2)) * r * .22; y -= e.lastHop || 0; }
-    blit(sp, fr, e.x, y, s, flip, look, e.type === 'ghost' && e.mode !== 'lunge' ? .86 : undefined);
+    const al = e.type === 'ghost' && e.mode !== 'lunge' ? .86 : undefined;
+    if (e.hurt > 0 && !frozen) { const o = flinchPose(e.type, e.hurt / HURT_T, e.hdir || 1); if (al) o.a = al; drawPose(ctx, frameOf(sp, fr, look), e.x, y, s, flip, o); }
+    else blit(sp, fr, e.x, y, s, flip, look, al);
     if (e.type === 'boom' && e.fuse > 0) { ctx.strokeStyle = 'rgba(255,123,59,' + (1 - e.fuse) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, 88, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,123,59,.12)'; ctx.fill(); }
     // a shieldback's plate side, shown as a pale arc so you can see which way it can't be hit
     if (e.type === 'shield') { ctx.strokeStyle = 'rgba(228,238,242,.4)'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(e.x, e.y, r * 1.3, (e.hd || 0) - 1.1, (e.hd || 0) + 1.1); ctx.stroke(); }
@@ -4514,6 +4768,7 @@ function drawBoss(e, left) {
   }
   if (k === 3) { if (e.mode === 'crouch') fr = 2; if (e.mode === 'leap') sx = sy = 1.18; }
   if (k === 4) { flip = left; al = e.stun > 0 ? .5 : .94; }
+  if (e.hurt > 0) { const o = flinchPose('boss', e.hurt / HURT_T, e.hdir || 1); sx *= o.sx; sy *= o.sy; }
   ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); blit(sp, fr, 0, 0, s, flip, look, al); ctx.restore();
   if (k === 0 && e.mode === 'slam') { ctx.strokeStyle = 'rgba(190,150,255,.6)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * (1.3 + (1 - e.ct / .75) * .9), 0, TAU); ctx.stroke(); }
   if (k === 1 && e.belly) { const gs = 14 + e.belly * 5; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow('#ffe9a0'), x + (flip ? 1 : -1) * r * .25 - gs, y - gs, gs * 2, gs * 2); ctx.globalCompositeOperation = 'source-over'; }
@@ -4631,7 +4886,8 @@ function render() {
     ctx.beginPath(); for (let i = 0; i < 8; i++) { const an = i / 8 * TAU; ctx.moveTo(w.x, w.y); ctx.lineTo(w.x + Math.cos(an) * w.r, w.y + Math.sin(an) * w.r); } ctx.stroke();
     ctx.beginPath(); ctx.arc(w.x, w.y, w.r * .62, 0, TAU); ctx.stroke(); ctx.beginPath(); ctx.arc(w.x, w.y, w.r * .32, 0, TAU); ctx.stroke();
   }
-  // enemies
+  // falls (under the living), then enemies
+  for (const f of falls) if (vis(f.x, f.y, f.img.width * f.s)) drawFall(ctx, f);
   if (boss && boss.mode === 'warp') drawWarp(boss);
   for (const e of enemies) if (vis(e.x, e.y, e.boss ? 700 : e.r * 2)) {
     // a warping boss shrinks away into the ground (or the wormhole), then pops up a bit big
@@ -4911,7 +5167,7 @@ function toMenu() {
 
 // ---- the Haven ----
 function hubInit() {
-  const k = document.createElement('style'); k.textContent = ART.kitCSS(); document.head.appendChild(k);
+  const k = document.createElement('style'); k.textContent = ART.kitCSS() + ART.bookCSS(); document.head.appendChild(k);
   hollow = ART.mountHaven($('haven'), hubUI, { keys: window, lit: stationOpen, bugOpen: b => hasBug(b === 'firefly' ? 'glow' : b),
     placeOpen, news: p => save.met && (p.npc ? hasNews(p.npc) : p.station === 'road' ? roadNews() : false), look: wearing, lifting: k => !save.lift[k], warmth: havenWarmth }); hollow.active(false);
   $('hubGear').innerHTML = iconImg(ART.ICO.gear, 2); $('hubGear').onclick = openSettings;
@@ -5646,7 +5902,7 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 window.__glow = { sprite, SPRITES, get dmgDone() { return dmgDone; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, hasNews, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
+  get kills() { return kills; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, hasNews, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };
 })();

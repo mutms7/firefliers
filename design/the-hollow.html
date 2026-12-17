@@ -704,6 +704,99 @@ function kitCSS() {
   `;
 }
 
+// ---------- the Bestiary: an old leather book on cream paper, inked in sepia and red ----------
+const BK_HASH = (x, y, s) => { let h = (x * 374761393 + y * 668265263 + s * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+const LEATHER = ['#160905', '#26110a', '#361a0f', '#4a2616', '#62351f'];
+const BOOK = {
+  // tiling textures: worn leather, and paper with fibres, flecks and the odd foxing spot
+  leather: px(32, 32, (c, dot) => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const r = BK_HASH(x, y, 1), g = BK_HASH(x >> 2, y >> 2, 2); dot(x, y, LEATHER[r < .08 ? 1 : r > .93 ? 3 : g > .7 ? 3 : 2]); } }),
+  paper: px(48, 48, (c, dot, box) => { box(0, 0, 48, 48, '#ecd6a8');
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) { const r = BK_HASH(x, y, 3); if (r < .05) dot(x, y, '#e2c895'); else if (r > .965) dot(x, y, '#f4e4c0'); }
+    for (let i = 0; i < 9; i++) { const x = Math.floor(BK_HASH(i, 0, 4) * 46), y = Math.floor(BK_HASH(i, 1, 4) * 47), l = 2 + Math.floor(BK_HASH(i, 2, 4) * 3); for (let j = 0; j < l; j++) dot((x + j) % 48, y, '#ddc28e'); }
+    for (const [x, y] of [[9, 31], [37, 12]]) { dot(x, y, '#d4b27c'); dot(x + 1, y, '#dcbd88'); dot(x, y + 1, '#dcbd88'); } }),
+  // the cover's rim: stitching round the edge and brass caps on the corners (a 9-slice, 8px slices)
+  cover: px(24, 24, (c, dot, box) => {
+    for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) if (x < 8 || x > 15 || y < 8 || y > 15) dot(x, y, LEATHER[BK_HASH(x, y, 5) < .1 ? 1 : 2]);
+    box(0, 0, 24, 1, '#0a0403'); box(0, 23, 24, 1, '#0a0403'); box(0, 0, 1, 24, '#0a0403'); box(23, 0, 1, 24, '#0a0403'); box(1, 1, 22, 1, LEATHER[4]); box(1, 1, 1, 22, LEATHER[3]);
+    for (let i = 4; i < 20; i += 2) { dot(i, 3, '#b07a44'); dot(i, 20, '#b07a44'); dot(3, i, '#b07a44'); dot(20, i, '#b07a44'); }
+    const cap = (ox, oy, fx, fy) => { const P2 = (x, y, col) => dot(ox + x * fx, oy + y * fy, col);
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (x < 3 || y < 3 || x + y < 7) P2(x, y, x === 0 || y === 0 ? '#ffd27a' : x + y > 7 ? '#6a420e' : '#d8a03a');
+      P2(1, 1, '#fff3c8'); P2(2, 2, '#3a2208'); P2(4, 1, '#a8701c'); P2(1, 4, '#a8701c'); };
+    cap(0, 0, 1, 1); cap(23, 0, -1, 1); cap(0, 23, 1, -1); cap(23, 23, -1, -1);
+  }),
+  // a specimen plate: an inked double rule with little squares on the corners (a 9-slice, 4px slices, clear in the middle)
+  plate: px(12, 12, (c, dot, box) => { const k = '#5a3a22', r = '#7a1024'; box(1, 1, 10, 1, k); box(1, 10, 10, 1, k); box(1, 1, 1, 10, k); box(10, 1, 1, 10, k); box(3, 3, 6, 1, k); box(3, 8, 6, 1, k); box(3, 3, 1, 6, k); box(8, 3, 1, 6, k);
+    for (const [x, y] of [[0, 0], [10, 0], [0, 10], [10, 10]]) { box(x, y, 2, 2, r); } }),
+  // ornaments in red and sepia ink
+  rule: bake({ k: '#5a3a22', r: '#7a1024' }, ['..kk..............r..............kk..', '.k..kkkkkkkkkkkkkrrrkkkkkkkkkkkkk..k.', '..kk..............r..............kk..'], null),
+  corner: bake({ k: '#8a6a48', r: '#7a1024' }, ['kkkkkkk.', 'k.......', 'k.rr....', 'k.r.....', 'k.......', 'k.......', 'k.......', '........'], null),
+  weak: bake({ r: '#7a1024', k: '#3a2a1a' }, ['...rrrrr...', '..r..r..r..', '.r...r...r.', 'r....r....r', 'r.........r', 'rrrr.k.rrrr', 'r.........r', 'r....r....r', '.r...r...r.', '..r..r..r..', '...rrrrr...'], null),
+  tip: bake({ y: '#f2c14e', o: '#e08a1c', w: '#fff3c8', k: '#5a3a22', c: '#e8e0c8' }, ['....y....', '...yoy...', '...ywy...', '....o....', '...ccc...', '...ccc...', '...ccc...', '...ccc...', '..kkkkk..', '.kkkkkkk.'], null),
+  ribbon: px(7, 46, (c, dot, box) => { box(1, 0, 5, 44, '#8a1424'); box(1, 0, 1, 44, '#c8283c'); box(5, 0, 1, 44, '#5a0a14'); for (let y = 4; y < 44; y += 6) dot(3, y, '#a81c30'); box(1, 44, 2, 2, '#8a1424'); box(4, 44, 2, 2, '#8a1424'); dot(0, 0, '#3a0408'); dot(6, 0, '#3a0408'); }),
+  mark: bake({ y: '#f2c14e', Y: '#a8701c' }, ['yyyyy', 'yyyyy', 'yyyyy', 'yyyyy', 'yyyyy', 'yY.Yy', 'y...y'], '#3a2208'),
+  pipOn: bake({ k: '#5a1c10' }, ['.kkk.', 'kkkkk', 'kkkkk', 'kkkkk', '.kkk.'], null),
+  pipOff: bake({ k: '#b89a6e' }, ['.kkk.', 'k...k', 'k...k', 'k...k', '.kkk.'], null),
+  edge: px(4, 9, (c, dot, box) => { for (let y = 0; y < 9; y++) box(0, y, 4, 1, y % 2 ? '#c8aa7a' : '#ecd6a8'); box(0, 8, 4, 1, '#2a160c'); }),
+};
+function bookCSS() {
+  const t = (img, k) => 'url(' + uri(img) + ') 0 0/' + img.width * (k || U) + 'px ' + img.height * (k || U) + 'px';
+  return `
+  .bookPanel{--bk-ink:#3a2a1a;--bk-red:#7a1024;--bk-sep:#8a6a48}
+  .bk{display:grid;grid-template-columns:176px minmax(0,1fr);gap:12px;text-align:left}.bk>*{min-width:0}
+  .bk-idx{background:${t(BOOK.leather)};image-rendering:pixelated;border-style:solid;border-image:url(${uri(BOOK.cover)}) 8 / 24px round;padding:14px 8px 12px;display:flex;flex-direction:column;min-height:0;max-height:560px}
+  .bk-idx h3{margin:0 0 2px;font-size:22px;font-weight:400;color:#f2c14e;text-align:center;letter-spacing:.08em;text-shadow:2px 2px 0 #0a0403}
+  .bk-idx .bk-got{text-align:center;color:#c8a070;font-size:16px;margin-bottom:6px}
+  .bk-idx-l{position:relative;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding-right:2px;scrollbar-width:thin;scrollbar-color:#62351f #160905}
+  .bk-idx-g{color:#b07a44;font-size:15px;text-transform:uppercase;letter-spacing:.12em;margin:6px 4px 2px}
+  .bk-idx button{display:grid;grid-template-columns:26px 1fr;align-items:center;gap:6px;width:100%;background:none;border:0;padding:2px 6px 2px 4px;font:inherit;font-size:17px;color:#ecd6a8;text-align:left;cursor:pointer;position:relative}
+  .bk-idx button img{display:block;margin:auto;image-rendering:pixelated}
+  .bk-idx button.unk{color:#8a6a48}.bk-idx button:hover,.bk-idx button:focus-visible{background:#4a2616;outline:none}
+  .bk-idx button[aria-current="true"]{background:#62351f;color:#fff4d8}
+  .bk-idx button[aria-current="true"]::after{content:"";position:absolute;right:-10px;top:50%;width:${5 * U}px;height:${7 * U}px;margin-top:${-3.5 * U}px;background:${t(BOOK.mark)};image-rendering:pixelated}
+  .bk-book{position:relative;background:${t(BOOK.leather)};image-rendering:pixelated;border-style:solid;border-image:url(${uri(BOOK.cover)}) 8 / 24px round;padding:12px 12px 22px}
+  .bk-book::after{content:"";position:absolute;left:24px;right:24px;bottom:8px;height:${9 * 1.5}px;background:url(${uri(BOOK.edge)}) 0 0/${4 * 1.5}px ${9 * 1.5}px repeat-x;image-rendering:pixelated}
+  .bk-rib{position:absolute;top:2px;left:calc(50% - ${3.5 * U}px);width:${7 * U}px;height:${46 * U}px;background:${t(BOOK.ribbon)};image-rendering:pixelated;z-index:3;pointer-events:none}
+  .bk-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;perspective:1800px;z-index:1}
+  .bk-page{position:relative;background:#ecd6a8 ${t(BOOK.paper)};background-repeat:repeat;image-rendering:pixelated;color:var(--bk-ink);padding:18px 20px 30px;font-size:18px;line-height:1.25;overflow:hidden;min-height:470px}
+  .bk-page::before,.bk-page::after{content:"";position:absolute;width:${8 * U}px;height:${8 * U}px;background:${t(BOOK.corner)};image-rendering:pixelated;opacity:.8}
+  .bk-page::before{top:8px;left:8px}.bk-page::after{bottom:8px;right:8px;transform:scale(-1,-1)}
+  .bk-r{display:flex;flex-direction:column}.bk-l{box-shadow:inset -18px 0 18px -14px rgba(90,58,34,.7),inset 6px 0 0 -2px #c8aa7a}.bk-r{box-shadow:inset 18px 0 18px -14px rgba(90,58,34,.7),inset -6px 0 0 -2px #c8aa7a}
+  .bk-page h3{font-size:32px;font-weight:400;margin:2px 0 0;color:var(--bk-red);text-align:center;letter-spacing:.05em;line-height:1}
+  .bk-page h4{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:400;margin:12px 0 3px;color:var(--bk-red);text-transform:uppercase;letter-spacing:.1em}
+  .bk-page h4 img{display:block}
+  .bk-page p{margin:3px 0;color:var(--bk-ink);font-size:18px}
+  .bk-rule{display:block;margin:6px auto;width:${38 * 2}px;height:${3 * 2}px;background:url(${uri(BOOK.rule)}) 0 0/100% 100%;image-rendering:pixelated}
+  .bk-plate{position:relative;margin:0 auto;width:250px;height:178px;border-style:solid;border-image:url(${uri(BOOK.plate)}) 4 / 12px stretch;image-rendering:pixelated;cursor:pointer}
+  .bk canvas{position:static;inset:auto;touch-action:auto}.bk-plate canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.bk-glim{width:120px;height:120px;image-rendering:pixelated}
+  .bk-fig{position:absolute;left:12px;bottom:6px;font-size:15px;color:var(--bk-sep)}
+  .bk-acts{display:flex;justify-content:center;gap:4px;margin:6px 0 2px}
+  .bk-acts button{background:none;border:0;border-bottom:2px solid transparent;font:inherit;font-size:17px;color:var(--bk-sep);padding:0 6px;cursor:pointer}
+  .bk-acts button:hover,.bk-acts button:focus-visible{color:var(--bk-red);border-bottom-color:var(--bk-red);outline:none}
+  .bk-kind{display:block;text-align:center;color:var(--bk-sep);font-size:16px}
+  .bk-st{margin:6px auto 0;border-collapse:collapse;font-size:18px}.bk-st td{padding:1px 6px;vertical-align:middle}.bk-st td:first-child{color:var(--bk-sep);text-align:right}
+  .bk-pips{display:inline-flex;gap:3px;vertical-align:middle;margin-right:6px}.bk-pips i{width:${5 * 2}px;height:${5 * 2}px;background:url(${uri(BOOK.pipOff)}) 0 0/100% 100%;image-rendering:pixelated}.bk-pips i.on{background-image:url(${uri(BOOK.pipOn)})}
+  .bk-n2{color:var(--bk-sep);font-size:16px}
+  .bk-tally{display:block;image-rendering:pixelated}
+  .bk-sketch{margin:auto 6px 22px auto;padding-top:10px;transform:rotate(-4deg);text-align:center}.bk-sketch img{display:block;margin:0 auto;image-rendering:pixelated}.bk-sketch.unk img{opacity:.4}.bk-sketch figcaption{color:var(--bk-sep);font-size:15px;font-style:italic;margin-top:2px}
+  .bk-lore{font-style:italic;color:#4a3622 !important}
+  .bk-lore::first-letter{float:left;font-size:54px;line-height:.8;color:var(--bk-red);font-style:normal;margin:4px 6px 0 0;text-shadow:2px 2px 0 #d8bc8a}
+  .bk-foot{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:var(--bk-sep);font-size:16px}
+  .bk-title{display:flex;align-items:center;justify-content:center;height:100%;padding:6px 4px}.bk-frame{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:22px 16px 26px;border-style:solid;border-image:url(${uri(BOOK.plate)}) 4 / 12px stretch;image-rendering:pixelated}.bk-frame .bk-by+.bk-by{font-style:italic;max-width:220px;margin-top:4px}
+  .bk-title h3{font-size:42px}.bk-title .bk-by{color:var(--bk-sep);font-size:17px}
+  .bk-leaf{position:absolute;top:0;bottom:0;width:50%;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.45,.05,.3,1);z-index:2}
+  .bk-leaf.fwd{right:0;transform-origin:left center}.bk-leaf.fwd.go{transform:rotateY(-180deg)}
+  .bk-leaf.back{left:0;transform-origin:right center}.bk-leaf.back.go{transform:rotateY(180deg)}
+  .bk-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.bk-back{transform:rotateY(180deg)}
+  .bk-leaf .bk-face::selection{background:none}
+  .bk-leaf.fwd .bk-face:first-child{box-shadow:inset 18px 0 30px -10px rgba(60,30,10,.5)}.bk-leaf.back .bk-face:first-child{box-shadow:inset -18px 0 30px -10px rgba(60,30,10,.5)}
+  .bk-nav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.bk-n{color:var(--dim);font-size:18px}
+  .bk-fade .bk-page{animation:bkFade .3s ease}@keyframes bkFade{from{opacity:.25}to{opacity:1}}
+  @media (max-width:720px){.bk{grid-template-columns:minmax(0,1fr)}.bk-plate{max-width:100%}.bk-idx{max-height:none;padding:10px 8px}.bk-idx-l{flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:4px;padding-bottom:4px}.bk-idx-g{display:none}
+    .bk-idx button{grid-template-columns:26px;justify-items:center;width:auto;padding:4px}.bk-idx button span{display:none}.bk-idx button[aria-current="true"]::after{display:none}
+    .bk-spread{grid-template-columns:1fr}.bk-page{min-height:0}.bk-rib{display:none}.bk-l{box-shadow:inset 0 -10px 14px -10px rgba(90,58,34,.6)}.bk-r{box-shadow:none}}
+  `;
+}
+
 // ---------- big stations and scenery for the walkable Hollow ----------
 const blob = (g, pts, r0, r1, ch) => { for (let i = 0; i < pts.length - 1; i++) { const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; for (let t = 0; t <= 1; t += .02) { const k = (i + t) / (pts.length - 1), r = r0 + (r1 - r0) * k; ell(g, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, r, ch); } } };
 const bez = (p0, p1, p2, n = 16) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t; return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]]; });
