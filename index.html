@@ -1218,7 +1218,7 @@ function guardBreak(e, earned) {
 }
 // o (optional): k (sprite), r, life, dmg, wait (hangs still first), acc (speeds up by this much per second, up to vmax),
 // turn (curves, for turnT seconds), home (turns toward you this fast, for homeT seconds)
-function ebullet(x, y, a, sp, o) { if (quietT > 0) return; const b = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, life: 6 }; if (o) Object.assign(b, o); ebullets.push(b); }
+function ebullet(x, y, a, sp, o) { if (quietT > 0) return; sp *= shotK; const b = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, life: 6 }; if (o) Object.assign(b, o); if (b.vmax) b.vmax *= shotK; ebullets.push(b); }
 /* ---------- boss ranged attacks ----------
    On top of its own pattern, every boss has a second clock for shots, beams and lobbed globs, and the Weaver's whole
    pattern is built from them. Beams always show a thin dashed warning line first and lobbed globs mark where they land,
@@ -1230,7 +1230,7 @@ const SHOT_GLOW = { 'Gloom orb': '#c04aff', 'Maw spit': '#ff3a4a', 'Eclipse embe
 // a line attack: a warning line for `warn` seconds, then live for `live`. e: follows that boss. aim/aimT: tracks you at aim rad/s for the first aimT seconds. spin: rad/s.
 function beam(o) { if (quietT > 0) return; beams.push(Object.assign({ len: 800, w: 16, warn: .8, live: .3, off: 0, spin: 0, aim: 0, aimT: 0, t: 0, dmg: 16, col: '255,140,60' }, o)); }
 // a glob lobbed onto a marked spot that bursts there: R blast radius, n shots out in a ring, spawn a creature, web a sticky patch
-function lob(x, y, tx, ty, o) { if (quietT > 0) return; lobs.push(Object.assign({ x0: x, y0: y, tx, ty, t: 0, max: 1.1, R: 70, dmg: 16, n: 8, sp: 110, k: 'Generic shot', col: '#ff4a6a' }, o)); }
+function lob(x, y, tx, ty, o) { if (quietT > 0) return; const l = Object.assign({ x0: x, y0: y, tx, ty, t: 0, max: 1.1, R: 70, dmg: 16, n: 8, sp: 110, k: 'Generic shot', col: '#ff4a6a' }, o); l.sp *= shotK; lobs.push(l); } // it bursts later, so it keeps the speed of the boss that threw it
 const aimOf = (e, lead) => Math.atan2(P.y + mvy * P.speed * (lead || 0) - e.y, P.x + mvx * P.speed * (lead || 0) - e.x);
 function later(e, t, fn) { (e.q || (e.q = [])).push({ t, fn }); }
 function fan(e, n, spread, sp, o) { const a = aimOf(e); for (let i = 0; i < n; i++) ebullet(e.x, e.y, a + (n > 1 ? (i / (n - 1) - .5) * spread : 0), sp, o); }
@@ -1271,64 +1271,74 @@ function weaverMove(e, pw, low) {
   const mv = (low ? WEAVE_LOW : WEAVE)[e.phase++ % (low ? WEAVE_LOW : WEAVE).length], col = BEAM_COL[3], S = 'Weaver needle';
   e.t = WEAVE_T[mv] / Math.sqrt(pw) * (low ? .88 : 1);
   if (mv === 'webs') {
-    const n = e.tier >= 2 ? 4 : 3;
+    const n = by(e, [2, 3, 4]);
     for (let i = 0; i < n; i++) { const a = rand(0, TAU), R = i ? rand(60, 170) : 0; if (webs.length < 10) webs.push({ x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R, r: 72, land: .9, life: 7 }); }
     sfx('zap');
   } else if (mv === 'pounce') { e.mode = 'crouch'; e.ct = .8; e.tx = P.x; e.ty = P.y; sfx('charge'); }
-  else if (mv === 'needles') { const n = low ? 7 : 5; for (let v = 0; v < 3; v++) later(e, v * .28, () => { fan(e, n, .7, 300, { k: S, r: 4 }); sfx('zap'); }); }
-  else if (mv === 'snipe') { for (let i = 0; i < 3; i++) later(e, i * .55, () => beam({ e, a: aimOf(e, .35), off: e.r * .7, len: 1000, w: 12, warn: .6, live: .16, aim: 2.5, aimT: .3, dmg: 15 * pw, col, src: 'silk line' })); sfx('charge'); }
+  else if (mv === 'needles') { const n = by(e, [4, 5, 6]) + (low ? 2 : 0); for (let v = 0; v < by(e, [2, 3, 3]); v++) later(e, v * .28, () => { fan(e, n, .7, 300, { k: S, r: 4 }); sfx('zap'); }); }
+  else if (mv === 'snipe') { for (let i = 0; i < by(e, [2, 3, 4]); i++) later(e, i * .55, () => beam({ e, a: aimOf(e, .35), off: e.r * .7, len: 1000, w: 12, warn: .6, live: .16, aim: 2.5, aimT: .3, dmg: 15 * pw, col, src: 'silk line' })); sfx('charge'); }
   else if (mv === 'eggs') { for (let i = 0; i < 3; i++) { const a = rand(0, TAU), R = i ? rand(110, 190) : 0; lob(e.x, e.y, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R, { k: S, col: '#7de0c0', max: 1.1 + i * .15, R: 72, dmg: 15 * pw, n: 8, sp: 105, spawn: 'gloomling', src: 'egg sac' }); } sfx('charge'); }
   else if (mv === 'cradle') { const a = rand(0, Math.PI); weaveCradle(e, a, pw); if (low) later(e, .75, () => weaveCradle(e, a + Math.PI / 2, pw)); sfx('charge'); }
   else if (mv === 'loom') { // it plants itself and spins silk lines round like spokes, while needles spray out between them
-    e.mode = 'loom'; e.ct = 3.7; const a0 = rand(0, TAU), n = e.tier >= 2 ? 5 : 4, dir = Math.random() < .5 ? 1 : -1;
+    e.mode = 'loom'; e.ct = 3.7; const a0 = rand(0, TAU), n = by(e, [3, 4, 5]), dir = Math.random() < .5 ? 1 : -1;
     for (let i = 0; i < n; i++) beam({ e, a: a0 + i / n * TAU, off: e.r * .6, len: 560, w: 14, warn: 1, live: 2.6, spin: .75 * dir, dmg: 14 * pw, col, src: 'loom', quiet: i > 0 });
-    for (let v = 0; v < 4; v++) later(e, 1 + v * .6, () => ringShots(e.x, e.y, 6, 100, { k: S, r: 4 }));
+    for (let v = 0; v < 4; v++) later(e, 1 + v * .6, () => ringShots(e.x, e.y, by(e, [5, 6, 8]), 100, { k: S, r: 4 }));
     sfx('charge');
-  } else { for (let i = 0; i < 4; i++) ebullet(e.x, e.y, aimOf(e) + (i - 1.5) * .8, 95, { k: S, r: 8, home: 2, homeT: 3, life: 5 }); sfx('zap'); } // silk balls that follow you for a while
+  } else { const n = by(e, [3, 4, 5]); for (let i = 0; i < n; i++) ebullet(e.x, e.y, aimOf(e) + (i - (n - 1) / 2) * .8, 95, { k: S, r: 8, home: 2, homeT: 3, life: 5 }); sfx('zap'); } // silk balls that follow you for a while
 }
 // every boss but the Weaver (whose pattern is all ranged now) adds these on its own clock
 function bossRanged(e, dt, pw, hpf) {
-  const k = e.kind, low = hpf < .5, S = SHOT_OF[k], col = BEAM_COL[k], sp = Math.sqrt(pw);
   if (e.rt === undefined) { e.rt = 3.5; e.ri = 0; }
   if ((e.rt -= dt) > 0) return;
+  rangedMove(e, pw, hpf); e.rt *= by(e, PAT_RT);
+}
+function rangedMove(e, pw, hpf) {
+  const k = e.kind, low = hpf < .5, S = SHOT_OF[k], col = BEAM_COL[k], sp = Math.sqrt(pw), moves = by(e, [2, low ? 3 : 2, 3]); // the last boss uses its third move from the start
   if (k === 0) { // The Gloom: slow orbs that pick up speed, and dark rain once it has split
     e.rt = (low ? 4.6 : 5.6) / sp;
-    if (e.ri++ % 2 === 0 || !e.split) { const a = aimOf(e); for (let i = 0; i < 5; i++) ebullet(e.x, e.y, a + (i - 2) * .32, 60, { k: S, r: 7, acc: .9, vmax: 280 }); sfx('zap'); }
+    if (e.ri++ % 2 === 0 || !e.split) { const a = aimOf(e), n = by(e, [4, 5, 6]); for (let i = 0; i < n; i++) ebullet(e.x, e.y, a + (i - (n - 1) / 2) * .32, 60, { k: S, r: 7, acc: .9, vmax: 280 }); sfx('zap'); }
     else { const n = 2 + e.split; for (let i = 0; i < n; i++) { const a = rand(0, TAU), R = i ? rand(90, 200) : 0; lob(e.x, e.y, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R, { k: S, col: '#b46bff', max: 1.2, R: 70, dmg: 14 * pw, n: 6, sp: 95 }); } sfx('charge'); }
     return;
   }
   if (k === 1) { // The Maw: a tongue that lashes out along a line, bile lobbed where you're heading, and a sweeping gush
     const clamped = e.guard && e.guard.kind === 'back';
     if (e.mode !== 'walk' && !clamped) { e.rt = .4; return; } // it finishes its breath or charge first
-    e.rt = (low ? 3.8 : 4.8) / sp; const m = clamped ? 1 : e.ri++ % (low ? 3 : 2);
+    e.rt = (low ? 3.8 : 4.8) / sp; const m = clamped ? 1 : e.ri++ % moves;
     if (m === 0) { beam({ e, a: aimOf(e), off: e.r * .6, len: 560, w: 30, warn: .75, live: .25, aim: 1.6, aimT: .45, dmg: 18 * pw, col, src: 'tongue' }); sfx('charge'); }
-    else if (m === 1) { const n = e.tier >= 2 ? 3 : 2; for (let i = 0; i < n; i++) lob(e.x, e.y, P.x + mvx * P.speed * .9 + (i ? rand(-90, 90) : 0), P.y + mvy * P.speed * .9 + (i ? rand(-90, 90) : 0), { k: S, col: '#ff5a4a', max: 1 + i * .15, R: 80, dmg: 16 * pw, n: 9, sp: 120, src: 'bile' }); sfx('charge'); }
-    else { const a0 = aimOf(e) - .9, n = e.tier >= 2 ? 18 : 14; for (let i = 0; i < n; i++) later(e, i * .08, () => ebullet(e.x, e.y, a0 + i / (n - 1) * 1.8, 190, { k: S, r: 7 })); sfx('zap'); }
+    else if (m === 1) { const n = by(e, [1, 2, 3]); for (let i = 0; i < n; i++) lob(e.x, e.y, P.x + mvx * P.speed * .9 + (i ? rand(-90, 90) : 0), P.y + mvy * P.speed * .9 + (i ? rand(-90, 90) : 0), { k: S, col: '#ff5a4a', max: 1 + i * .15, R: 80, dmg: 16 * pw, n: 9, sp: 120, src: 'bile' }); sfx('charge'); }
+    else { const a0 = aimOf(e) - .9, n = by(e, [12, 14, 14]); for (let i = 0; i < n; i++) later(e, i * .08, () => ebullet(e.x, e.y, a0 + i / (n - 1) * 1.8, 190, { k: S, r: 7 })); sfx('zap'); }
     return;
   }
   if (k === 2) { // The Eclipse: spiral flares between its beams, sunspots that box you in, and embers that follow you
     e.rt = (low ? 3.6 : 4.6) / sp; let m = e.ri++ % 3;
     if (m === 0 && e.beam !== 0) m = 1;
     if (m === 2 && e.beam === 2) m = 1;
-    if (m === 0) { const arms = low ? 3 : 2, a0 = rand(0, TAU), dir = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 16; i++) later(e, i * .1, () => { for (let j = 0; j < arms; j++) ebullet(e.x, e.y, a0 + dir * i * .22 + j / arms * TAU, 125, { k: S }); }); sfx('zap'); }
-    else if (m === 1) { const a0 = rand(0, TAU); for (let i = 0; i < 4; i++) { const a = a0 + i / 4 * TAU; lob(e.x, e.y, P.x + Math.cos(a) * 150, P.y + Math.sin(a) * 150, { k: S, col: '#ffb347', max: 1.3, R: 75, dmg: 15 * pw, n: 7, sp: 100, src: 'sunspot' }); } sfx('charge'); }
-    else { for (let i = 0; i < (low ? 4 : 3); i++) ebullet(e.x, e.y, aimOf(e) + (i - 1) * .7, 140, { k: S, r: 7, home: 1.7, homeT: 2.4, life: 5 }); sfx('zap'); }
+    if (m === 0) { const arms = by(e, [2, low ? 3 : 2, low ? 3 : 2]), a0 = rand(0, TAU), dir = Math.random() < .5 ? 1 : -1; for (let i = 0; i < 16; i++) later(e, i * .1, () => { for (let j = 0; j < arms; j++) ebullet(e.x, e.y, a0 + dir * i * .22 + j / arms * TAU, 125, { k: S }); }); sfx('zap'); }
+    else if (m === 1) { const a0 = rand(0, TAU), n = by(e, [3, 4, 4]); for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; lob(e.x, e.y, P.x + Math.cos(a) * 150, P.y + Math.sin(a) * 150, { k: S, col: '#ffb347', max: 1.3, R: 75, dmg: 15 * pw, n: 7, sp: 100, src: 'sunspot' }); } sfx('charge'); }
+    else { const n = by(e, [2, 3, 4]) + (low ? 1 : 0); for (let i = 0; i < n; i++) ebullet(e.x, e.y, aimOf(e) + (i - (n - 1) / 2) * .7, 140, { k: S, r: 7, home: 1.7, homeT: 2.4, life: 5 }); sfx('zap'); }
     return;
   }
   if (k === 4) { // The Shade: a shadow lance from behind you, shots that hang and then rush you, and a closing ring
-    e.rt = (low ? 3.6 : 4.6) / sp; const m = e.ri++ % (low ? 3 : 2);
+    e.rt = (low ? 3.6 : 4.6) / sp; const m = e.ri++ % moves;
     if (m === 0) { beam({ e, a: aimOf(e), off: e.r, len: 900, w: 20, warn: .85, live: .3, aim: 2.2, aimT: .5, dmg: 16 * pw, col, src: 'shadow lance' }); sfx('charge'); }
-    else if (m === 1) { for (let v = 0; v < 3; v++) later(e, v * .35, () => { fan(e, 3, .4, 30, { k: S, r: 7, wait: .45, acc: 2.2, vmax: 330 }); sfx('zap'); }); }
-    else { const n = 10, gap = (Math.random() * n) | 0, a0 = rand(0, TAU); for (let i = 0; i < n; i++) if (i !== gap && i !== (gap + 1) % n) { const a = a0 + i / n * TAU; ebullet(P.x + Math.cos(a) * 280, P.y + Math.sin(a) * 280, a + Math.PI, 20, { k: S, r: 7, wait: .7, acc: 1.6, vmax: 200, life: 4 }); } sfx('charge'); }
+    else if (m === 1) { for (let v = 0; v < by(e, [2, 3, 4]); v++) later(e, v * .35, () => { fan(e, 3, .4, 30, { k: S, r: 7, wait: .45, acc: 2.2, vmax: 330 }); sfx('zap'); }); }
+    else { const n = by(e, [9, 10, 12]), hole = by(e, [3, 2, 2]), gap = (Math.random() * n) | 0, a0 = rand(0, TAU); for (let i = 0; i < n; i++) if ((i - gap + n) % n >= hole) { const a = a0 + i / n * TAU; ebullet(P.x + Math.cos(a) * 280, P.y + Math.sin(a) * 280, a + Math.PI, 20, { k: S, r: 7, wait: .7, acc: 1.6, vmax: 200, life: 4 }); } sfx('charge'); }
     return;
   }
   // The Hive: every drone stings at you in turn, honey bombs, and bees that swing out wide and curl back in
-  e.rt = (low ? 3.4 : 4.4) / sp; const m = e.ri++ % (low ? 3 : 2);
+  e.rt = (low ? 3.4 : 4.4) / sp; const m = e.ri++ % moves;
   if (m === 0) { let i = 0; for (const dr of e.slots) if (dr && !dr.dead) { const d0 = dr; later(e, .12 * i++, () => { if (!d0.dead) ebullet(d0.x, d0.y, Math.atan2(P.y - d0.y, P.x - d0.x), 200, { k: S, r: 5 }); }); } if (!i) fan(e, 5, .6, 170, { k: S, r: 5 }); sfx('zap'); }
-  else if (m === 1) { for (let i = 0; i < 2; i++) lob(e.x, e.y, P.x + mvx * P.speed * .8 + rand(-70, 70), P.y + mvy * P.speed * .8 + rand(-70, 70), { k: S, col: '#ffc93b', max: 1.1 + i * .2, R: 75, dmg: 14 * pw, n: 6, sp: 130, src: 'honey bomb' }); sfx('charge'); }
-  else { const a = aimOf(e); for (let i = 0; i < 10; i++) ebullet(e.x, e.y, a + (i % 2 ? 1 : -1) * (.9 + (i >> 1) * .14), 150, { k: S, r: 5, turn: (i % 2 ? -1 : 1) * 1.1, turnT: 1.3, life: 4 }); sfx('zap'); }
+  else if (m === 1) { for (let i = 0; i < by(e, [1, 2, 2]); i++) lob(e.x, e.y, P.x + mvx * P.speed * .8 + rand(-70, 70), P.y + mvy * P.speed * .8 + rand(-70, 70), { k: S, col: '#ffc93b', max: 1.1 + i * .2, R: 75, dmg: 14 * pw, n: 6, sp: 130, src: 'honey bomb' }); sfx('charge'); }
+  else { const a = aimOf(e), n = by(e, [8, 10, 12]); for (let i = 0; i < n; i++) ebullet(e.x, e.y, a + (i % 2 ? 1 : -1) * (.9 + (i >> 1) * .14), 150, { k: S, r: 5, turn: (i % 2 ? -1 : 1) * 1.1, turnT: 1.3, life: 4 }); sfx('zap'); }
 }
-function bossAI(e, dt, dx, dy, d) {
+// A boss's patterns depend on when it shows up. The first one you meet (on a starting build) fires sparser, slower volleys with
+// wider gaps and fewer moves; the second is the baseline; the last fires denser, quicker volleys and uses every move from the start.
+// by(e, [first, second, last]) picks the value for this boss's slot. Health and guards scale separately (BOSS_HP, GUARD_AT).
+const by = (e, a) => a[Math.min(e.tier, 2)];
+const PAT_SHOT = [.9, 1, 1.08], PAT_RT = [1.1, 1, .92];
+let shotK = 1; // boss shots fly at this multiple of their listed speed, set while a boss is acting
+function bossAI(e, dt, dx, dy, d) { shotK = by(e, PAT_SHOT); try { return bossBrain(e, dt, dx, dy, d); } finally { shotK = 1; } }
+function bossBrain(e, dt, dx, dy, d) {
   const k = e.kind, pw = pwOf(e), hpf = e.hp / e.maxhp;
   if (e.pop > 0) e.pop -= dt;
   if (e.mode === 'warp') {
@@ -1351,7 +1361,7 @@ function bossAI(e, dt, dx, dy, d) {
       burst(e.x, e.y, e.col, 30, 260); sfx('boom');
     }
     if (e.echo > 0) { e.echo -= dt; if (e.echo <= 0) gloomShock(e, pw); }
-    if (e.mode === 'slam') { e.ct -= dt; if (e.ct <= 0) { e.mode = 'walk'; gloomShock(e, pw); if (hpf < .5) e.echo = Math.max(e.echo, GLOOM_GAP); } return [0, 0]; }
+    if (e.mode === 'slam') { e.ct -= dt; if (e.ct <= 0) { e.mode = 'walk'; gloomShock(e, pw); if (e.tier > 0 && hpf < by(e, [0, .5, .75])) e.echo = Math.max(e.echo, GLOOM_GAP); } return [0, 0]; }
     e.t -= dt;
     if (e.t <= 0) {
       e.phase++; e.t = 3.6;
@@ -1363,7 +1373,7 @@ function bossAI(e, dt, dx, dy, d) {
 
   if (k === 1) { // The Maw: inhales to drag you in and eat your fireflies, then spits and charges
     if (e.guard && e.guard.kind === 'back') { // clamped shut: it plants itself, turns slowly after you, and spits short fans
-      e.t -= dt; if (e.t <= 0) { e.t = 1.7; const a0 = e.face; for (let i = -1; i <= 1; i++) ebullet(e.x, e.y, a0 + i * .22, 150 * Math.min(1.4, pw)); sfx('zap'); }
+      e.t -= dt; if (e.t <= 0) { e.t = 1.7; const a0 = e.face, h = by(e, [1, 1, 2]); for (let i = -h; i <= h; i++) ebullet(e.x, e.y, a0 + i * .22, 150 * Math.min(1.4, pw)); sfx('zap'); }
       return [0, 0];
     }
     if (e.mode === 'inhale') {
@@ -1421,7 +1431,7 @@ function bossAI(e, dt, dx, dy, d) {
     const pt = pathBehind(e.gap), q = Math.min(1, dt * 10); e.x += (pt.x - e.x) * q; e.y += (pt.y - e.y) * q;
     e.t -= dt;
     if (e.t <= 0) {
-      e.phase++; e.t = 3.3 / Math.sqrt(pw); const n = e.tier >= 2 ? 8 : 6, off = rand(0, TAU);
+      e.phase++; e.t = 3.3 / Math.sqrt(pw); const n = by(e, [5, 6, 8]), off = rand(0, TAU);
       for (let i = 0; i < n; i++) ebullet(e.x, e.y, off + i / n * TAU, 120);
       if (e.phase % 4 === 0) for (let i = 0; i < 2; i++) spawn('ghost', e.x + rand(-60, 60), e.y + rand(-60, 60));
       sfx('zap');
@@ -1437,14 +1447,14 @@ function bossAI(e, dt, dx, dy, d) {
     e.t -= dt;
     if (e.t <= 0) {
       e.phase++; e.t = 3.2 / Math.sqrt(pw);
-      if (e.phase % 2) { const a0 = Math.atan2(dy, dx), f = e.tier >= 2 ? 2 : 1; for (let i = -f; i <= f; i++) ebullet(e.x, e.y, a0 + i * .2, 170); sfx('zap'); }
+      if (e.phase % 2) { const a0 = Math.atan2(dy, dx), f = by(e, [1, 1, 2]); for (let i = -f; i <= f; i++) ebullet(e.x, e.y, a0 + i * .2, 170); sfx('zap'); }
       else for (let i = 0; i < 4; i++) spawn('dart', e.x + rand(-50, 50), e.y + rand(-50, 50));
     }
     return [dx * e.speed, dy * e.speed];
   }
 
   // The Eclipse: sweeping beams and closing rings of bullets. A ring of light breaks its corona.
-  const n = hpf < .5 ? 3 : 2;
+  const n = hpf < by(e, [0, .5, .75]) ? 3 : 2;
   e.ba += dt * (hpf < .5 ? .68 : .5) * e.bdir; e.bt -= dt;
   if (e.beam === 2) {
     const px = P.x - e.x, py = P.y - e.y;
@@ -1458,8 +1468,8 @@ function bossAI(e, dt, dx, dy, d) {
     else if (e.beam === 1) { e.beam = 2; e.bt = 4.5; sfx('zap'); }
     else {
       e.beam = 0; e.bt = 4; e.phase++;
-      const gap = (Math.random() * 20) | 0;
-      for (let i = 0; i < 20; i++) if ((i - gap + 20) % 20 > 4) { const an = i / 20 * TAU; ebullet(P.x + Math.cos(an) * 340, P.y + Math.sin(an) * 340, an + Math.PI, 70); }
+      const gap = (Math.random() * 20) | 0, hole = by(e, [7, 5, 4]); // how many of the twenty are missing, to slip out through
+      for (let i = 0; i < 20; i++) if ((i - gap + 20) % 20 >= hole) { const an = i / 20 * TAU; ebullet(P.x + Math.cos(an) * 340, P.y + Math.sin(an) * 340, an + Math.PI, 70); }
       if (e.phase % 3 === 0) for (let i = 0; i < 4; i++) spawn('dart', e.x + rand(-50, 50), e.y + rand(-50, 50));
     }
   }
