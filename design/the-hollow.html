@@ -787,6 +787,23 @@ function records() {
 }
 const RECORDS = bake({ P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#8a7a68', n: '#e8604c', y: '#fff3a0', Y: '#f2c14e', m: '#4a7a46' }, records());
 
+// the bestiary: a fat old book open on a wooden lectern beside Glim, with a stub of candle whose flame flickers (two frames)
+function lectern(f) {
+  const g = pg(26, 30);
+  rect(g, 11, 14, 13, 26, 'W'); rect(g, 7, 26, 17, 28, 'W'); rect(g, 5, 28, 19, 29, 'W'); rect(g, 8, 27, 16, 27, 'd'); // post and foot
+  polyFill(g, [[1, 10], [24, 10], [25, 15], [0, 15]], 'W'); rect(g, 1, 15, 24, 15, 'd'); // the slanted desk
+  rect(g, 1, 8, 23, 12, 'C'); // the leather cover, a little wider than the pages
+  polyFill(g, [[2, 4], [11, 5.5], [11, 11], [2, 11]], 'p'); polyFill(g, [[13, 5.5], [22, 4], [22, 11], [13, 11]], 'p'); rect(g, 12, 5, 12, 11, 'd'); // pages and spine
+  for (const y of [7, 9]) { rect(g, 3, y, 9, y, 'l'); rect(g, 15, y, 21, y, 'l'); } rect(g, 4, 6, 6, 6, 'n'); rect(g, 16, 6, 19, 6, 'l'); // ink: lines and a red heading
+  rect(g, 12, 12, 12, 16, 'n'); put(g, 11, 16, 'n'); // ribbon
+  if (f) put(g, 22, 4, '.'), put(g, 21, 3, 'p'); // the top corner of the page lifts
+  rect(g, 22, 0, 23, 0, '.'); rect(g, 21, 1, 23, 2, '.'); // keep room for the candle
+  rect(g, 22, 5, 24, 9, 'c'); rect(g, 22, 5, 24, 5, 'w'); // candle stub on the desk corner
+  if (f) { put(g, 23, 4, 'Y'); put(g, 23, 3, 'y'); put(g, 23, 2, 'Y'); } else { put(g, 23, 4, 'Y'); put(g, 22, 3, 'y'); put(g, 23, 3, 'Y'); }
+  return g;
+}
+const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
+
 // locked: the Pond gate, chained shut
 function pondGate() {
   const g = pg(76, 58);
@@ -1020,6 +1037,7 @@ function makeHaven() {
   // the Root Tree and its keeper
   add(ELDER, 9, 16, { ms: 900, station: 'tree', label: 'The Root Tree', box: [9 * 16 - 40, 16 * 16 - 10, 80, 10], light: [9 * 16, 13 * 16, 72, AMBERL] });
   add(GLIM, 14, 17, { ms: 500, station: 'npc', npc: 'glim', label: 'Talk to Glim', anim: [0, 1, 0, 0], light: [14 * 16, 17 * 16 - 13, 28, AMBERL] });
+  add(LECTERN, 16.4, 17.4, { ms: 420, station: 'book', label: 'The Bestiary', light: [16.4 * 16, 17.4 * 16 - 26, 26, WARM] });
   // the Roost: one mushroom per bug, each with its bug perched on top
   for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick

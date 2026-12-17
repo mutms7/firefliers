@@ -263,7 +263,27 @@
   .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
   .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
   .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
-  .foes{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px;width:100%;margin-top:4px}.foe{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left}.foe-i{display:flex;align-items:center;justify-content:center;min-height:44px}.foe-i img{display:block}.foe b{font-size:18px;font-weight:400;color:var(--mute)}.foe.got b{color:var(--ink)}.foe p{margin:2px 0;font-size:16px;color:var(--dim)}.foe-s{font-size:15px;color:var(--gold)}.foe-note{font-size:16px;color:var(--dim);margin:6px 0 0}
+  .bookPanel .bk{display:flex;flex-direction:column;gap:8px}
+  .bk-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;min-height:430px;background:#5a2e18;border:3px solid #2a160c;border-radius:4px;padding:10px;gap:0;perspective:1600px;box-shadow:inset 0 0 0 2px #8a4a24}
+  .bk-page{background:#ecd6a8;color:#3a2a1a;padding:16px 18px;text-align:left;font-size:18px;line-height:1.25;overflow:hidden;min-height:410px}
+  .bk-l{border-right:2px solid #c8aa7a;box-shadow:inset -10px 0 14px -10px #8a7050}.bk-r{box-shadow:inset 10px 0 14px -10px #8a7050}
+  .bk-page h3{font-size:30px;font-weight:400;margin:4px 0 0;color:#5a1c10;text-align:center;letter-spacing:.04em}
+  .bk-page h4{font-size:20px;font-weight:400;margin:12px 0 2px;color:#7a1024;text-transform:uppercase;letter-spacing:.08em}
+  .bk-page p{margin:4px 0;color:#3a2a1a;font-size:18px}.bk-lore{color:#5a4632;font-style:italic}.bk-dim{color:#7a6448;font-size:17px}
+  .bk-pic{display:flex;align-items:center;justify-content:center;min-height:150px}.bk-pic img{display:block}
+  .bk-kind{display:block;text-align:center;color:#8a7050;font-size:16px;margin-bottom:8px}
+  .bk-st{margin:0 auto;border-collapse:collapse;font-size:18px}.bk-st td{padding:1px 8px}.bk-st td:first-child{color:#8a7050;text-align:right}
+  .bk-title{display:flex;flex-direction:column;justify-content:center;height:100%;text-align:center;gap:10px}.bk-title h3{font-size:38px}
+  .bk-toc{display:flex;flex-direction:column}.bk-toc b{font-weight:400;font-size:22px;color:#5a1c10;margin-bottom:4px}
+  .bk-toc button{display:flex;justify-content:space-between;background:none;border:0;border-bottom:1px dotted #c8aa7a;font:inherit;font-size:17px;color:#3a2a1a;padding:1px 2px;cursor:pointer;text-align:left}
+  .bk-toc button:hover,.bk-toc button:focus-visible{color:#7a1024;outline:none}.bk-toc button.unk{color:#a08a68}.bk-toc i{font-style:normal;color:#8a7050}
+  .bk-leaf{position:absolute;top:10px;bottom:10px;width:calc(50% - 10px);transform-style:preserve-3d;transition:transform .55s cubic-bezier(.4,.1,.3,1);z-index:2}
+  .bk-leaf.fwd{right:10px;transform-origin:left center}.bk-leaf.fwd.go{transform:rotateY(-180deg)}
+  .bk-leaf.back{left:10px;transform-origin:right center}.bk-leaf.back.go{transform:rotateY(180deg)}
+  .bk-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}.bk-back{transform:rotateY(180deg)}
+  .bk-nav{display:flex;align-items:center;justify-content:space-between;gap:10px}.bk-n{color:var(--dim);font-size:18px}
+  .bk-fade .bk-page{animation:bkFade .3s ease}@keyframes bkFade{from{opacity:.2}to{opacity:1}}
+  @media (max-width:640px){.bk-spread{grid-template-columns:1fr;min-height:0}.bk-page{min-height:0}.bk-l{border-right:0;border-bottom:2px solid #c8aa7a}.bk-pic{min-height:100px}}
   .ptree{width:100%}.ptree-pic{display:block;width:100%;max-width:520px;height:auto;margin:4px auto 6px}.ptree-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ptree-c{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:4px 8px;font-size:15px;color:var(--dim)}.ptree-c b{font-weight:400;color:var(--ink);margin-right:6px}.ptree-n{font-size:16px;color:var(--dim);margin:4px 0}
   .relic-tros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.relic-tro{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:10px 8px;text-align:center}.relic-tro img{display:block}.relic-tro b{font-size:18px;font-weight:400;color:var(--mute)}.relic-tro.got b{color:var(--ink)}.relic-tro span{font-size:16px;color:var(--dim)}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
@@ -330,9 +350,6 @@
   <div class="stats" id="statTiles"></div>
   <div class="build-h"><span style="white-space:nowrap">Trophies · <span id="trophyCount"></span></span></div>
   <div class="tros" id="trophyList"></div>
-  <div class="build-h"><span style="white-space:nowrap">Bestiary · <span id="foeCount"></span></span></div>
-  <div class="foes" id="foeList"></div>
-  <p class="foe-note">Numbers are for the start of a night. Everything gets tougher and hits harder as it goes on.</p>
   <div class="build-h"><span style="white-space:nowrap">Achievements · <span id="achCount"></span></span></div><div id="achClaim" class="achClaim"></div>
   <div class="achs" id="achList"></div>
   <div class="build-h">Recent runs</div>
@@ -2428,32 +2445,76 @@ function trophyHTML() {
       DIFFS.map(([d, nm2]) => '<span title="' + nm2 + (t[d] ? '' : ' (not yet)') + '" aria-label="' + nm2 + (t[d] ? ' trophy' : ' trophy, not yet') + '">' + iconImg(ART.TROPHY[t[d] ? d : d + 'Dim'], 2) + '</span>').join('') + '</span></div>';
   }).join('');
 }
-// the bestiary: every creature of the night, filled in once you've squashed one (or, on older saves, already)
+// the Bestiary: an old book on a lectern by Glim. One spread per creature: its picture and numbers on the left, lore,
+// its weakness and a tip on the right. A page fills in once you've squashed one (or beaten the boss); older saves know them all.
+// [key, name, lore, weakness, tip]
 const BESTIARY = [
-  ['wisp', 'Tick', 'Slow and soft. It just keeps coming, so there are always plenty of them.'],
-  ['dart', 'Gnat', 'Quick and flimsy. It weaves from side to side on its way to you.'],
-  ['brute', 'Toad', 'Big, slow and warty, with a lot of health. Kite it while you whittle it down.'],
-  ['spit', 'Bombardier Beetle', 'Backs off when you get close and circles you, firing shots from the nozzle on its tail.'],
-  ['split', 'Brood Jelly', 'Squash it and the grubs you can see inside burst out.'],
-  ['mini', 'Grub', 'Comes out of a brood jelly. Small, fast and easy to pop.'],
-  ['boom', 'Puffcap', 'Lights its fuse when it gets close, then bursts. Get out of the orange ring.'],
-  ['ghost', 'Wraith Moth', 'Hangs back, winds up along a dotted line, then lunges.'],
-  ['jar', 'Nightjar', 'Swoops in to snatch the last firefly in your trail. Catch it before it flies off to free it.'],
-  ['burrow', 'Mole Cricket', "Tunnels right under you and can't be hit while it's buried. Watch for the churned dirt."],
-  ['shield', 'Shieldback', "Marches behind a steel plate that shrugs off hits. It turns slowly, and stops to turn round if you get behind it."],
-  ['drag', 'Dragonfly', 'Circles at range, draws a line, then strikes along it. Step off the line.'],
-  ['gloomling', 'Gloomling', 'A one-eyed drip of the Gloom, shaken loose during its fight.'],
-  ['drone', 'Hive Wasp', "Guards the Hive. When the Hive walls itself in, its marked wasps fly out across the field and you have to hunt each one down."],
+  ['wisp', 'Tick', 'Ticks drift out of the long grass the moment the sun goes down, and they never stop drifting. Glim swears there were fewer before the Haven had lights.', 'Everything. They pop if you look at them firmly.', "Don't chase them. Let them come to your weapons."],
+  ['dart', 'Gnat', 'A gnat lives about one night and spends all of it in a hurry.', 'Next to no health.', 'It weaves as it flies, so blasts and auras catch it better than single shots.'],
+  ['brute', 'Toad', 'The toads were here before the meadow had a name, and they still act like they own it.', "Slow. It can't catch you if you keep moving.", "Circle it while your weapons work, and don't let it pin you against a crowd."],
+  ['spit', 'Bombardier Beetle', 'It brews its shots in its own belly and fires them out the back, which it finds endlessly funny.', 'Close range. It backs off rather than fight up close.', 'Its shots fly straight, so a small sidestep is enough.'],
+  ['split', 'Brood Jelly', 'Every jelly is a nursery. The grubs inside are watching you, if grubs can watch.', 'None, but what comes out of it is fragile.', 'Pop it where your aura or Pulse can mop up the spill.'],
+  ['mini', 'Grub', 'Fresh out of the jelly and furious about it.', 'Tiny health.', "None. Just don't let them gang up on you."],
+  ['boom', 'Puffcap', "Puffcaps don't mean any harm. They just get excited.", 'Its fuse. Once lit, it barely moves.', 'When the cap swells, step out of the orange ring.'],
+  ['ghost', 'Wraith Moth', "Glim won't talk about the wraith moths. He'll only say they're distant relatives.", 'Its lunge only goes in a straight line.', 'Wait for the dotted line, then slide off it.'],
+  ['jar', 'Nightjar', 'Nightjars collect fireflies the way magpies collect spoons, and they keep them in jars.', 'Low health, and it panics once it has its prize.', 'Chase it down quickly. Squashing it frees the firefly it stole.'],
+  ['burrow', 'Mole Cricket', 'It hears your wings through the soil and digs toward the sound.', "It's helpless for a moment as it surfaces.", 'Watch for the orange crack ring and move before the ground breaks.'],
+  ['shield', 'Shieldback', 'Shieldbacks march in lines because their grandmothers did. None of them remember why.', 'Its sides and back. The plate only covers the front.', 'Get behind one and it has to stop and turn round, which buys you a few free seconds.'],
+  ['drag', 'Dragonfly', 'The fastest thing in the meadow, and very aware of it.', 'It has to line up before it strikes.', 'Step off the dashed line.'],
+  ['gloomling', 'Gloomling', 'A drip of the Gloom that fell off and kept going.', 'Fragile.', 'Clear them early, or the Gloom fight gets crowded.'],
+  ['drone', 'Hive Wasp', "Every wasp is loyal to the Hive, mostly because it can't picture anything else.", 'On its own, not much.', 'When the Hive walls itself in, hunt down the marked wasps out in the field.'],
+  ['gloom', 'The Gloom', 'The dark between the trees, grown tired of being flown through.', 'Its marked side. While guarded, it only feels hits from there.', 'Dash through its shockwaves instead of running from them.'],
+  ['maw', 'The Maw', 'A mouth that found a body and never quite stopped being hungry.', 'Its back. When it clamps shut, get behind it.', 'Stay out of its breath, or it eats the fireflies off your trail.'],
+  ['eclipse', 'The Eclipse', 'Some nights the moon goes out. This is where it goes.', 'Dash flares. Catch it in three to crack its corona.', 'Every beam shows a thin warning line first. Read the lines, not the light.'],
+  ['weaver', 'The Weaver', "It's been spinning the same web since before the Haven, and it's nearly finished.", 'Dashes. Go straight through its cocoon three times.', 'Webs slow you to a crawl, so dash out the moment you stick.'],
+  ['shade', 'The Shade', 'Your own shadow, grown tired of following you.', 'Standing still. When it fades out, it only feels hits up close.', 'It walks the trail you leave, so never double back.'],
+  ['hive', 'The Hive', 'A whole kingdom in one paper ball, and all of it cross.', 'Its wasps. Clear them and the shield comes down.', 'The wasps only grow back a while after you clear every one.'],
 ];
-const foeKnown = t => save.foesKnown || (save.stats.foes || {})[t] > 0;
-let foeArt = null;
-function foeHTML() {
-  foeArt = foeArt || Object.fromEntries(BESTIARY.map(([t]) => { const c = sprite(SPR_OF[t]).nm[0]; return [t, [c, ART.px(c.width, c.height, g => { g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#20272a'; g.fillRect(0, 0, c.width, c.height); })]]; }));
-  const f = save.stats.foes || {};
-  return BESTIARY.map(([t, name, text]) => { const d = ET[t], k = foeKnown(t), sc = Math.max(1, Math.round(40 / Math.max(foeArt[t][0].width, foeArt[t][0].height)));
-    return '<div class="foe' + (k ? ' got' : '') + '"><span class="foe-i">' + iconImg(foeArt[t][k ? 0 : 1], sc) + '</span><div><b>' + (k ? name : '???') + '</b>' +
-      (k ? '<p>' + text + '</p><span class="foe-s">Health ' + d.hp + ' · speed ' + d.sp + ' · bite ' + d.dmg + ' · ' + num(f[t] || 0) + ' squashed</span>' : '<p>Squash one to fill this in.</p>') + '</div></div>';
-  }).join('');
+const BOSS_KEYS = ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'];
+const isBossPage = k => BOSS_KEYS.includes(k);
+const foeKnown = t => save.foesKnown || (isBossPage(t) ? (save.stats.bossKills || {})[BOSSES[BOSS_KEYS.indexOf(t)].name] > 0 : (save.stats.foes || {})[t] > 0);
+let bookArt = {};
+function bookPic(t) { // [picture, silhouette]
+  if (bookArt[t]) return bookArt[t];
+  const c = sprite(isBossPage(t) ? t : SPR_OF[t]).nm[0];
+  return bookArt[t] = [c, ART.px(c.width, c.height, g => { g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#6a5a44'; g.fillRect(0, 0, c.width, c.height); })];
+}
+// one spread: [left page html, right page html]. Spread 0 is the title page and the contents.
+function bookSpread(i) {
+  if (i === 0) return ['<div class="bk-title"><h3>The Bestiary</h3><p>Being a true account of the things that come out after dark, written down by Glim (and corrected, where necessary, by Glim).</p><p class="bk-dim">A page fills in once you\'ve met its creature properly. Numbers are for the start of a night; everything gets tougher as it goes on.</p></div>',
+    '<div class="bk-toc"><b>Contents</b>' + BESTIARY.map(([t, name], j) => '<button data-go-page="' + (j + 1) + '"' + (foeKnown(t) ? '' : ' class="unk"') + '>' + (foeKnown(t) ? name : '???') + '<i>' + (j + 1) + '</i></button>').join('') + '</div>'];
+  const [t, name, lore, weak, tip] = BESTIARY[i - 1], k = foeKnown(t), boss = isBossPage(t), [pic, sil] = bookPic(t), sc = Math.max(1, Math.floor((boss ? 120 : 84) / Math.max(pic.width, pic.height)));
+  let rows;
+  if (boss) { const bi = BOSS_KEYS.indexOf(t), B = BOSSES[bi], hm = bi === 5 ? .8 : 1; rows = [['Health', BOSS_HP.map(h => num(Math.round(h * hm))).join(' / ')], ['', 'first / middle / last'], ['Speed', B.sp ? B.sp : 'walks your trail'], ['Bite', B.dmg], ['Beaten', num((save.stats.bossKills || {})[B.name] || 0)]]; }
+  else { const d = ET[t]; rows = [['Health', d.hp], ['Speed', d.sp || 'stays put'], ['Bite', d.dmg || 'none, it steals'], ['Squashed', num((save.stats.foes || {})[t] || 0)]]; }
+  const left = '<div class="bk-pic">' + iconImg(k ? pic : sil, sc) + '</div><h3>' + (k ? name : '???') + '</h3><span class="bk-kind">' + (boss ? 'Boss' : 'Creature of the night') + '</span>' +
+    (k ? '<table class="bk-st">' + rows.map(r => '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>').join('') + '</table>' : '');
+  const right = k ? '<p class="bk-lore">' + lore + '</p><h4>Weakness</h4><p>' + weak + '</p><h4>Tip</h4><p>' + tip + '</p>' : '<p class="bk-lore">' + (boss ? 'Beat it to fill in this page.' : 'Squash one to fill in this page.') + '</p>';
+  return [left, right];
+}
+let bookAt = 0;
+function openBook() {
+  const n = BESTIARY.length + 1;
+  const ov = hubPanel('book', 'The Bestiary', '<div class="bk"><div class="bk-spread"><div class="bk-page bk-l"></div><div class="bk-page bk-r"></div></div>' +
+    '<div class="bk-nav"><button class="btn ghost small" data-prev aria-label="Previous page">‹ Back</button><span class="bk-n" aria-live="polite"></span><button class="btn small" data-go aria-label="Next page">Next ›</button></div></div>', 'big bookPanel');
+  const spread = ov.querySelector('.bk-spread'), L = ov.querySelector('.bk-l'), R = ov.querySelector('.bk-r'), prev = ov.querySelector('[data-prev]'), next = ov.querySelector('[data-go]'), cnt = ov.querySelector('.bk-n');
+  let busy = false;
+  const fill = () => { const [l, r] = bookSpread(bookAt); L.innerHTML = l; R.innerHTML = r; cnt.textContent = bookAt ? bookAt + ' of ' + (n - 1) : 'Contents'; prev.disabled = !bookAt; next.disabled = bookAt >= n - 1;
+    R.querySelectorAll('[data-go-page]').forEach(b => b.onclick = () => turn(+b.dataset.goPage)); };
+  // turning a page: a leaf lifts off one side and swings over to the other, showing the new page on its back
+  const turn = to => {
+    if (busy || to === bookAt || to < 0 || to >= n) return; const fwd = to > bookAt, [nl, nr] = bookSpread(to);
+    sfx('select');
+    if (reduceMotion || spread.offsetWidth < 560) { bookAt = to; fill(); spread.classList.remove('bk-fade'); void spread.offsetWidth; spread.classList.add('bk-fade'); return; }
+    busy = true; const leaf = document.createElement('div'); leaf.className = 'bk-leaf ' + (fwd ? 'fwd' : 'back');
+    leaf.innerHTML = '<div class="bk-page bk-face">' + (fwd ? R.innerHTML : L.innerHTML) + '</div><div class="bk-page bk-face bk-back">' + (fwd ? nl : nr) + '</div>';
+    spread.appendChild(leaf); if (fwd) R.innerHTML = nr; else L.innerHTML = nl;
+    void leaf.offsetWidth; leaf.classList.add('go'); // a forced layout first, so the swing animates from flat
+    setTimeout(() => { bookAt = to; fill(); leaf.remove(); busy = false; }, 560);
+  };
+  prev.onclick = () => turn(bookAt - 1); next.onclick = () => turn(bookAt + 1);
+  ov.querySelector('.bookPanel').addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); turn(bookAt + 1); } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); turn(bookAt - 1); } });
+  fill();
 }
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
@@ -2474,7 +2535,6 @@ function showStats() {
   const st = save.stats, tiles = [[st.runs, 'runs'], [st.wins, 'dawns seen'], [(st.runs ? Math.round(st.wins / st.runs * 100) : 0) + '%', 'win rate'], [num(best.score || 0), 'best score'], [fmt(best.time), 'best time'],
     [num(st.kills), 'squashed'], [num(st.rings), 'flares landed'], [num(st.rescued), 'fireflies rescued'], [st.bestFlight, 'biggest flight'], [save.daily.streak || 0, 'daily streak']];
   $('statTiles').innerHTML = tiles.map(t => '<div><b>' + t[0] + '</b>' + t[1] + '</div>').join('');
-  $('foeCount').textContent = BESTIARY.filter(([t]) => foeKnown(t)).length + ' of ' + BESTIARY.length; $('foeList').innerHTML = foeHTML();
   $('trophyCount').textContent = trophyCount() + ' of ' + BOSSES.length * DIFFS.length; $('trophyList').innerHTML = trophyHTML();
   const owed = claimTotal(), cl = save.claimed || {};
   $('achCount').textContent = ACH.filter(a => save.ach[a[0]]).length + ' of ' + ACH.length; $('achClaim').innerHTML = owed ? '<button class="btn small claimBtn" id="claimBtn">Claim ' + owed + ' amber</button>' : '';
@@ -3480,6 +3540,23 @@ function records() {
 }
 const RECORDS = bake({ P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#8a7a68', n: '#e8604c', y: '#fff3a0', Y: '#f2c14e', m: '#4a7a46' }, records());
 
+// the bestiary: a fat old book open on a wooden lectern beside Glim, with a stub of candle whose flame flickers (two frames)
+function lectern(f) {
+  const g = pg(26, 30);
+  rect(g, 11, 14, 13, 26, 'W'); rect(g, 7, 26, 17, 28, 'W'); rect(g, 5, 28, 19, 29, 'W'); rect(g, 8, 27, 16, 27, 'd'); // post and foot
+  polyFill(g, [[1, 10], [24, 10], [25, 15], [0, 15]], 'W'); rect(g, 1, 15, 24, 15, 'd'); // the slanted desk
+  rect(g, 1, 8, 23, 12, 'C'); // the leather cover, a little wider than the pages
+  polyFill(g, [[2, 4], [11, 5.5], [11, 11], [2, 11]], 'p'); polyFill(g, [[13, 5.5], [22, 4], [22, 11], [13, 11]], 'p'); rect(g, 12, 5, 12, 11, 'd'); // pages and spine
+  for (const y of [7, 9]) { rect(g, 3, y, 9, y, 'l'); rect(g, 15, y, 21, y, 'l'); } rect(g, 4, 6, 6, 6, 'n'); rect(g, 16, 6, 19, 6, 'l'); // ink: lines and a red heading
+  rect(g, 12, 12, 12, 16, 'n'); put(g, 11, 16, 'n'); // ribbon
+  if (f) put(g, 22, 4, '.'), put(g, 21, 3, 'p'); // the top corner of the page lifts
+  rect(g, 22, 0, 23, 0, '.'); rect(g, 21, 1, 23, 2, '.'); // keep room for the candle
+  rect(g, 22, 5, 24, 9, 'c'); rect(g, 22, 5, 24, 5, 'w'); // candle stub on the desk corner
+  if (f) { put(g, 23, 4, 'Y'); put(g, 23, 3, 'y'); put(g, 23, 2, 'Y'); } else { put(g, 23, 4, 'Y'); put(g, 22, 3, 'y'); put(g, 23, 3, 'Y'); }
+  return g;
+}
+const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
+
 // locked: the Pond gate, chained shut
 function pondGate() {
   const g = pg(76, 58);
@@ -3713,6 +3790,7 @@ function makeHaven() {
   // the Root Tree and its keeper
   add(ELDER, 9, 16, { ms: 900, station: 'tree', label: 'The Root Tree', box: [9 * 16 - 40, 16 * 16 - 10, 80, 10], light: [9 * 16, 13 * 16, 72, AMBERL] });
   add(GLIM, 14, 17, { ms: 500, station: 'npc', npc: 'glim', label: 'Talk to Glim', anim: [0, 1, 0, 0], light: [14 * 16, 17 * 16 - 13, 28, AMBERL] });
+  add(LECTERN, 16.4, 17.4, { ms: 420, station: 'book', label: 'The Bestiary', light: [16.4 * 16, 17.4 * 16 - 26, 26, WARM] });
   // the Roost: one mushroom per bug, each with its bug perched on top
   for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick
@@ -4880,7 +4958,7 @@ const hubUI = {
     if (!stationOpen(p)) { toast('Glim wants a word with you first'); return; }
     if (p.station === 'npc') { talkTo(p.npc); return; }
     if (p.station === 'locked') { toast(p.label + ' isn\'t built yet. Glim is working on it.'); return; }
-    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket, pond: openPond, road: openRoad, relic: () => openRelic(p.relic) })[p.station]();
+    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket, pond: openPond, road: openRoad, relic: () => openRelic(p.relic), book: openBook })[p.station]();
   },
   dash() { sfx('dash'); },
   frogAte() { award('sit'); },
