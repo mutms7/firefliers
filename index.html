@@ -1053,7 +1053,7 @@ const WAVES = [
   { g: [[0, 'wisp', 28, 'side'], [6, 'boom', 5, 'edge'], [12, 'wisp', 22, 'pincer']], tr: ['wisp', 'wisp', 'boom'], rate: 1.4 },
   { g: [[0, 'dart', 24, 'pincer'], [7, 'dart', 24, 'ring'], [14, 'dart', 20, 'side']], tr: ['dart'], rate: 1.5 }, // rushers only
   { g: [[0, 'spit', 8, 'ring'], [4, 'wisp', 26, 'ring'], [12, 'boom', 9, 'side']], tr: ['wisp', 'wisp', 'spit'], rate: 1.6 },
-  { g: [[0, 'burrow', 8, 'edge'], [6, 'dart', 26, 'ring'], [13, 'burrow', 7, 'edge']], tr: ['wisp', 'dart'], rate: 1.7 },
+  { g: [[0, 'burrow', 6, 'edge'], [6, 'dart', 20, 'ring'], [12, 'burrow', 4, 'edge']], tr: ['wisp', 'dart'], rate: 1.3 }, // lighter, so you meet the first boss with some health left
   // first boss at 2:00
   { g: [[0, 'drag', 10, 'edge'], [7, 'drag', 10, 'pincer'], [14, 'drag', 9, 'side']], tr: ['drag'], rate: .7 }, // dragonflies only
   { g: [[0, 'boom', 14, 'side'], [5, 'wisp', 36, 'ring'], [13, 'boom', 12, 'pincer']], tr: ['wisp', 'boom'], rate: 2.1 },
@@ -1090,7 +1090,8 @@ function director(dt) {
   waveFx -= dt; if (n !== waveN) { waveN = n; waveG = 0; waveFx = 1.2; if (!boss) sfx('warn'); }
   // groups wait while a boss is up, since the clock is stopped
   while (!boss && waveG < W.g.length && RT - n * WAVE_LEN >= W.g[waveG][0]) { const g = W.g[waveG++]; spawnGroup(g[1], Math.round(g[2] * mul), g[3]); }
-  spawnAcc += dt * W.rate * 1.1 * mul * (boss ? .15 : 1); // boss fights run long now, so the trickle nearly stops and the fight is about the boss
+  const hush = !boss && bossCount === 0 && nextBoss - RT < 6; // the meadow goes quiet for a few seconds before the first boss
+  spawnAcc += dt * W.rate * 1.1 * mul * (boss ? .15 : hush ? 0 : 1); // boss fights run long now, so the trickle nearly stops and the fight is about the boss
   if (enemies.length >= 330) spawnAcc = 0;
   while (spawnAcc >= 1) { spawnAcc--; spawn(W.tr[Math.floor((daily ? drand(2, spawnN) : Math.random()) * W.tr.length)], undefined, undefined, { elite: RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .04 }); spawnN++; }
   if (RT > 90) {
