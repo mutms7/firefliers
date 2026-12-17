@@ -15,7 +15,7 @@ I wanted something a friend could open from a link and be playing ten seconds la
 - **Stats, history, and achievements.** Every run is logged, with a stats screen and 21 achievements to chase (each one pays out amber for the Root Tree), and the pause and game over screens show how much damage each weapon dealt. These are saved in your browser.
 - **Every run is a different build.** There are 8 weapons and you can only carry 5, each one evolves into a stronger form if you pair it with the right boost, and the cards you're offered change every time.
 - **A home between runs.** After your first night you can visit the Haven, a little walkable hub where Glim the old moth gives you the tour, Wick keeps your records, and Pell fishes for stars at the pond. The amber you earn in runs grows the Root Tree there, which unlocks new weapons, new tricks for your dash and trail, and two more bugs: the fast, fragile Moth and the slow, armored Beetle, each starting with its own weapon.
-- **It gets harder when you're ready.** The first boss is the gentle one, since you meet it with a starting build: its arrival scares most of the crowd off the field, and it only raises its guard once. Beat the third boss to see the dawn, then keep going in endless mode or turn on Nightmare.
+- **It gets harder when you're ready.** Beat the third boss to see the dawn, then keep going in endless mode or turn on Nightmare.
 
 A copied daily result looks like this:
 
