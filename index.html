@@ -263,6 +263,8 @@
   .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
   .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
   .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
+  .foes{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px;width:100%;margin-top:4px}.foe{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:center;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left}.foe-i{display:flex;align-items:center;justify-content:center;min-height:44px}.foe-i img{display:block}.foe b{font-size:18px;font-weight:400;color:var(--mute)}.foe.got b{color:var(--ink)}.foe p{margin:2px 0;font-size:16px;color:var(--dim)}.foe-s{font-size:15px;color:var(--gold)}.foe-note{font-size:16px;color:var(--dim);margin:6px 0 0}
+  .ptree{width:100%}.ptree-pic{display:block;width:100%;max-width:520px;height:auto;margin:4px auto 6px}.ptree-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ptree-c{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:4px 8px;font-size:15px;color:var(--dim)}.ptree-c b{font-weight:400;color:var(--ink);margin-right:6px}.ptree-n{font-size:16px;color:var(--dim);margin:4px 0}
   .relic-tros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.relic-tro{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:10px 8px;text-align:center}.relic-tro img{display:block}.relic-tro b{font-size:18px;font-weight:400;color:var(--mute)}.relic-tro.got b{color:var(--ink)}.relic-tro span{font-size:16px;color:var(--dim)}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
   .ach-a{display:block;font-style:normal;font-size:18px;color:var(--gold);margin-top:2px}.ach-a.done{color:var(--mute)}
@@ -328,6 +330,9 @@
   <div class="stats" id="statTiles"></div>
   <div class="build-h"><span style="white-space:nowrap">Trophies · <span id="trophyCount"></span></span></div>
   <div class="tros" id="trophyList"></div>
+  <div class="build-h"><span style="white-space:nowrap">Bestiary · <span id="foeCount"></span></span></div>
+  <div class="foes" id="foeList"></div>
+  <p class="foe-note">Numbers are for the start of a night. Everything gets tougher and hits harder as it goes on.</p>
   <div class="build-h"><span style="white-space:nowrap">Achievements · <span id="achCount"></span></span></div><div id="achClaim" class="achClaim"></div>
   <div class="achs" id="achList"></div>
   <div class="build-h">Recent runs</div>
@@ -397,6 +402,8 @@
   <div id="pauseBuild"></div>
   <div class="build-h">Damage dealt</div>
   <div id="pauseDmg" class="dmg"></div>
+  <div class="build-h">Root Tree this run</div>
+  <div id="pauseTree" class="ptree"></div>
 </div></div>
 
 <div id="over" class="screen hidden"><div class="panel">
@@ -752,6 +759,21 @@ const EVO = {
   spore: { name: 'Full Bloom', req: 'vigor', desc: 'Huge, long-lasting clouds that melt whatever walks in' },
 };
 const MAX_WEAPONS = 5;
+// Lantern boons: what three alike at a Lantern Shrine does. Each weapon gets a twist of its own that only the shrine can give,
+// on top of whatever level it's at (evolved or not). A boost gets two extra levels, even past its usual max.
+const LIT = {
+  bolt:  { name: 'Lantern Sparks', desc: 'Every fourth volley also fires a ring of sparks all round you' },
+  orbit: { name: 'Lantern Moon', desc: 'Your scythes cut enemy shots out of the air' },
+  nova:  { name: 'Lantern Pulse', desc: 'Each pulse heals 2 for every enemy it hits, up to 12' },
+  zap:   { name: 'Lantern Zap', desc: 'Everything it strikes freezes for a moment (bosses just slow down)' },
+  fly:   { name: 'Lantern Fireflies', desc: 'Now and then a firefly that lands a hit brings a lost firefly home' },
+  frost: { name: 'Lantern Frost', desc: 'Enemy shots inside your aura slow to half speed' },
+  thorn: { name: 'Lantern Thorn', desc: 'Thorns scoop up the sparks they pass on the way back to you' },
+  spore: { name: 'Lantern Spores', desc: 'Anything that dies in a cloud bursts into a new one' },
+};
+const LIT_BOOST = 'Two extra levels, even past its usual max';
+const isLit = k => !!(run && run.lit && run.lit[k]);
+let boltVol = 0;
 const CHARS = {
   glow:   { name: 'Firefly', col: '#ffe066', body: '#fff3b0', w: 'bolt', hp: 100, role: 'Steady all-rounder' },
   moth:   { name: 'Moth', col: '#7ad7ff', body: '#d9f1ff', w: 'orbit', hp: 90, sp: 1.15, role: 'Fast, fragile' },
@@ -795,7 +817,7 @@ const BOSSES = [
   { name: 'The Shade', col: '#8a8cff', tip: 'It walks the trail you leave. Never double back', r: 34, sp: 0, dmg: 22, dark: .25 },
   { name: 'The Hive', col: '#ffc93b', tip: 'Flare its drones away to strip its shield', r: 52, sp: 54, dmg: 22, dark: 0 },
 ];
-const BOSS_HP = [2900, 6450, 23100]; // three times what they were, now that each fight has guards to break
+const BOSS_HP = [8700, 9700, 25400]; // the first boss is a real fight now; the others stay a step above it
 const WIN_TIER = 2;
 
 /* ---------- state ---------- */
@@ -825,6 +847,7 @@ try { const s = JSON.parse(localStorage.getItem('firefliers.save') || '{}'); Obj
 if (!Array.isArray(save.runs)) save.runs = []; if (!save.ach) save.ach = {};
 save.stats = Object.assign({ runs: 0, wins: 0, kills: 0, time: 0, rings: 0, rescued: 0, bestFlight: 0, bossKills: {} }, save.stats); if (!save.stats.bossKills) save.stats.bossKills = {};
 // trophies: { 'The Gloom': { normal: when, nightmare: when } }. Older saves only counted kills, so those become Normal trophies.
+if (!save.stats.foes) { save.stats.foes = {}; save.foesKnown = save.stats.runs > 0; } // older saves have met everything already, they just weren't counted
 if (!save.trophies) { save.trophies = {}; for (const n in save.stats.bossKills) save.trophies[n] = { normal: 1 }; }
 const ART_TREE_IDS = ['first', 'bright', 'twin', 'chain', 'thorn', 'overflow', 'wings', 'ember', 'trail', 'moth', 'double', 'swarm', 'shell', 'amber', 'beetle', 'fourth', 'rerolls', 'wind', 'roots', 'spores', 'chill'];
 // amber is spent on the Root Tree. Players from before the tree get a head start for the runs they already played.
@@ -923,7 +946,7 @@ function reset() {
   recompute(); P.hp = P.maxhp;
   zones = []; embers = []; rerolls = TR.rerolls ? 4 : 2; emberT = swarmT = 0;
   flight = Array.from({ length: TR.trail ? 5 : 3 }, () => ({ x: 0, y: 0, fl: 0 })); strays = []; path = [{ x: 0, y: 0, s: 0 }]; ringFx = [];
-  run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [] }; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
+  run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, extraW: [], lit: {} }; boltVol = 0; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
   { const rnd = daily ? mkRng(4, 0) : Math.random; bossOrder = BOSSES.map((b, i) => i); for (let i = bossOrder.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = bossOrder[i]; bossOrder[i] = bossOrder[j]; bossOrder[j] = t; } }
   dmgLog = {}; shocks = []; beams = []; lobs = []; dark = 0; pathSer = 0; ringSer = 0; ringCd = 0; syncT = 2.4; strayT = 5; jarT = 12; ringsMade = 0; bossKills = 0; killsDawn = -1;
   enemies = []; bullets = []; ebullets = []; gems = []; pickups = []; parts = []; texts = []; rings = []; arcs = [];
@@ -1037,7 +1060,7 @@ function spawnBoss(ft) {
   const e = spawn('boss', P.x + Math.cos(a) * R, P.y + Math.sin(a) * R);
   e.boss = true; e.tier = tier; e.kind = kind; e.col = B.col;
   e.name = B.name + (tier >= BOSSES.length ? ' ' + 'I'.repeat(Math.floor(tier / BOSSES.length) + 1) : '');
-  e.hp = e.maxhp = (tier <= 2 ? BOSS_HP[tier] : 23100 * Math.pow(1.7, tier - 2)) * (nm ? 1.3 : 1);
+  e.hp = e.maxhp = (tier <= 2 ? BOSS_HP[tier] : BOSS_HP[2] * Math.pow(1.7, tier - 2)) * (nm ? 1.3 : 1);
   e.r = B.r; e.speed = B.sp * 1.2 * (1 + late * .1); e.gi = 0; e.dmg = B.dmg * [.85, 1, 1.15][Math.min(tier, 2)];
   e.mode = 'walk'; e.t = 2.5; e.phase = 0; e.ct = 0; e.split = 0; e.echo = 0; e.belly = 0; e.eat = 0; e.vol = 0;
   e.beam = 0; e.bt = 2.5; e.ba = rand(0, TAU); e.bdir = 1; e.stun = 0; e.born = T;
@@ -1174,17 +1197,20 @@ function director(dt) {
    Breaking it stuns the foe and leaves it exposed (half again as much damage) for a few seconds. */
 const GUARD_AT = [.7, .35];
 const GUARD_OF = ['side', 'back', 'flare', 'dash', 'close', 'drones']; // Gloom, Maw, Eclipse, Weaver, Shade, Hive
-const GUARD_TIP = { side: 'Hit it while you stand on the marked side', back: 'It sits still and turns slowly. Get behind it and hit its back', flare: 'Catch it inside a dash flare',
+const GUARD_TIP = { side: 'Hit it while you stand on the marked side', back: 'It sits still and turns slowly. Get behind it and hit its back', flare: 'Catch it inside a dash flare 3 times',
   dash: 'Dash straight through its cocoon 3 times', close: 'Stand still and let it come. It only feels hits inside the ring', drones: 'Hunt down its marked drones out in the field' };
 const GUARD_NAME = { side: 'Shadow shell', back: 'Clamped shut', flare: 'Total eclipse', dash: 'Silk cocoon', close: 'Faded out', drones: 'Swarm wall' };
 const GUARD_CLOSE = 150, GUARD_ARC = 1.05;
+// boss guards take three times what they used to (the Weaver's three dashes excepted). Health-based ones are a share of the
+// boss's health, set so the amount is triple what it was before the first boss got its extra health: [first, second, last].
+const GUARD_HP = [.04, .08, .11], GUARD_FLARES = 3, GUARD_DRONE_HP = 15;
 function guardUp(e, kind, need) {
-  e.guard = { kind, got: 0, need: need || (kind === 'flare' ? 1 : kind === 'dash' ? 3 : kind === 'drones' ? (e.tier >= 2 ? 8 : 6) : e.maxhp * (e.boss ? .04 : .12)), ang: Math.atan2(P.y - e.y, P.x - e.x) + Math.PI, t: 0 };
+  e.guard = { kind, got: 0, need: need || (kind === 'flare' ? (e.boss ? GUARD_FLARES : 1) : kind === 'dash' ? 3 : kind === 'drones' ? (e.tier >= 2 ? 8 : 6) : e.maxhp * (e.boss ? GUARD_HP[Math.min(e.tier, 2)] : .12)), ang: Math.atan2(P.y - e.y, P.x - e.x) + Math.PI, t: 0 };
   if (kind === 'back') e.face = Math.atan2(P.y - e.y, P.x - e.x);
-  if (kind === 'drones') { // swarm wall: every drone flies out to its own post round the field, five times as tough, so you have to go and get each one
+  if (kind === 'drones') { // swarm wall: every drone flies out to its own post round the field, fifteen times as tough, so you have to go and get each one
     const n = e.tier >= 2 ? 8 : 6, a0 = rand(0, TAU);
     for (let i = 0; i < n; i++) { if (!e.slots[i] || e.slots[i].dead) e.slots[i] = hiveDrone(e, i); const dr = e.slots[i], a = a0 + i / n * TAU + rand(-.25, .25), R = rand(430, 640);
-      dr.post = { x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R }; dr.hp = dr.maxhp = dr.maxhp * 5; dr.st = 1.2 + i * .35; }
+      dr.post = { x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R }; dr.hp = dr.maxhp = dr.maxhp * GUARD_DRONE_HP; dr.st = 1.2 + i * .35; }
     e.drT = 8; }
   e.stun = 0; rings.push({ x: e.x, y: e.y, r0: e.r, r1: e.r * 2.4, life: .45, max: .45, col: '#e4eef2', w: 6 }); sfx('charge'); shake(6);
   if (e.boss) say(GUARD_NAME[kind], '', 3.4); // how to break it stays on the line under the health bar
@@ -1202,11 +1228,11 @@ function guardTick(e, dt) {
   const g = e.guard; g.t += dt;
   if (g.kind === 'side') g.ang += dt * (e.boss ? .45 : .25); // the weak side creeps round, so you keep moving
   if (g.kind === 'back') { const want = Math.atan2(P.y - e.y, P.x - e.x), da = Math.atan2(Math.sin(want - e.face), Math.cos(want - e.face)); e.face += clamp(da, -.75 * dt, .75 * dt); }
-  if (e.boss && g.t > (g.kind === 'drones' ? 40 : 25)) guardBreak(e, false); // it can't hold forever (say, an Eclipse guard with no fireflies to flare)
+  if (e.boss && g.t > (g.kind === 'drones' ? 120 : g.kind === 'dash' ? 25 : 75)) guardBreak(e, false); // it can't hold forever (say, an Eclipse guard with no fireflies to flare)
 }
 function guardProgress(e, v) {
   const g = e.guard; g.got += v; e.flash = .08;
-  if (g.kind === 'dash' || g.kind === 'drones') { if (texts.length < 80) texts.push({ x: e.x, y: e.y - e.r - 16, t: Math.min(g.got, g.need) + '/' + g.need, life: .9, max: .9, crit: true }); sfx('pick'); }
+  if (g.kind === 'dash' || g.kind === 'drones' || (g.kind === 'flare' && g.need > 1)) { if (texts.length < 80) texts.push({ x: e.x, y: e.y - e.r - 16, t: Math.min(g.got, g.need) + '/' + g.need, life: .9, max: .9, crit: true }); sfx('pick'); }
   if (g.got >= g.need) guardBreak(e, true);
 }
 function guardBreak(e, earned) {
@@ -1535,7 +1561,9 @@ function dropPickup(x, y, kind) {
   pickups.push({ x, y, kind, ph: rand(0, TAU), life: PICK_LIFE });
 }
 function kill(e) {
-  e.dead = true; if (e.type === 'burrow' || e.type === 'shield' || e.type === 'drag') { run.foes = run.foes || {}; run.foes[e.type] = 1; if (Object.keys(run.foes).length === 3) award('foes3'); }
+  e.dead = true; if (!e.boss && !tut) { const f = save.stats.foes = save.stats.foes || {}; f[e.type] = (f[e.type] || 0) + 1; }
+  if (e.type === 'burrow' || e.type === 'shield' || e.type === 'drag') { run.foes = run.foes || {}; run.foes[e.type] = 1; if (Object.keys(run.foes).length === 3) award('foes3'); }
+  if (isLit('spore') && !e.boss && zones.length < 40) { const z = zones.find(z => (e.x - z.x) ** 2 + (e.y - z.y) ** 2 < z.r * z.r); if (z) zones.push({ x: e.x, y: e.y, r: z.r * .7, life: 1.6, max: 1.6, tick: 0, dps: z.dps * .7, bloom: false }); }
   if (endless && !e.boss && e.type !== 'drone') run.endPts += endK(); // a squash is worth 1 point, like before dawn, times the endless multiplier
   if (e.type !== 'drone') { kills++; if (kills === 1000) award('k1000'); } sfx('kill');
   if (e.type === 'drone' && e.hive && e.hive.guard && e.hive.guard.kind === 'drones') guardProgress(e.hive, 1);
@@ -1698,11 +1726,13 @@ function fireBolt() {
     const a = a0 + (i - (n - 1) / 2) * .13;
     bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 5, dmg: [13, 15, 16, 17, 18, 19, 18][l - 1], pierce: [1, 1, 2, 2, 2, 2, 2][l - 1], life: .95, hit: [] });
   }
+  if (isLit('bolt') && ++boltVol % 4 === 0) for (let i = 0; i < 10; i++) { const a = a0 + i / 10 * TAU; bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 5, dmg: [13, 15, 16, 17, 18, 19, 18][l - 1], pierce: 1, life: .8, hit: [] }); }
   sfx('shoot'); return true;
 }
 function fireNova() {
   const l = wl.nova, ev = l >= 7, R = (ev ? 300 : 110 + 26 * l) * S.area, dmg = ev ? 88 : 16 + 9 * l;
-  src = 'nova'; near(P.x, P.y, R + 50, e => { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < R + e.r) hit(e, dmg, dx / d * 430, dy / d * 430); });
+  let got = 0; src = 'nova'; near(P.x, P.y, R + 50, e => { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < R + e.r) { hit(e, dmg, dx / d * 430, dy / d * 430); got++; } });
+  if (isLit('nova') && got && P.hp > 0) P.hp = Math.min(P.maxhp, P.hp + Math.min(12, got * 2));
   rings.push({ x: P.x, y: P.y, r0: 10, r1: R, life: .35, max: .35, col: '#ff7ad9', w: 7 }); sfx('nova'); shake(3);
 }
 function fireZap() {
@@ -1710,7 +1740,7 @@ function fireZap() {
   const ev = l >= 7, done = [], dmg = ev ? 46 : 17 + 7 * l; let px = P.x, py = P.y;
   for (let i = 0; i < (ev ? 12 : 3 + l) && cur; i++) {
     arcs.push(mkArc(px, py, cur.x, cur.y)); done.push(cur); px = cur.x; py = cur.y;
-    src = 'zap'; hit(cur, dmg); burst(px, py, '#b69cff', 3, 120);
+    src = 'zap'; hit(cur, dmg); burst(px, py, '#b69cff', 3, 120); if (isLit('zap')) { if (cur.boss) { cur.slowT = Math.max(cur.slowT || 0, .6); cur.slowF = .6; } else cur.frz = Math.max(cur.frz || 0, .5); }
     if (ev) { const c = cur, bx = px, by = py; rings.push({ x: bx, y: by, r0: 5, r1: 50, life: .2, max: .2, col: '#b69cff', w: 4 }); near(bx, by, 100, o => { if (o !== c && (o.x - bx) ** 2 + (o.y - by) ** 2 < (50 + o.r) ** 2) hit(o, dmg * .4); }); }
     cur = nearest(px, py, 190 * S.area, done);
   }
@@ -1763,12 +1793,15 @@ function weapons(dt) {
       const ea = Math.atan2(ey, ex), tol = w * 1.2 + e.r / dd;
       for (let i = 0; i < n; i++) { let df = (orbA + i / n * TAU + w * .2 - ea) % TAU; if (df < 0) df += TAU; if (df < tol) { e.orbT = .35; hit(e, dmg, ex / dd * 160, ey / dd * 160); break; } }
     });
+    if (isLit('orbit')) for (const b of ebullets) { if (b.life <= 0) continue; const bx = b.x - P.x, by = b.y - P.y, bd = Math.hypot(bx, by); if (bd > R || bd < Ri) continue;
+      const ba = Math.atan2(by, bx); for (let i = 0; i < n; i++) { let df = (orbA + i / n * TAU + w * .2 - ba) % TAU; if (df < 0) df += TAU; if (df < w * 1.2) { b.life = 0; burst(b.x, b.y, '#7ad7ff', 4, 90); break; } } }
   }
   if (wl.frost) {
     frostT -= dt;
     if (frostT <= 0) {
       // cooldown reduction makes the aura tick faster, not harder
       frostT = .25 * S.cd; const l = wl.frost, R = frostR();
+      if (isLit('frost')) for (const b of ebullets) if (!b.chilled && (b.x - P.x) ** 2 + (b.y - P.y) ** 2 < R * R) { b.chilled = true; b.vx *= .5; b.vy *= .5; if (b.vmax) b.vmax *= .5; }
       src = 'frost'; near(P.x, P.y, R + 50, e => { if ((e.x - P.x) ** 2 + (e.y - P.y) ** 2 < (R + e.r) ** 2) { e.slowT = .5; e.slowF = e.boss ? .85 : 1 - (.25 + .05 * l); tickNum(e, hit(e, (l >= 7 ? 60 : 8 + 6 * l) * .25, undefined, undefined, true), 'fa', '#9ff0ff'); } });
     }
   }
@@ -1844,7 +1877,7 @@ function flightUpdate(dt) {
     const st = strays[i]; st.x += Math.cos(T * .7 + st.ph) * 14 * dt; st.y += Math.sin(T * .9 + st.ph) * 14 * dt;
     const d2 = (st.x - P.x) ** 2 + (st.y - P.y) ** 2;
     if (d2 < 36 * 36 && flight.length < MAX_FLIGHT) {
-      strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5 }); sfx('pick'); if (!st.back) { run.rescued++; if (RT < 360) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (flight.length >= MAX_FLIGHT) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
+      strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5 }); sfx('pick'); if (!st.back) { run.rescued++; if (RT < 360) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (run.rescued >= 40) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
       if (texts.length < 80) texts.push({ x: P.x, y: P.y - 26, t: '+1 firefly', life: .9, max: .9, heal: true });
     } else if (d2 > (viewR() * 3) ** 2) strays.splice(i, 1);
   }
@@ -1900,11 +1933,21 @@ function synLight(list) {
   document.querySelectorAll('.syn').forEach(n => n.classList.remove('syn'));
   if (list) for (const id of list.split(',')) document.querySelectorAll('[data-id="' + id + '"]').forEach(n => n.classList.add('syn'));
 }
+// the pause screen's look at the Root Tree: lit = working this run, dim = grown but switched off (or not used in this mode)
+function pauseTreeHTML() {
+  if (daily) return '<p class="ptree-n">The daily run doesn\'t use the Root Tree, so everyone starts the same.</p>';
+  if (tut) return '<p class="ptree-n">The lesson doesn\'t use the Root Tree.</p>';
+  const on = ART.TREE.map(t => ART.NODE[t[0]]).filter(n => TR[n.id] && n.id !== 'first');
+  const pic = ART.treeArt(n => TR[n.id] ? 'owned' : grown(n.id) ? 'off' : 'locked');
+  return '<img class="ptree-pic px" alt="" src="' + pic.toDataURL() + '">' + (on.length ? '<div class="ptree-l">' + on.map(n => '<span class="ptree-c"><b>' + n.name + '</b>' + n.desc + '</span>').join('') + '</div>' : '<p class="ptree-n">Nothing from the Root Tree is working this run.</p>') +
+    (nm ? '<p class="ptree-n">Nightmare only keeps the branches that unlock something.</p>' : '');
+}
 function buildHTML() {
   const chip = (d, label, c, id, syn) => '<span class="chip" tabindex="0" data-id="' + id + '" data-syn="' + syn + '" style="--c:' + c + '"><i>' + iconImg(id[0] === 'w' ? weaponIcon(id.slice(2)) : ART.PASSIVE_ICONS[id.slice(2)], 1) + '</i><b>' + d.name + '</b>' + label + '</span>';
   let h = '<div class="build-h">Your build</div><div class="build">';
-  for (const k in wl) { const l = wl[k], d = WEAPONS[k]; h += l >= 7 ? chip({ icon: d.icon, name: EVO[k].name, desc: EVO[k].desc }, '★ evolved', '#ffd76a', 'w:' + k, '') : chip(d, l >= 6 ? 'MAX' : 'Lv ' + l, d.col, 'w:' + k, synOf('w', k)); }
-  for (const k in pl) { const d = PASSIVES[k]; h += chip(d, pl[k] >= d.max ? 'MAX' : '×' + pl[k], d.col, 'p:' + k, synOf('p', k)); }
+  const lt = k => isLit(k) ? ' · lit' : '';
+  for (const k in wl) { const l = wl[k], d = WEAPONS[k]; h += l >= 7 ? chip({ icon: d.icon, name: EVO[k].name, desc: EVO[k].desc }, '★ evolved' + lt(k), '#ffd76a', 'w:' + k, '') : chip(d, (l >= 6 ? 'MAX' : 'Lv ' + l) + lt(k), d.col, 'w:' + k, synOf('w', k)); }
+  for (const k in pl) { const d = PASSIVES[k]; h += chip(d, (pl[k] >= d.max ? 'MAX' : '×' + pl[k]) + lt(k), d.col, 'p:' + k, synOf('p', k)); }
   return h + '</div>';
 }
 function reroll() { if (state !== 'levelup' || rerolls <= 0) return; rerolls--; sfx('select'); buildCards(); }
@@ -1951,17 +1994,17 @@ function applyChoice(c) {
 
 /* ---------- the Lantern Shrine ----------
    A stone lantern turns up a little after each boss goes down. Fly into it and you can pay fireflies off the end of
-   your trail (1, then 2, then 3) to spin its three windows. Three alike from your build: that item levels up, or
-   evolves if it's ready. Three moons: full health and fireflies come home. Any pair: a free level-up. A miss: a few
+   your trail to spin its three windows. Three alike from your build: that item is lantern-lit with a boon you can't
+   get any other way (see LIT). Three moons: full health and fireflies come home. Any pair: a free level-up. A miss: a few
    sparks. The first spin is free; after that, fireflies are dash-flare length, so every spin costs something real. In the daily, the Nth
    spin at the Nth shrine rolls the same for everyone, so the only choice is whether and when to pay. */
 const SHRINE_COST = [0, 2, 3], SHRINE_R = 30, SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
 let shrineLock = 0, shrineBusy = false, shrineAnim = 0;
 const shrineSeed = () => shrine.n * 8 + shrine.spins;
-function shrineSyms(rnd) { // three items from your build that could still grow, then the moon
-  const evoAt = TR.overflow ? 5 : 6, c = [];
-  for (const k in wl) { const l = wl[k]; if (l >= 7) continue; if (l >= evoAt && pv(EVO[k].req) > 0) c.push({ kind: 'e', id: k }); else if (l < 6) c.push({ kind: 'w', id: k }); }
-  for (const k in pl) if (pv(k) < PASSIVES[k].max) c.push({ kind: 'p', id: k });
+function shrineSyms(rnd) { // three items from your build that aren't lantern-lit yet, then the moon
+  const c = [];
+  for (const k in wl) if (!isLit(k)) c.push({ kind: 'w', id: k });
+  for (const k in pl) if (!isLit(k)) c.push({ kind: 'p', id: k });
   for (const k in PASSIVES) if (c.length < 3 && !pv(k)) c.push({ kind: 'p', id: k }); // a thin build still gets three windows
   for (let i = c.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = c[i]; c[i] = c[j]; c[j] = t; }
   const out = c.slice(0, 3); if (out.length < 3) out.push({ kind: 'heal', id: 'heal' }); // a maxed-out build spins for a Deep Breath
@@ -1978,8 +2021,14 @@ function shrineRoll() {
   if (r < SHRINE_ODDS.moons + SHRINE_ODDS.three + SHRINE_ODDS.two || few) { const x = pick(syms), o = pick(syms.filter(q => q !== x)); return { kind: 'two', out: mix([x, x, o]), syms, pair: x }; }
   return { kind: 'miss', out: mix(syms.slice()).slice(0, 3), syms };
 }
-const symIcon = q => q.kind === 'moon' ? ART.MOON : q.kind === 'heal' ? ART.PASSIVE_ICONS.vigor : q.kind === 'e' ? ART.EVOLVED_ICONS[q.id] : q.kind === 'w' ? ART.WEAPON_ICONS[q.id] : ART.PASSIVE_ICONS[q.id];
-const symName = q => q.kind === 'moon' ? 'Moon' : q.kind === 'heal' ? 'Deep Breath' : q.kind === 'p' ? PASSIVES[q.id].name : WEAPONS[q.id].name;
+const symIcon = q => q.kind === 'moon' ? ART.MOON : q.kind === 'heal' ? ART.PASSIVE_ICONS.vigor : q.kind === 'w' ? weaponIcon(q.id) : ART.PASSIVE_ICONS[q.id];
+const symName = q => q.kind === 'moon' ? 'Moon' : q.kind === 'heal' ? 'Deep Breath' : q.kind === 'p' ? PASSIVES[q.id].name : wl[q.id] >= 7 ? EVO[q.id].name : WEAPONS[q.id].name;
+// three alike: light it with its Lantern boon
+function lightUp(q) {
+  run.lit = run.lit || {}; run.lit[q.id] = true;
+  if (q.kind === 'p') { pl[q.id] = pv(q.id) + 2; recompute(); if (q.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 50); }
+  rings.push({ x: P.x, y: P.y, r0: 10, r1: 160, life: .6, max: .6, col: '#ffb83a', w: 8 });
+}
 function shrineUpdate(dt) {
   if (!shrine) return;
   if (shrine.wait > 0) { // it waits for the boss's banner, and for the dawn, before it shows up
@@ -2001,7 +2050,7 @@ function openShrine() {
   state = 'shrine'; shrine.armed = false; shrineLock = performance.now() + 400; shrineBusy = false; sfx('select');
   const show = shrineSyms(daily ? mkRng(13, shrineSeed()) : Math.random).slice(0, 3);
   $('reels').querySelectorAll('.reel').forEach((r, i) => { r.classList.remove('win', 'spin'); r.innerHTML = iconImg(symIcon(show[i]), 4); });
-  $('shRes').textContent = 'Three alike levels it up. Any pair is a level-up.'; $('shRes').className = 'shRes';
+  $('shRes').textContent = 'Three alike lights it with a boon only the shrine gives. Any pair is a level-up.'; $('shRes').className = 'shRes';
   shrineButtons(); $('shrine').classList.remove('hidden'); $('shSpin').focus({ preventScroll: true });
 }
 function shrineButtons() {
@@ -2039,9 +2088,10 @@ function spinShrine(force) {
 function shrinePay(res, reels) {
   const out = $('shRes'), win = idx => idx.forEach(i => reels[i].classList.add('win'));
   if (res.kind === 'three') {
-    const q = res.out[0], evo = q.kind === 'e'; applyChoice(q); win([0, 1, 2]); award('lucky');
-    out.textContent = 'Three alike! ' + (evo ? WEAPONS[q.id].name + ' evolves' : q.kind === 'heal' ? 'A Deep Breath heals 40' : symName(q) + (q.kind === 'p' && pv(q.id) === 1 ? ' joins your build' : ' levels up'));
-    out.className = 'shRes gold'; if (!evo) sfx('win'); whiteT = .15;
+    const q = res.out[0]; win([0, 1, 2]); award('lucky');
+    if (q.kind === 'heal') { applyChoice(q); out.textContent = 'Three alike! A Deep Breath heals 40'; }
+    else { const nm0 = symName(q); lightUp(q); out.textContent = 'Three alike! ' + (q.kind === 'w' ? LIT[q.id].name + ': ' + LIT[q.id].desc.toLowerCase() : nm0 + ' is lantern-lit: two extra levels, past its max'); }
+    out.className = 'shRes gold'; sfx('win'); whiteT = .15;
   } else if (res.kind === 'moons') {
     const back = Math.min(3, MAX_FLIGHT - flight.length); for (let i = 0; i < back; i++) flight.push({ x: shrine.x, y: shrine.y, fl: .4 });
     P.hp = P.maxhp; win([0, 1, 2]); award('lucky'); run.maxFlight = Math.max(run.maxFlight, flight.length);
@@ -2186,10 +2236,12 @@ function update(dt) {
         else if (e.mode === 'up') { vx *= .75; vy *= .75; if (e.t <= 0) { e.mode = 'dive'; e.t = .35; } } // out of the ground it keeps crawling at you
         else if (e.mode === 'dive') { vx = vy = 0; if (e.t <= 0) { e.mode = 'dig'; e.under = true; e.t = rand(2.4, 3.6); burst(e.x, e.y, '#6a4026', 8, 100); } }
       } else if (e.type === 'shield') {
-        // turns slowly, so you can get round the side of the plate
+        // marches while you're somewhere in front of it, turning slowly so you can get round the side of the plate.
+        // Once you're behind it (more than 90 degrees off), it stops and turns on the spot until it faces you again.
         if (e.hd === undefined) e.hd = Math.atan2(dy, dx);
-        const da = Math.atan2(Math.sin(Math.atan2(dy, dx) - e.hd), Math.cos(Math.atan2(dy, dx) - e.hd)); e.hd += clamp(da, -.0873 * dt, .0873 * dt); // 5 degrees a second, so walking round the plate works
-        vx = Math.cos(e.hd) * sp; vy = Math.sin(e.hd) * sp;
+        const da = Math.atan2(Math.sin(Math.atan2(dy, dx) - e.hd), Math.cos(Math.atan2(dy, dx) - e.hd)), behind = Math.abs(da) > Math.PI / 2;
+        if (!(e.frz > 0)) { const tr = behind ? .52 : .0873; e.hd += clamp(da, -tr * dt, tr * dt); } // 30 degrees a second on the spot, 5 on the march
+        e.turning = behind; vx = behind ? 0 : Math.cos(e.hd) * sp; vy = behind ? 0 : Math.sin(e.hd) * sp;
       } else if (e.type === 'drag') {
         // circles at range, stops to line up a strike (the line shows), then shoots along it
         e.t -= dt;
@@ -2226,6 +2278,7 @@ function update(dt) {
       if (b.back) {
         const dx = P.x - b.x, dy = P.y - b.y, d = Math.hypot(dx, dy) || 1, s = Math.min(900, 120 - b.v);
         b.vx = dx / d * s; b.vy = dy / d * s; if (d < 22) { b.dead = true; continue; }
+        if (isLit('thorn')) { const rr = (b.r + 24) ** 2; for (const g of gems) if (!g.pull && (g.x - b.x) ** 2 + (g.y - b.y) ** 2 < rr) { g.pull = true; g.sp = 300; } }
       } else { b.vx = Math.cos(b.a) * b.v; b.vy = Math.sin(b.a) * b.v; }
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
@@ -2233,6 +2286,7 @@ function update(dt) {
       if (b.dead || b.hit.includes(e)) return; const rr = b.r + e.r;
       if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < rr * rr) {
         src = b.sw ? 'swarm' : b.k; hit(e, b.dmg, b.vx * .12, b.vy * .12);
+        if (b.k === 'fly' && isLit('fly') && Math.random() < .06 && strays.length < 5 && flight.length + strays.length < MAX_FLIGHT) strays.push({ x: e.x, y: e.y, ph: rand(0, TAU) }); // a firefly brought home
         if (b.boom) {
           const R = 70 * S.area; rings.push({ x: b.x, y: b.y, r0: 6, r1: R, life: .22, max: .22, col: '#9dff8a', w: 4 });
           near(b.x, b.y, R + 50, o => { if (o !== e && (o.x - b.x) ** 2 + (o.y - b.y) ** 2 < (R + o.r) ** 2) hit(o, b.dmg * .6); });
@@ -2270,7 +2324,7 @@ function update(dt) {
   embers = embers.filter(z => z.life > 0);
   // enemy bullets
   for (const b of ebullets) {
-    b.life -= dt;
+    b.life -= dt; if (b.life <= 0) continue; // spent, or cut out of the air
     if (b.wait > 0) b.wait -= dt;
     else {
       if (b.turn && !((b.turnT -= dt) < 0)) { const c = Math.cos(b.turn * dt), s2 = Math.sin(b.turn * dt), vx = b.vx; b.vx = vx * c - b.vy * s2; b.vy = vx * s2 + b.vy * c; }
@@ -2337,7 +2391,7 @@ const ACH = [
   ['untouched', 'Untouchable', 'Beat a boss without being hit while it is alive'],
   ['bosses', 'Big Game', 'Beat all six bosses'],
   ['ring10', 'Wildfire', 'Burn 10 enemies with one dash flare'],
-  ['flight30', 'Full Flight', 'Fly with 30 fireflies'],
+  ['flight30', 'Full Flight', 'Rescue 40 fireflies in one run'],
   ['freed', 'Jailbreak', 'Free a firefly from a nightjar'],
   ['evo1', 'Metamorphosis', 'Evolve a weapon'],
   ['evo3', 'Apex', 'Evolve 3 weapons in one run'],
@@ -2374,6 +2428,33 @@ function trophyHTML() {
       DIFFS.map(([d, nm2]) => '<span title="' + nm2 + (t[d] ? '' : ' (not yet)') + '" aria-label="' + nm2 + (t[d] ? ' trophy' : ' trophy, not yet') + '">' + iconImg(ART.TROPHY[t[d] ? d : d + 'Dim'], 2) + '</span>').join('') + '</span></div>';
   }).join('');
 }
+// the bestiary: every creature of the night, filled in once you've squashed one (or, on older saves, already)
+const BESTIARY = [
+  ['wisp', 'Tick', 'Slow and soft. It just keeps coming, so there are always plenty of them.'],
+  ['dart', 'Gnat', 'Quick and flimsy. It weaves from side to side on its way to you.'],
+  ['brute', 'Toad', 'Big, slow and warty, with a lot of health. Kite it while you whittle it down.'],
+  ['spit', 'Bombardier Beetle', 'Backs off when you get close and circles you, firing shots from the nozzle on its tail.'],
+  ['split', 'Brood Jelly', 'Squash it and the grubs you can see inside burst out.'],
+  ['mini', 'Grub', 'Comes out of a brood jelly. Small, fast and easy to pop.'],
+  ['boom', 'Puffcap', 'Lights its fuse when it gets close, then bursts. Get out of the orange ring.'],
+  ['ghost', 'Wraith Moth', 'Hangs back, winds up along a dotted line, then lunges.'],
+  ['jar', 'Nightjar', 'Swoops in to snatch the last firefly in your trail. Catch it before it flies off to free it.'],
+  ['burrow', 'Mole Cricket', "Tunnels right under you and can't be hit while it's buried. Watch for the churned dirt."],
+  ['shield', 'Shieldback', "Marches behind a steel plate that shrugs off hits. It turns slowly, and stops to turn round if you get behind it."],
+  ['drag', 'Dragonfly', 'Circles at range, draws a line, then strikes along it. Step off the line.'],
+  ['gloomling', 'Gloomling', 'A one-eyed drip of the Gloom, shaken loose during its fight.'],
+  ['drone', 'Hive Wasp', "Guards the Hive. When the Hive walls itself in, its marked wasps fly out across the field and you have to hunt each one down."],
+];
+const foeKnown = t => save.foesKnown || (save.stats.foes || {})[t] > 0;
+let foeArt = null;
+function foeHTML() {
+  foeArt = foeArt || Object.fromEntries(BESTIARY.map(([t]) => { const c = sprite(SPR_OF[t]).nm[0]; return [t, [c, ART.px(c.width, c.height, g => { g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#20272a'; g.fillRect(0, 0, c.width, c.height); })]]; }));
+  const f = save.stats.foes || {};
+  return BESTIARY.map(([t, name, text]) => { const d = ET[t], k = foeKnown(t), sc = Math.max(1, Math.round(40 / Math.max(foeArt[t][0].width, foeArt[t][0].height)));
+    return '<div class="foe' + (k ? ' got' : '') + '"><span class="foe-i">' + iconImg(foeArt[t][k ? 0 : 1], sc) + '</span><div><b>' + (k ? name : '???') + '</b>' +
+      (k ? '<p>' + text + '</p><span class="foe-s">Health ' + d.hp + ' · speed ' + d.sp + ' · bite ' + d.dmg + ' · ' + num(f[t] || 0) + ' squashed</span>' : '<p>Squash one to fill this in.</p>') + '</div></div>';
+  }).join('');
+}
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
   save.ach[id] = Date.now(); persist(); toast('★ ' + a[1] + ': ' + a[2] + '. Claim ' + achAmber(id) + ' amber in Stats'); sfx('level');
@@ -2393,6 +2474,7 @@ function showStats() {
   const st = save.stats, tiles = [[st.runs, 'runs'], [st.wins, 'dawns seen'], [(st.runs ? Math.round(st.wins / st.runs * 100) : 0) + '%', 'win rate'], [num(best.score || 0), 'best score'], [fmt(best.time), 'best time'],
     [num(st.kills), 'squashed'], [num(st.rings), 'flares landed'], [num(st.rescued), 'fireflies rescued'], [st.bestFlight, 'biggest flight'], [save.daily.streak || 0, 'daily streak']];
   $('statTiles').innerHTML = tiles.map(t => '<div><b>' + t[0] + '</b>' + t[1] + '</div>').join('');
+  $('foeCount').textContent = BESTIARY.filter(([t]) => foeKnown(t)).length + ' of ' + BESTIARY.length; $('foeList').innerHTML = foeHTML();
   $('trophyCount').textContent = trophyCount() + ' of ' + BOSSES.length * DIFFS.length; $('trophyList').innerHTML = trophyHTML();
   const owed = claimTotal(), cl = save.claimed || {};
   $('achCount').textContent = ACH.filter(a => save.ach[a[0]]).length + ' of ' + ACH.length; $('achClaim').innerHTML = owed ? '<button class="btn small claimBtn" id="claimBtn">Claim ' + owed + ' amber</button>' : '';
@@ -2521,9 +2603,9 @@ function dmgHTML() {
   }).join('');
 }
 // amber from a run: time, squashes, bosses and the dawn. It's paid as the run goes, so an endless night after a win only adds the difference.
-// amber is 0.5% of your score (Amber Sense adds 15%). Score made after pressing Keep going counts for a tenth as much.
+// amber is 0.5% of your score (Amber Sense adds 15%), and half again if you saw the dawn. Score made after pressing Keep going counts for a tenth as much.
 const amberBase = () => calcScore(won);
-const amberEarned = () => { const b = amberBase(), eff = endless ? run.baseAtWin + (b - run.baseAtWin) * .1 : b; return Math.round(eff * .005 * (TR.amber ? 1.15 : 1)); };
+const amberEarned = () => { const b = amberBase(), eff = endless ? run.baseAtWin + (b - run.baseAtWin) * .1 : b; return Math.round(eff * .005 * (TR.amber ? 1.15 : 1) * (won ? 1.5 : 1)); };
 function payAmber() {
   if (rush || tut || !P || state === 'menu') return 0;
   const a = amberEarned() - run.amber; if (a > 0) { save.amber += a; run.amber += a; persist(); }
@@ -2539,7 +2621,7 @@ function finish(win) {
   if (win) { save.won = true; if (nm) save.nmWon = true; persist(); }
   state = win ? 'win' : 'over'; const nb = saveBest();
   $('unlockLine').textContent = firstWin ? 'Unlocked: Nightmare mode, at the Lantern Gate' : '';
-  { const a = payAmber(); $('amberLine').innerHTML = a ? iconImg(ART.AMBER_PILE, 3) + '+' + num(a) + ' amber' : ''; }
+  { const a = payAmber(); $('amberLine').innerHTML = a ? iconImg(ART.AMBER_PILE, 3) + '+' + num(a) + ' amber' + (won ? ' <small>(half again for the dawn)</small>' : '') : ''; }
   $('overTitle').textContent = win ? 'Dawn breaks. You made it!' : 'The night got you';
   $('overSub').textContent = win ? 'The last boss is down. Keep going into the endless night to see how far this build can carry you.'
     : RT < 120 ? 'Tip: dashing makes you untouchable for a moment, and it hurts whatever you fly through.'
@@ -2614,7 +2696,7 @@ function start(d, tutorial, rushOpt) {
   $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch());
 }
 function togglePause(force) {
-  if (state === 'play' && force !== false) { state = 'pause'; $('pauseBuild').innerHTML = buildHTML(); $('pauseDmg').innerHTML = dmgHTML(); $('pause').classList.remove('hidden'); }
+  if (state === 'play' && force !== false) { state = 'pause'; $('pauseBuild').innerHTML = buildHTML(); $('pauseDmg').innerHTML = dmgHTML(); $('pauseTree').innerHTML = pauseTreeHTML(); $('pause').classList.remove('hidden'); }
   else if (state === 'pause' && force !== true) { state = 'play'; $('pause').classList.add('hidden'); last = performance.now(); }
 }
 function toggleMute() {
@@ -4289,7 +4371,8 @@ function drawEnemy(e) {
     if (e.type === 'shield') flip = Math.cos(e.hd || 0) < 0;
     if (e.type === 'drag' && (e.mode === 'aim' || e.mode === 'strike')) flip = e.cx < 0;
     if (e.type === 'burrow' && e.mode === 'dive') y += r * .5 * (1 - e.t / .35);
-    if (sp.hop) y -= Math.abs(Math.sin((T * sp.fps + e.ph) * Math.PI / 2)) * r * .22;
+    const frozen = e.frz > 0; if (frozen) fr = e.lastFr || 0; else e.lastFr = fr; // frozen solid: hold the pose it was in, wings and all
+    if (sp.hop) { if (!frozen) e.lastHop = Math.abs(Math.sin((T * sp.fps + e.ph) * Math.PI / 2)) * r * .22; y -= e.lastHop || 0; }
     blit(sp, fr, e.x, y, s, flip, look, e.type === 'ghost' && e.mode !== 'lunge' ? .86 : undefined);
     if (e.type === 'boom' && e.fuse > 0) { ctx.strokeStyle = 'rgba(255,123,59,' + (1 - e.fuse) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, 88, 0, TAU); ctx.stroke(); ctx.fillStyle = 'rgba(255,123,59,.12)'; ctx.fill(); }
     // a shieldback's plate side, shown as a pale arc so you can see which way it can't be hit
@@ -5485,7 +5568,7 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 window.__glow = { sprite, SPRITES, get dmgDone() { return dmgDone; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, hasNews, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; } };
+  get kills() { return kills; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, hasNews, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };
 })();
