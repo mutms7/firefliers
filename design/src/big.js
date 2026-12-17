@@ -164,5 +164,21 @@ function bigTree(seed) {
 }
 const TREES = [bigTree(101), bigTree(202), bigTree(303)];
 const BIG_LAMP = [0, 1].map(f => { const g = pg(14, 40); rect(g, 6, 12, 7, 38, 't'); rect(g, 3, 38, 10, 39, 't'); rect(g, 7, 12, 11, 12, 't'); rect(g, 1, 1, 12, 2, 'L'); rect(g, 2, 3, 11, 10, 'L'); rect(g, 3, 4, 10, 9, f ? 'h' : 'g'); rect(g, 6, 4, 7, 9, 'L'); put(g, 6, 0, 'L'); put(g, 7, 0, 'L'); return bake({ t: '#2a2018', L: P.brass, g: '#ffd86a', h: '#fff3a0' }, g); });
+// the relic garden: a stone plinth per boss, empty until you beat it, then holding something it left behind
+function plinthRows() { const g = pg(18, 22); rect(g, 2, 18, 15, 21, 'S'); rect(g, 4, 10, 13, 17, 'S'); rect(g, 3, 8, 14, 9, 'S'); for (const y of [12, 15]) rect(g, 5, y, 12, y, 's'); put(g, 4, 18, 'm'); put(g, 14, 20, 'm'); return g; }
+const PLINTH = bake({ S: P.stone, s: '#262a32', m: '#4a7a46' }, plinthRows());
+// each relic sits on the plinth's top (rows 0-7 of an 18x22 picture, drawn over the empty plinth)
+const RELIC_ROWS = {
+  gloom:   g => { ell(g, 8.5, 4, 3.6, 3.6, 'V'); put(g, 7, 3, 'w'); put(g, 10, 2, 'w'); },                                                   // a dark orb, still humming
+  maw:     g => { for (let y = 0; y < 7; y++) rect(g, 8 - Math.floor(y / 2.4), y, 9 + Math.floor(y / 2.4), y, 'T'); rect(g, 6, 7, 11, 7, 'R'); }, // one great tooth
+  eclipse: g => { ell(g, 8.5, 4, 3.6, 3.6, 'O'); ell(g, 9.6, 3.6, 2.8, 2.8, 'k'); },                                                        // a cold sun, mostly covered
+  weaver:  g => { rect(g, 6, 1, 11, 7, 'M'); for (let y = 2; y < 7; y += 2) rect(g, 6, y, 11, y, 'w'); rect(g, 5, 0, 12, 0, 'W'); rect(g, 5, 7, 12, 7, 'W'); }, // a spool of silk
+  shade:   g => { ell(g, 8.5, 3.6, 3.4, 3.6, 'B'); put(g, 7, 3, 'k'); put(g, 10, 3, 'k'); rect(g, 7, 5, 10, 5, 'k'); },                      // a mask with no face behind it
+  hive:    g => { for (const [x, y] of [[6, 1], [10, 1], [4, 4], [8, 4], [12, 4]]) { rect(g, x, y, x + 2, y + 2, 'H'); put(g, x + 1, y + 1, 'h'); } }, // a chunk of honeycomb
+};
+const RELIC_PAL = { S: P.stone, s: '#262a32', m: '#4a7a46', V: '#6a3ab0', O: '#ffb347', k: '#0c0a10', T: '#f0e6d0', R: '#ff3b5c', M: '#7de0c0', W: P.wood, w: '#e8e0ff', B: '#8a8cff', H: '#ffc93b', h: '#8a5a10' };
+const RELICS = {}; for (const k in RELIC_ROWS) { const g = plinthRows(); RELIC_ROWS[k](g); RELICS[k] = bake(RELIC_PAL, g); }
+// a dawn lamp: a short post along the road, dark until you see the dawn
+const DAWN_LAMP = [0, 1].map(on => { const g = pg(8, 22); rect(g, 3, 8, 4, 21, 't'); rect(g, 1, 1, 6, 2, 'L'); rect(g, 1, 3, 6, 7, 'L'); rect(g, 2, 4, 5, 6, on ? 'y' : 'd'); if (on) rect(g, 3, 4, 4, 6, 'h'); return bake({ t: '#2a2018', L: P.brass, y: '#ffb347', h: '#fff3a0', d: '#1c1712' }, g); });
 const FERN = bake({ L: P.leaf }, (() => { const g = pg(30, 18); for (const [a, c] of [[[15, 17], [2, 4]], [[15, 17], [8, 0]], [[15, 17], [22, 0]], [[15, 17], [28, 5]], [[15, 17], [15, 1]]]) { const pts = bez(a, [(a[0] + c[0]) / 2 + (c[0] < 15 ? -3 : 3), (a[1] + c[1]) / 2], c, 10); blob(g, pts, 1.6, .6, 'L'); for (let i = 2; i < pts.length - 1; i += 2) { const [x, y] = pts[i]; put(g, Math.round(x - 2), Math.round(y), 'L'); put(g, Math.round(x + 2), Math.round(y), 'L'); } } return g; })());
 const SHROOM_PATCH = bake({ c: '#7fd6c2', C: '#c8b0ff', h: '#e8fff8', s: '#d8d0bc' }, (() => { const g = pg(22, 14); for (const [x, y, rx, col] of [[5, 6, 4, 'c'], [12, 4, 5, 'C'], [18, 8, 3, 'c'], [9, 10, 2.6, 'C']]) { ell(g, x, y, rx, rx * .6, col); rect(g, x, y + 1, x, y + rx + 1, 's'); put(g, x - 1, y - 1, 'h'); } return g; })(), '#06100e');
