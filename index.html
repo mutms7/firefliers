@@ -263,6 +263,7 @@
   .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
   .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
   .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
+  .relic-tros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.relic-tro{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:10px 8px;text-align:center}.relic-tro img{display:block}.relic-tro b{font-size:18px;font-weight:400;color:var(--mute)}.relic-tro.got b{color:var(--ink)}.relic-tro span{font-size:16px;color:var(--dim)}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
   .ach-a{display:block;font-style:normal;font-size:18px;color:var(--gold);margin-top:2px}.ach-a.done{color:var(--mute)}
   .achClaim{text-align:center}.achClaim:empty{display:none}.claimBtn{margin:10px 0 0;padding:4px 12px!important;font-size:18px!important;vertical-align:middle;animation:calling 1.8s ease-in-out infinite}
@@ -3639,7 +3640,7 @@ function makeHaven() {
   // with a new best to shout about, Wick waits for you by the gate instead
   add(WICK, 28.8, 20.8, { ms: 200, station: 'npc', npc: 'wick', label: 'Talk to Wick', light: [28.8 * 16, 20.8 * 16 - 12, 26, [255, 225, 130]], hidden: true, place: 'wick:out', sticky: true, open: { hidden: false }, show: 'meet:wick' });
   // the relic garden: one plinth per boss, which fills once you've beaten it
-  ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'].forEach((k, i) => { const x = 16.4 + (i % 3) * 1.7, y = 21 + Math.floor(i / 3) * 2; add(PLINTH, x, y, { show: 'road', place: 'relic:' + k, box: [x * 16 - 6, y * 16 - 5, 12, 5], open: { frames: [RELICS[k]], light: [x * 16, y * 16 - 18, 18, WARM] } }); });
+  ['gloom', 'maw', 'eclipse', 'weaver', 'shade', 'hive'].forEach((k, i) => { const x = 16.4 + (i % 3) * 1.7, y = 21 + Math.floor(i / 3) * 2; add(PLINTH, x, y, { show: 'road', place: 'relic:' + k, box: [x * 16 - 6, y * 16 - 5, 12, 5], open: { frames: [RELICS[k]], light: [x * 16, y * 16 - 18, 18, WARM], station: 'relic', relic: k, label: 'The ' + k[0].toUpperCase() + k.slice(1) + '\'s relic' } }); });
   // dawn lamps down the road: each night you see the dawn lights one more
   [[24.2, 24.8], [27.6, 24.8], [27.6, 26.6], [24.2, 28.6], [27.6, 28.6], [24.2, 30.4], [27.6, 30.4]].forEach(([x, y], i) => add(DAWN_LAMP[0], x, y, { show: 'road', place: 'dawn:' + i, box: [x * 16 - 2, y * 16 - 3, 4, 3], open: { frames: [DAWN_LAMP[1]], light: [x * 16, y * 16 - 17, 22, AMBERL] } }));
   // the places that aren't built yet, with their neighbours waiting outside
@@ -4796,7 +4797,7 @@ const hubUI = {
     if (!stationOpen(p)) { toast('Glim wants a word with you first'); return; }
     if (p.station === 'npc') { talkTo(p.npc); return; }
     if (p.station === 'locked') { toast(p.label + ' isn\'t built yet. Glim is working on it.'); return; }
-    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket, pond: openPond, road: openRoad })[p.station]();
+    ({ gate: openGate, daily: openGate, tree: openTree, roost: openRoost, records: openRecords, market: openMarket, pond: openPond, road: openRoad, relic: () => openRelic(p.relic) })[p.station]();
   },
   dash() { sfx('dash'); },
   frogAte() { award('sit'); },
@@ -4823,6 +4824,12 @@ function openRoost() {
   }).join('') + '</div>');
   ov.querySelectorAll('.char').forEach(b => b.onclick = () => { if (!hasBug(b.dataset.b)) { toast('Grow the ' + CHARS[b.dataset.b].name + ' on the Root Tree first'); return; } save.char = b.dataset.b; persist(); hubRefresh(); hubClose(); sfx('select'); });
   (ov.querySelector('.char.sel') || ov.querySelector('.char')).focus();
+}
+// a relic plinth on the Old Road: which boss left it, and which of its trophies you've won
+function openRelic(k) {
+  const b = BOSSES.find(x => x.name.replace('The ', '').toLowerCase() === k), t = save.trophies[b.name] || {}, kills = save.stats.bossKills[b.name] || 0;
+  const ov = hubPanel('relic', b.name + '\'s relic', '<p class="hp-sub">' + b.name + ' left this behind the first night you beat it. You\'ve beaten it ' + (kills === 1 ? 'once' : kills + ' times') + '.</p><div class="relic-tros">' +
+    DIFFS.map(([d, nm2]) => '<div class="relic-tro' + (t[d] ? ' got' : '') + '">' + iconImg(ART.TROPHY[t[d] ? d : d + 'Dim'], 3) + '<b>' + nm2 + ' trophy</b><span>' + (t[d] ? 'Won by beating ' + b.name + ' on ' + nm2 : 'Beat ' + b.name + ' on ' + nm2 + ' to win it') + '</span></div>').join('') + '</div>');
 }
 function openRecords() {
   const st = save.stats, got = ACH.filter(a => save.ach[a[0]]).length, owed = claimTotal();
