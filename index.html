@@ -158,6 +158,10 @@
   .tree-card .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
   .sr-nodes{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .tree-help{font-size:18px;color:var(--mute);margin:2px 0 0}
+  /* the pause screen's Root Tree: read only, with a card that follows the node under the pointer */
+  #runTree{z-index:6}
+  .panel.tree-tip{--k:var(--line2);position:absolute;left:0;top:0;width:min(290px,calc(100% - 16px));padding:10px 12px;display:grid;gap:8px;text-align:left;pointer-events:none;z-index:1}
+  .tree-tip[hidden]{display:none}
   /* settings */
   #settings{z-index:6} /* opens from the pause screen and the haven, so it has to sit above them */
   .panel.set{width:min(460px,100%);display:grid;gap:16px}
@@ -263,7 +267,7 @@
   .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
   .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
   .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
-  .ptree{width:100%}.ptree-pic{display:block;width:100%;max-width:520px;height:auto;margin:4px auto 6px}.ptree-l{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.ptree-c{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:4px 8px;font-size:15px;color:var(--dim)}.ptree-c b{font-weight:400;color:var(--ink);margin-right:6px}.ptree-n{font-size:16px;color:var(--dim);margin:4px 0}
+  .ptree-n{font-size:18px;color:var(--dim);margin:4px 0}.rt-count{font-size:19px;color:var(--mint);white-space:nowrap}
   .relic-tros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.relic-tro{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:10px 8px;text-align:center}.relic-tro img{display:block}.relic-tro b{font-size:18px;font-weight:400;color:var(--mute)}.relic-tro.got b{color:var(--ink)}.relic-tro span{font-size:16px;color:var(--dim)}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
   .ach-a{display:block;font-style:normal;font-size:18px;color:var(--gold);margin-top:2px}.ach-a.done{color:var(--mute)}
@@ -393,13 +397,17 @@
     <button class="btn ghost" id="restartBtn">Restart</button>
     <button class="btn ghost" id="endBtn">End run</button>
     <button class="btn ghost" id="setBtn">Settings</button>
+    <button class="btn ghost" id="treeBtn">Root Tree</button>
     <button class="btn ghost" id="quitBtn">Menu</button>
   </div>
   <div id="pauseBuild"></div>
   <div class="build-h">Damage dealt</div>
   <div id="pauseDmg" class="dmg"></div>
-  <div class="build-h">Root Tree this run</div>
-  <div id="pauseTree" class="ptree"></div>
+</div></div>
+
+<div id="runTree" class="screen hidden"><div class="panel hubPanel big" role="dialog" aria-label="Root Tree this run">
+  <div class="hp-head"><h2>Root Tree this run</h2><button class="btn ghost small hp-x" id="rtClose" aria-label="Close"></button></div>
+  <div id="rtBody"></div>
 </div></div>
 
 <div id="over" class="screen hidden"><div class="panel">
@@ -1938,15 +1946,22 @@ function synLight(list) {
   document.querySelectorAll('.syn').forEach(n => n.classList.remove('syn'));
   if (list) for (const id of list.split(',')) document.querySelectorAll('[data-id="' + id + '"]').forEach(n => n.classList.add('syn'));
 }
-// the pause screen's look at the Root Tree: lit = working this run, dim = grown but switched off (or not used in this mode)
-function pauseTreeHTML() {
-  if (daily) return '<p class="ptree-n">The daily run doesn\'t use the Root Tree, so everyone starts the same.</p>';
-  if (tut) return '<p class="ptree-n">The lesson doesn\'t use the Root Tree.</p>';
-  const on = ART.TREE.map(t => ART.NODE[t[0]]).filter(n => TR[n.id] && n.id !== 'first');
-  const pic = ART.treeArt(n => TR[n.id] ? 'owned' : grown(n.id) ? 'off' : 'locked');
-  return '<img class="ptree-pic px" alt="" src="' + pic.toDataURL() + '">' + (on.length ? '<div class="ptree-l">' + on.map(n => '<span class="ptree-c"><b>' + n.name + '</b>' + n.desc + '</span>').join('') + '</div>' : '<p class="ptree-n">Nothing from the Root Tree is working this run.</p>') +
-    (nm ? '<p class="ptree-n">Nightmare only keeps the branches that unlock something.</p>' : '');
+// the pause screen's Root Tree: the same draggable picture as the Haven's, read only. Lit = working this run,
+// dim = grown but switched off (or left out by this mode), dark = not grown yet. Hovering or tapping a node says which.
+function openRunTree() {
+  const body = $('rtBody');
+  $('rtClose').innerHTML = iconImg(ART.ICO.close, 2);
+  if (daily || tut) body.innerHTML = '<p class="ptree-n">' + (daily ? 'The daily run doesn\'t use the Root Tree, so everyone starts the same.' : 'The lesson doesn\'t use the Root Tree.') + '</p>';
+  else {
+    const on = ART.TREE.map(t => ART.NODE[t[0]]).filter(n => TR[n.id] && n.id !== 'first').length;
+    body.innerHTML = '<div class="hp-tree"></div><div class="tree-foot"><p class="tree-help">' + (isTouch() ? 'Tap a node to see what it does, and drag to look around.' : 'Hover over a node to see what it does, and drag or use WASD to look around.') + ' Bright nodes are working this run, dim ones are grown but off, dark ones aren\'t grown yet.</p><span class="rt-count">' + on + ' working this run</span></div>' +
+      (nm ? '<p class="ptree-n">Nightmare only keeps the branches that unlock something.</p>' : '');
+  }
+  $('runTree').classList.remove('hidden');
+  if (!daily && !tut) treeView(body.querySelector('.hp-tree'), { run: true });
+  $('rtClose').focus();
 }
+function closeRunTree() { $('runTree').classList.add('hidden'); $('rtBody').innerHTML = ''; if (state === 'pause') $('treeBtn').focus(); }
 function buildHTML() {
   const chip = (d, label, c, id, syn) => '<span class="chip" tabindex="0" data-id="' + id + '" data-syn="' + syn + '" style="--c:' + c + '"><i>' + iconImg(id[0] === 'w' ? weaponIcon(id.slice(2)) : ART.PASSIVE_ICONS[id.slice(2)], 1) + '</i><b>' + d.name + '</b>' + label + '</span>';
   let h = '<div class="build-h">Your build</div><div class="build">';
@@ -2859,7 +2874,7 @@ function start(d, tutorial, rushOpt) {
   $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch());
 }
 function togglePause(force) {
-  if (state === 'play' && force !== false) { state = 'pause'; $('pauseBuild').innerHTML = buildHTML(); $('pauseDmg').innerHTML = dmgHTML(); $('pauseTree').innerHTML = pauseTreeHTML(); $('pause').classList.remove('hidden'); }
+  if (state === 'play' && force !== false) { state = 'pause'; $('pauseBuild').innerHTML = buildHTML(); $('pauseDmg').innerHTML = dmgHTML(); $('pause').classList.remove('hidden'); }
   else if (state === 'pause' && force !== true) { state = 'play'; $('pause').classList.add('hidden'); last = performance.now(); }
 }
 function toggleMute() {
@@ -2876,7 +2891,7 @@ $('contBtn').onclick = resumeRun; $('playBtn').onclick = () => playMode('night')
 $('havenBtn').onclick = () => toHaven(); $('howBtn').onclick = () => playMode('tutorial'); $('statsBtn').onclick = showStats; $('setMenuBtn').onclick = openSettings;
 (() => { const f = $('flies'); for (let i = 0; i < 18; i++) { const e = document.createElement('i'); e.style.cssText = 'left:' + rand(2, 96) + '%;top:' + rand(4, 94) + '%;--d:' + rand(7, 15).toFixed(1) + 's;--dl:-' + rand(0, 15).toFixed(1) + 's;--dx:' + rand(-70, 70).toFixed(0) + 'px;--dy:' + rand(-60, 30).toFixed(0) + 'px'; f.appendChild(e); } })();
 $('shSpin').onclick = () => spinShrine(); $('shLeave').onclick = () => leaveShrine();
-$('quitBtn').onclick = () => { snapRun(); const a = payAmber(); toMenu(); if (a) toast('+' + num(a) + ' amber'); }; $('setBtn').onclick = openSettings; $('rerollBtn').onclick = reroll;
+$('quitBtn').onclick = () => { snapRun(); const a = payAmber(); toMenu(); if (a) toast('+' + num(a) + ' amber'); }; $('setBtn').onclick = openSettings; $('treeBtn').onclick = openRunTree; $('rtClose').onclick = closeRunTree; $('runTree').onclick = e => { if (e.target === $('runTree')) closeRunTree(); }; $('rerollBtn').onclick = reroll;
 $('statsBack').onclick = () => { $('stats').classList.add('hidden'); if (statsFrom === 'haven') toHaven('records'); else toMenu(); };
 for (const id of ['luBuild', 'pauseBuild']) {
   const el = $(id), over = e => { const c = e.target.closest ? e.target.closest('.chip') : null; synLight(c ? c.dataset.syn : ''); };
@@ -2924,6 +2939,7 @@ $('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPr
 addEventListener('keydown', e => {
   if (!$('stats').classList.contains('hidden') && e.code === 'Escape') { $('statsBack').click(); return; }
   if (!$('settings').classList.contains('hidden')) { if (e.code === 'Escape') closeSettings(); return; }
+  if (!$('runTree').classList.contains('hidden')) { if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); closeRunTree(); } return; } // WASD pans the tree here, not the bug
   if (state === 'menu') {
     const typing = /^(INPUT|TEXTAREA|BUTTON)$/.test((document.activeElement || {}).tagName || '');
     if (dlg) {
@@ -5889,14 +5905,19 @@ function openTree() {
   all.onclick = () => { const allOff = boosts().every(id => save.off.includes(id)); save.off = allOff ? [] : boosts(); persist(); label(); v.refresh(); sfx('select'); };
   label();
 }
-// the Root Tree: one picture you drag around, with a card for the node you picked
-function treeView(host) {
+// the Root Tree: one picture you drag around, with a card for the node you picked.
+// opts.run: the pause screen's read-only look at this run, where a card follows whichever node you hover over or tap
+function treeView(host, opts) {
+  const run = !!(opts && opts.run);
   const mk = (t, c) => { const e = document.createElement(t); if (c) e.className = c; return e; };
-  const wrap = mk('div', 'tree'), cv = document.createElement('canvas'), bal = mk('div', 'tree-bal'), list = mk('div', 'sr-nodes'), card = mk('div', 'panel tree-card');
-  wrap.append(cv, bal, list, card); host.appendChild(wrap);
+  const wrap = mk('div', 'tree'), cv = document.createElement('canvas'), bal = mk('div', 'tree-bal'), list = mk('div', 'sr-nodes'), card = mk('div', run ? 'panel tree-tip' : 'panel tree-card');
+  wrap.append(cv, bal, list, card); host.appendChild(wrap); if (run) card.hidden = true;
   const nodes = ART.TREE.map(t => ART.NODE[t[0]]), S2 = 2, at = ART.treeAt;
-  const state = n => grown(n.id) ? (save.off.includes(n.id) ? 'off' : 'owned') : n.req.every(grown) ? 'open' : 'locked';
-  let pic = null, sel = nodes.find(n => state(n) === 'open') || ART.NODE.first, pan = [0, 0], drag = null, placed = false;
+  const state = run ? n => TR[n.id] ? 'owned' : grown(n.id) ? 'off' : 'locked'
+    : n => grown(n.id) ? (save.off.includes(n.id) ? 'off' : 'owned') : n.req.every(grown) ? 'open' : 'locked';
+  // what a node is doing this run, in words: [text, class]
+  const runSays = n => { const s = state(n); return s === 'owned' ? [UNLOCKS.has(n.id) ? 'Unlocked' : 'Working this run', 'tc-own'] : s === 'off' ? [nm && !save.off.includes(n.id) ? 'Grown, but Nightmare leaves it out' : 'Grown, but switched off', 'tc-need'] : ['Not grown yet. It costs ' + n.cost + ' amber at the Haven', 'tc-need']; };
+  let pic = null, sel = run ? null : nodes.find(n => state(n) === 'open') || ART.NODE.first, pan = [0, 0], drag = null, placed = false;
   const clampPan = () => { pan[0] = Math.min(40, Math.max(cv.width - ART.TREE_W * S2 - 40, pan[0])); pan[1] = Math.min(40, Math.max(cv.height - ART.TREE_H * S2 - 40, pan[1])); };
   const centre = n => { const [x, y] = at(n); pan = [cv.width / 2 - x * S2, cv.height * .4 - y * S2]; clampPan(); };
   function draw() {
@@ -5906,8 +5927,24 @@ function treeView(host) {
     c.font = '20px "Jersey 20", monospace'; c.textAlign = 'center'; c.textBaseline = 'top';
     for (const n of nodes) { const [x, y] = at(n), s = state(n), sx = pan[0] + x * S2, sy = pan[1] + y * S2 + 36; c.fillStyle = '#000c'; c.fillText(n.name, sx, sy + 2); c.fillStyle = s === 'owned' ? '#e9e4d6' : s === 'open' ? ART.BR[n.br].col : s === 'off' ? '#8d9491' : '#5d6563'; c.fillText(n.name + (s === 'off' ? ' (off)' : ''), sx, sy); }
     if (sel) { const [x, y] = at(sel), sx = pan[0] + x * S2, sy = pan[1] + y * S2; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.setLineDash([6, 6]); c.lineDashOffset = reduceMotion ? 0 : -(performance.now() / 60); c.beginPath(); c.arc(sx, sy, 42, 0, TAU); c.stroke(); c.setLineDash([]); }
+    if (run) placeTip();
+  }
+  // run mode: the card sits beside the node (right if it fits, else left), kept inside the frame, and follows it while you pan
+  function placeTip() {
+    if (!sel || card.hidden) return;
+    const [x, y] = at(sel), sx = pan[0] + x * S2, sy = pan[1] + y * S2, w = card.offsetWidth, h = card.offsetHeight;
+    let l = sx + 52; if (l + w > cv.width - 8) l = sx - 52 - w;
+    l = Math.max(8, Math.min(cv.width - w - 8, l)); const t = Math.max(8, Math.min(cv.height - h - 8, sy - h / 2));
+    card.style.transform = 'translate(' + Math.round(l) + 'px,' + Math.round(t) + 'px)';
+  }
+  function showTip(n) {
+    if (n === sel && !card.hidden === !!n) return;
+    sel = n || null; card.hidden = !sel;
+    if (sel) { const [txt, cls] = runSays(sel); card.innerHTML = '<div class="tc">' + iconImg(ART.badge(sel, state(sel)), 2) + '<div><b>' + sel.name + '</b><span>' + sel.desc + '</span></div></div><div class="' + cls + '">' + txt + '</div>'; }
+    draw();
   }
   function showCard() {
+    if (run) return;
     const tb = document.getElementById('treeBal'); if (tb) tb.innerHTML = amberTag(save.amber);
     if (!sel) { card.innerHTML = '<p class="tc-hint">Tap a node.</p>'; return; }
     const s = state(sel), poor = sel.cost > save.amber, unlock = UNLOCKS.has(sel.id);
@@ -5929,8 +5966,8 @@ function treeView(host) {
   function buildList() {
     list.innerHTML = ''; for (const n of nodes) {
       const b = document.createElement('button'), s = state(n);
-      b.textContent = n.name + ', ' + n.desc + ', ' + (s === 'owned' ? 'grown' : s === 'off' ? 'grown, switched off' : s === 'open' ? n.cost + ' amber' : 'locked');
-      b.onfocus = () => { sel = n; centre(n); showCard(); draw(); }; list.appendChild(b);
+      b.textContent = n.name + ', ' + n.desc + ', ' + (run ? runSays(n)[0] : s === 'owned' ? 'grown' : s === 'off' ? 'grown, switched off' : s === 'open' ? n.cost + ' amber' : 'locked');
+      b.onfocus = () => { centre(n); if (run) { showTip(n); return; } sel = n; showCard(); draw(); }; list.appendChild(b);
     }
   }
   const refresh = () => { pic = ART.treeArt(state); buildList(); draw(); showCard(); };
@@ -5943,10 +5980,11 @@ function treeView(host) {
   const nodeAt = (mx, my) => { let best = null, bd = 1e9; for (const n of nodes) { const [x, y] = at(n), sx = pan[0] + x * S2, sy = pan[1] + y * S2; const onBadge = Math.hypot(sx - mx, sy - my), onLabel = Math.abs(mx - sx) < 64 && my > sy + 28 && my < sy + 62 ? 0 : 1e9, d = Math.min(onBadge, onLabel); if (d < 44 && d < bd) { bd = d; best = n; } } return best; };
   const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   wrap.nodeOnScreen = id => { const [x, y] = at(ART.NODE[id]); return [pan[0] + x * S2, pan[1] + y * S2]; }; // for automated checks
-  cv.addEventListener('pointermove', e => { if (drag) return; const [mx, my] = local(e); cv.style.cursor = nodeAt(mx, my) ? 'pointer' : 'grab'; });
+  cv.addEventListener('pointermove', e => { if (drag) return; const [mx, my] = local(e), n = nodeAt(mx, my); cv.style.cursor = n ? (run ? 'help' : 'pointer') : 'grab'; if (run && e.pointerType === 'mouse') showTip(n); });
+  if (run) cv.addEventListener('pointerleave', e => { if (!drag && e.pointerType === 'mouse') showTip(null); });
   cv.addEventListener('pointerup', e => {
     // a tap with a little wobble is still a tap; only a real drag (over 10px) skips selecting
-    if (drag && drag.moved < 10) { const [mx, my] = local(e), hitN = nodeAt(mx, my); if (hitN) { sel = hitN; sfx('select'); } showCard(); draw(); }
+    if (drag && drag.moved < 10) { const [mx, my] = local(e), hitN = nodeAt(mx, my); if (run) showTip(hitN); else { if (hitN) { sel = hitN; sfx('select'); } showCard(); draw(); } }
     drag = null;
   });
   cv.addEventListener('pointercancel', () => { drag = null; });
