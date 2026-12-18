@@ -34,6 +34,9 @@ const UPGRADES = [
 ];
 
 // ---- weapons and their evolved forms ----
+const HALO_GOLD = ['#6a3a08', '#b8701c', '#ffb83a', '#ffe08a', '#fff8e0'], SUN_GOLD = ['#6a3a08', '#c87a10', '#ffb627', '#ffe08a', '#fff6d0'];
+const NUT = ['#4a2a10', '#8a5424', '#c8843c', '#e8b06a', '#ffe0b0'], SLATE = ['#1e2430', '#3a4458', '#6a7890', '#a7b4c8', '#e0e8f4'];
+const CONE = ['#3a1a08', '#6e3a18', '#a8622a', '#d08a4c', '#f0c090'], LANCE = ['#2a3a5a', '#4a6a9a', '#8ab0e0', '#cfe4ff', '#ffffff'];
 const WEAPON_ICONS = {
   bolt: I(16, 16, g => { polyFill(g, [[1, 12], [10, 5], [9, 3], [15, 1], [13, 7], [11, 6], [3, 14]], 'Y'); }, { Y: ['#6a4a08', '#b88a18', '#ffe066', '#fff3a0', '#ffffff'] }),
   orbit: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'M'); ell(g, 10.5, 6.5, 6.2, 6.2, '.'); }, { M: P.ice }),
@@ -43,9 +46,21 @@ const WEAPON_ICONS = {
   frost: I(16, 16, g => { for (const a of [0, 1, 2]) { const an = a * Math.PI / 3; line(g, Math.round(8 - Math.cos(an) * 7), Math.round(8 - Math.sin(an) * 7), Math.round(8 + Math.cos(an) * 7), Math.round(8 + Math.sin(an) * 7), 'I'); } ell(g, 8, 8, 2, 2, 'I'); for (const [x, y] of [[3, 2], [13, 2], [3, 14], [13, 14], [1, 8], [15, 8]]) put(g, x, y, 'w'); }, { I: P.ice, w: '#e8fbff' }),
   thorn: I(16, 16, g => { for (let t = 0; t < 2.5; t += .05) { const r = 7 - t * 1.8; put(g, Math.round(8 + Math.cos(t * 2.4) * r), Math.round(8 + Math.sin(t * 2.4) * r), 'T'); put(g, Math.round(8 + Math.cos(t * 2.4) * (r - 1)), Math.round(8 + Math.sin(t * 2.4) * (r - 1)), 'T'); } }, { T: P.cloth }),
   spore: I(16, 16, g => { for (const [x, y, r] of [[5, 10, 4], [11, 10, 4], [8, 6, 4.5]]) ell(g, x, y, r, r * .9, 'S'); for (const [x, y] of [[6, 5], [10, 8], [4, 11]]) put(g, x, y, 'd'); }, { S: ['#3a4a10', '#6a8a1a', '#b8d84a', '#d6ff5c', '#f4ffc0'], d: '#3a4a10' }),
+  // the second wave of weapons (2026-12-18)
+  halo: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'H'); ell(g, 8, 8, 4.4, 4.4, '.'); for (const [x, y] of [[8, 0], [15, 8], [8, 15], [0, 8]]) put(g, x, y, 'w'); }, { H: HALO_GOLD, w: '#ffffff' }),
+  beam: I(16, 16, g => { polyFill(g, [[3, 9], [13, 0], [16, 3], [7, 13]], 'B'); ell(g, 4.5, 11.5, 3.6, 3.6, 'O'); put(g, 3, 10, 'w'); }, { B: ['#8a6a10', '#d8b030', '#fff1a8', '#fffbe0', '#ffffff'], O: ['#8a5a10', '#d89a20', '#ffd84a', '#fff0a0', '#ffffff'], w: '#ffffff' }),
+  flail: I(16, 16, g => { line(g, 15, 0, 10, 4, 's'); polyFill(g, [[3, 8], [12, 8], [11, 12], [7.5, 15.5], [4, 12]], 'N'); ell(g, 7.5, 7, 5.4, 3.2, 'C'); put(g, 8, 3, 'C'); put(g, 9, 3, 'C'); }, { N: NUT, C: P.wood, s: '#e8e0c8' }),
+  bee: I(16, 16, g => { ell(g, 6, 5, 3, 2.4, 'W'); ell(g, 10, 4.4, 3, 2.4, 'W'); ell(g, 8, 10, 6, 4.2, 'Y'); for (const x of [6, 9]) line(g, x, 6, x, 14, 'k'); put(g, 13, 9, 'k'); put(g, 1, 11, 'k'); }, { Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], k: '#2a1a08', W: WINGS }),
+  sun: I(16, 16, g => { line(g, 8, 11, 8, 15, 's'); ell(g, 11, 13, 2.4, 1.3, 's'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ell(g, 8 + Math.cos(a) * 4.6, 6.5 + Math.sin(a) * 4.6, 2.3, 2.3, 'P'); } ell(g, 8, 6.5, 3, 3, 'C'); }, { P: SUN_GOLD, C: P.wood, s: '#3c9a44' }),
+  pill: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'S'); ell(g, 8, 8, 7.5, 7.5, 'd', (x, y) => x === 4 || x === 8 || x === 12); put(g, 2, 8, 'k'); }, { S: SLATE, d: '#28303e', k: '#ffffff' }),
+  cone: I(16, 16, g => { polyFill(g, [[8, 0.5], [13.5, 6], [12.5, 12], [8, 15.5], [3.5, 12], [2.5, 6]], 'C'); for (const [x, y] of [[6, 4], [10, 4], [5, 7], [8, 7], [11, 7], [6, 10], [10, 10], [8, 13]]) put(g, x, y, 'd'); }, { C: CONE, d: '#3a1a08' }),
+  lance: I(16, 16, g => { rect(g, 7, 7, 8, 15, 'B'); ell(g, 8, 4.5, 4.6, 4.6, 'M'); ell(g, 10, 3, 3.8, 3.8, '.'); for (const [x, y] of [[4, 14], [11, 13], [5, 11]]) put(g, x, y, 'w'); }, { M: LANCE, B: ['#4a6a9a', '#8ab0e0', '#cfe4ff', '#eef6ff', '#ffffff'], w: '#cfe4ff' }),
+  bram: I(16, 16, g => { for (let t = 0; t <= 1; t += .02) { const x = 1.5 + t * 13, y = 13.5 - t * 12 + Math.sin(t * 9) * 1.6; ell(g, x, y, 1.3, 1.3, 'V'); } for (const [x, y, dx, dy] of [[4, 9, -1, -1], [7, 9, 1, 1], [9, 5, -1, -1], [12, 5, 1, 1], [5, 13, 1, 1]]) { put(g, x + dx, y + dy, 't'); put(g, x + dx * 2, y + dy * 2, 't'); } }, { V: P.green, t: '#e8f8b0' }),
+  ward: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'B'); ell(g, 8, 8, 4.4, 4.4, '.'); for (const [a, b] of [[[8, 0], [8, 3]], [[0, 8], [3, 8]], [[15, 8], [12, 8]], [[8, 15], [8, 12]]]) line(g, a[0], a[1], b[0], b[1], 'd'); heartMask(g, 8, 8.5, 2.6, 'R'); }, { B: P.wood, d: '#24140c', R: P.red }),
 };
 const EVOLVED_ICONS = {}; for (const k in WEAPON_ICONS) EVOLVED_ICONS[k] = px(20, 20, (c, dot) => { c.drawImage(halo(10, [242, 193, 78]), 0, 0); c.drawImage(WEAPON_ICONS[k], 1, 1); for (const [x, y] of [[1, 1], [18, 1], [1, 18], [18, 18]]) { dot(x, y, '#f2c14e'); } });
-const WEAPON_NAMES = { bolt: ['Spark Shot', 'Starstorm'], orbit: ['Moon Guard', 'Harvest Moon'], nova: ['Pulse', 'Supernova'], zap: ['Chain Zap', 'Thunderhead'], fly: ['Fireflies', 'The Swarm'], frost: ['Chill Aura', 'Deep Freeze'], thorn: ['Boomerang Thorn', 'Razor Wind'], spore: ['Spore Trail', 'Full Bloom'] };
+const WEAPON_NAMES = { bolt: ['Spark Shot', 'Starstorm'], orbit: ['Moon Guard', 'Harvest Moon'], nova: ['Pulse', 'Supernova'], zap: ['Chain Zap', 'Thunderhead'], fly: ['Fireflies', 'The Swarm'], frost: ['Chill Aura', 'Deep Freeze'], thorn: ['Boomerang Thorn', 'Razor Wind'], spore: ['Spore Trail', 'Full Bloom'],
+  halo: ['Halo', 'Corona'], beam: ['Glowbeam', 'Sunbeam'], flail: ['Acorn Flail', 'Mighty Oak'], bee: ['Honeybees', "Queen's Court"], sun: ['Sunflower', 'Sun Garden'], pill: ['Pillbug', 'Roly-Poly King'], cone: ['Pinecone', 'Cone Storm'], lance: ['Moonlance', 'Moonfall'], bram: ['Bramble', 'Briar Patch'], ward: ['Bark Ward', 'Heartwood'] };
 
 // ---- run boosts (the passives you pick on level up) ----
 const PASSIVE_ICONS = {
@@ -56,8 +71,10 @@ const PASSIVE_ICONS = {
   crit: I(15, 15, g => polyFill(g, starPts(7.5, 8, 7.5, 3), 'Y'), { Y: ['#6a5a10', '#b8a020', '#fff2a8', '#ffffe0', '#ffffff'] }),
   regen: I(14, 14, g => { line(g, 7, 13, 7, 5, 's'); ell(g, 4, 5, 3.4, 2.2, 'L'); ell(g, 10, 4, 3.4, 2.2, 'L'); }, { s: '#22622e', L: P.green }),
   wise: I(14, 14, g => { ell(g, 7, 7, 6.6, 4, 'E'); ell(g, 7, 7, 2.6, 2.6, 'p'); put(g, 6, 6, 'w'); }, { E: P.blue, p: '#0e1430', w: '#ffffff' }),
+  long: I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 9.6, 5, 5.2, 5.2, '.'); for (const [x, y] of [[11, 10], [12, 3], [9, 12]]) put(g, x, y, 'w'); }, { M: ['#2a2a5a', '#46469a', '#7a7ad8', '#aab0ff', '#e8ecff'], w: '#e8ecff' }),
+  plenty: I(14, 14, g => { for (const [x, y] of [[3.6, 9.6], [10.4, 9.6], [7, 3.8]]) ell(g, x, y, 3.3, 3.3, 'S'); for (const [x, y] of [[3, 9], [10, 9], [6, 3]]) put(g, x, y, 'w'); }, { S: ['#4a1a3a', '#8a3a6a', '#d870a8', '#ffb0d0', '#fff0f8'], w: '#ffffff' }),
 };
-const PASSIVE_NAMES = { vigor: 'Big Heart', swift: 'Quick Wings', magnet: 'Magnet', power: 'Power', haste: 'Haste', reach: 'Reach', crit: 'Lucky Star', regen: 'Regrowth', wise: 'Bright Mind' };
+const PASSIVE_NAMES = { vigor: 'Big Heart', swift: 'Quick Wings', magnet: 'Magnet', power: 'Power', haste: 'Haste', reach: 'Reach', crit: 'Lucky Star', regen: 'Regrowth', wise: 'Bright Mind', long: 'Long Night', plenty: 'Plenty' };
 
 // ---- pickups dropped in a run: a little glass bead around the icon ----
 const bead = (icon, col) => px(18, 18, (c, dot) => { const g = pg(18, 18); ell(g, 9, 9, 8.6, 8.6, 'B'); c.drawImage(bake({ B: [shade(col, .15), shade(col, .25), shade(col, .32), shade(col, .45), shade(col, .7)] }, g), -1, -1); c.drawImage(icon, Math.round(9 - icon.width / 2), Math.round(9 - icon.height / 2)); dot(4, 4, 'rgba(255,255,255,.6)'); });

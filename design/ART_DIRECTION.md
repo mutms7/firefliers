@@ -76,14 +76,14 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
 
 ## Root Tree
 
-- One tree, growing up from First Light. **Light** (gold) is attacks, **Wing** (mint) is dashing and fireflies, **Root** (green) is survival and amber. Bridge nodes between neighbouring branches unlock weapons.
-- Prefer nodes that add something new (a new weapon, a new mechanic, a new bug) over bigger numbers.
+- One tree, growing up from First Light. **Light** (gold) is attacks, **Wing** (mint) is dashing and fireflies, **Root** (green) is survival and amber. Bridge nodes between neighbouring branches are small boosts that need both sides (Pack Bond, Lantern Bearers). Nothing on the tree unlocks a weapon or a bug anymore: weapons arrive in batches as you play, and the Moth and Beetle arrive on their own.
+- Prefer nodes that change how a weapon family plays (a bounce, a lingering field, a strike that lands twice) or add a new mechanic over bigger numbers.
 - Nodes are 34px round badges in the branch colour. Grown nodes are lit with a glow, nodes you can grow next have a coloured ring, and locked nodes are dimmed.
 
 ## Characters
 
 - **Happy face:** when one of your attacks lands, your bug's eye squeezes into a `^` with a pink blush pixel under it for 0.4 seconds (`BUGS_JOY`). It doesn't show while you're blinking from a hit.
-- Three bugs: the Firefly (steady), the Moth (fast, fragile) and the Beetle (slow, tough). The Moth and the Beetle are grown on the tree.
+- Three bugs: the Firefly (steady), the Moth (fast, fragile) and the Beetle (slow, tough). The Moth arrives after your third night and the Beetle once you've beaten a boss.
 - **Residents** (added 2026-11-25, each with their own pixel sprite and lines):
   - **Glim:** an old moth who built the Haven. Proud of it, a bit vain about it, warm but dry, and always "renovating". He gives the first-time tour and takes feedback for the maker.
   - **Shellby:** a snail who runs the Market, which was "opening any day now" for years until your second night. Brisk, a haggler and an incurable gossip whose gossip is real boss tips.

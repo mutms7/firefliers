@@ -528,6 +528,9 @@ const UPGRADES = [
 ];
 
 // ---- weapons and their evolved forms ----
+const HALO_GOLD = ['#6a3a08', '#b8701c', '#ffb83a', '#ffe08a', '#fff8e0'], SUN_GOLD = ['#6a3a08', '#c87a10', '#ffb627', '#ffe08a', '#fff6d0'];
+const NUT = ['#4a2a10', '#8a5424', '#c8843c', '#e8b06a', '#ffe0b0'], SLATE = ['#1e2430', '#3a4458', '#6a7890', '#a7b4c8', '#e0e8f4'];
+const CONE = ['#3a1a08', '#6e3a18', '#a8622a', '#d08a4c', '#f0c090'], LANCE = ['#2a3a5a', '#4a6a9a', '#8ab0e0', '#cfe4ff', '#ffffff'];
 const WEAPON_ICONS = {
   bolt: I(16, 16, g => { polyFill(g, [[1, 12], [10, 5], [9, 3], [15, 1], [13, 7], [11, 6], [3, 14]], 'Y'); }, { Y: ['#6a4a08', '#b88a18', '#ffe066', '#fff3a0', '#ffffff'] }),
   orbit: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'M'); ell(g, 10.5, 6.5, 6.2, 6.2, '.'); }, { M: P.ice }),
@@ -537,9 +540,21 @@ const WEAPON_ICONS = {
   frost: I(16, 16, g => { for (const a of [0, 1, 2]) { const an = a * Math.PI / 3; line(g, Math.round(8 - Math.cos(an) * 7), Math.round(8 - Math.sin(an) * 7), Math.round(8 + Math.cos(an) * 7), Math.round(8 + Math.sin(an) * 7), 'I'); } ell(g, 8, 8, 2, 2, 'I'); for (const [x, y] of [[3, 2], [13, 2], [3, 14], [13, 14], [1, 8], [15, 8]]) put(g, x, y, 'w'); }, { I: P.ice, w: '#e8fbff' }),
   thorn: I(16, 16, g => { for (let t = 0; t < 2.5; t += .05) { const r = 7 - t * 1.8; put(g, Math.round(8 + Math.cos(t * 2.4) * r), Math.round(8 + Math.sin(t * 2.4) * r), 'T'); put(g, Math.round(8 + Math.cos(t * 2.4) * (r - 1)), Math.round(8 + Math.sin(t * 2.4) * (r - 1)), 'T'); } }, { T: P.cloth }),
   spore: I(16, 16, g => { for (const [x, y, r] of [[5, 10, 4], [11, 10, 4], [8, 6, 4.5]]) ell(g, x, y, r, r * .9, 'S'); for (const [x, y] of [[6, 5], [10, 8], [4, 11]]) put(g, x, y, 'd'); }, { S: ['#3a4a10', '#6a8a1a', '#b8d84a', '#d6ff5c', '#f4ffc0'], d: '#3a4a10' }),
+  // the second wave of weapons (2026-12-18)
+  halo: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'H'); ell(g, 8, 8, 4.4, 4.4, '.'); for (const [x, y] of [[8, 0], [15, 8], [8, 15], [0, 8]]) put(g, x, y, 'w'); }, { H: HALO_GOLD, w: '#ffffff' }),
+  beam: I(16, 16, g => { polyFill(g, [[3, 9], [13, 0], [16, 3], [7, 13]], 'B'); ell(g, 4.5, 11.5, 3.6, 3.6, 'O'); put(g, 3, 10, 'w'); }, { B: ['#8a6a10', '#d8b030', '#fff1a8', '#fffbe0', '#ffffff'], O: ['#8a5a10', '#d89a20', '#ffd84a', '#fff0a0', '#ffffff'], w: '#ffffff' }),
+  flail: I(16, 16, g => { line(g, 15, 0, 10, 4, 's'); polyFill(g, [[3, 8], [12, 8], [11, 12], [7.5, 15.5], [4, 12]], 'N'); ell(g, 7.5, 7, 5.4, 3.2, 'C'); put(g, 8, 3, 'C'); put(g, 9, 3, 'C'); }, { N: NUT, C: P.wood, s: '#e8e0c8' }),
+  bee: I(16, 16, g => { ell(g, 6, 5, 3, 2.4, 'W'); ell(g, 10, 4.4, 3, 2.4, 'W'); ell(g, 8, 10, 6, 4.2, 'Y'); for (const x of [6, 9]) line(g, x, 6, x, 14, 'k'); put(g, 13, 9, 'k'); put(g, 1, 11, 'k'); }, { Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], k: '#2a1a08', W: WINGS }),
+  sun: I(16, 16, g => { line(g, 8, 11, 8, 15, 's'); ell(g, 11, 13, 2.4, 1.3, 's'); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; ell(g, 8 + Math.cos(a) * 4.6, 6.5 + Math.sin(a) * 4.6, 2.3, 2.3, 'P'); } ell(g, 8, 6.5, 3, 3, 'C'); }, { P: SUN_GOLD, C: P.wood, s: '#3c9a44' }),
+  pill: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'S'); ell(g, 8, 8, 7.5, 7.5, 'd', (x, y) => x === 4 || x === 8 || x === 12); put(g, 2, 8, 'k'); }, { S: SLATE, d: '#28303e', k: '#ffffff' }),
+  cone: I(16, 16, g => { polyFill(g, [[8, 0.5], [13.5, 6], [12.5, 12], [8, 15.5], [3.5, 12], [2.5, 6]], 'C'); for (const [x, y] of [[6, 4], [10, 4], [5, 7], [8, 7], [11, 7], [6, 10], [10, 10], [8, 13]]) put(g, x, y, 'd'); }, { C: CONE, d: '#3a1a08' }),
+  lance: I(16, 16, g => { rect(g, 7, 7, 8, 15, 'B'); ell(g, 8, 4.5, 4.6, 4.6, 'M'); ell(g, 10, 3, 3.8, 3.8, '.'); for (const [x, y] of [[4, 14], [11, 13], [5, 11]]) put(g, x, y, 'w'); }, { M: LANCE, B: ['#4a6a9a', '#8ab0e0', '#cfe4ff', '#eef6ff', '#ffffff'], w: '#cfe4ff' }),
+  bram: I(16, 16, g => { for (let t = 0; t <= 1; t += .02) { const x = 1.5 + t * 13, y = 13.5 - t * 12 + Math.sin(t * 9) * 1.6; ell(g, x, y, 1.3, 1.3, 'V'); } for (const [x, y, dx, dy] of [[4, 9, -1, -1], [7, 9, 1, 1], [9, 5, -1, -1], [12, 5, 1, 1], [5, 13, 1, 1]]) { put(g, x + dx, y + dy, 't'); put(g, x + dx * 2, y + dy * 2, 't'); } }, { V: P.green, t: '#e8f8b0' }),
+  ward: I(16, 16, g => { ell(g, 8, 8, 7.5, 7.5, 'B'); ell(g, 8, 8, 4.4, 4.4, '.'); for (const [a, b] of [[[8, 0], [8, 3]], [[0, 8], [3, 8]], [[15, 8], [12, 8]], [[8, 15], [8, 12]]]) line(g, a[0], a[1], b[0], b[1], 'd'); heartMask(g, 8, 8.5, 2.6, 'R'); }, { B: P.wood, d: '#24140c', R: P.red }),
 };
 const EVOLVED_ICONS = {}; for (const k in WEAPON_ICONS) EVOLVED_ICONS[k] = px(20, 20, (c, dot) => { c.drawImage(halo(10, [242, 193, 78]), 0, 0); c.drawImage(WEAPON_ICONS[k], 1, 1); for (const [x, y] of [[1, 1], [18, 1], [1, 18], [18, 18]]) { dot(x, y, '#f2c14e'); } });
-const WEAPON_NAMES = { bolt: ['Spark Shot', 'Starstorm'], orbit: ['Moon Guard', 'Harvest Moon'], nova: ['Pulse', 'Supernova'], zap: ['Chain Zap', 'Thunderhead'], fly: ['Fireflies', 'The Swarm'], frost: ['Chill Aura', 'Deep Freeze'], thorn: ['Boomerang Thorn', 'Razor Wind'], spore: ['Spore Trail', 'Full Bloom'] };
+const WEAPON_NAMES = { bolt: ['Spark Shot', 'Starstorm'], orbit: ['Moon Guard', 'Harvest Moon'], nova: ['Pulse', 'Supernova'], zap: ['Chain Zap', 'Thunderhead'], fly: ['Fireflies', 'The Swarm'], frost: ['Chill Aura', 'Deep Freeze'], thorn: ['Boomerang Thorn', 'Razor Wind'], spore: ['Spore Trail', 'Full Bloom'],
+  halo: ['Halo', 'Corona'], beam: ['Glowbeam', 'Sunbeam'], flail: ['Acorn Flail', 'Mighty Oak'], bee: ['Honeybees', "Queen's Court"], sun: ['Sunflower', 'Sun Garden'], pill: ['Pillbug', 'Roly-Poly King'], cone: ['Pinecone', 'Cone Storm'], lance: ['Moonlance', 'Moonfall'], bram: ['Bramble', 'Briar Patch'], ward: ['Bark Ward', 'Heartwood'] };
 
 // ---- run boosts (the passives you pick on level up) ----
 const PASSIVE_ICONS = {
@@ -550,8 +565,10 @@ const PASSIVE_ICONS = {
   crit: I(15, 15, g => polyFill(g, starPts(7.5, 8, 7.5, 3), 'Y'), { Y: ['#6a5a10', '#b8a020', '#fff2a8', '#ffffe0', '#ffffff'] }),
   regen: I(14, 14, g => { line(g, 7, 13, 7, 5, 's'); ell(g, 4, 5, 3.4, 2.2, 'L'); ell(g, 10, 4, 3.4, 2.2, 'L'); }, { s: '#22622e', L: P.green }),
   wise: I(14, 14, g => { ell(g, 7, 7, 6.6, 4, 'E'); ell(g, 7, 7, 2.6, 2.6, 'p'); put(g, 6, 6, 'w'); }, { E: P.blue, p: '#0e1430', w: '#ffffff' }),
+  long: I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 9.6, 5, 5.2, 5.2, '.'); for (const [x, y] of [[11, 10], [12, 3], [9, 12]]) put(g, x, y, 'w'); }, { M: ['#2a2a5a', '#46469a', '#7a7ad8', '#aab0ff', '#e8ecff'], w: '#e8ecff' }),
+  plenty: I(14, 14, g => { for (const [x, y] of [[3.6, 9.6], [10.4, 9.6], [7, 3.8]]) ell(g, x, y, 3.3, 3.3, 'S'); for (const [x, y] of [[3, 9], [10, 9], [6, 3]]) put(g, x, y, 'w'); }, { S: ['#4a1a3a', '#8a3a6a', '#d870a8', '#ffb0d0', '#fff0f8'], w: '#ffffff' }),
 };
-const PASSIVE_NAMES = { vigor: 'Big Heart', swift: 'Quick Wings', magnet: 'Magnet', power: 'Power', haste: 'Haste', reach: 'Reach', crit: 'Lucky Star', regen: 'Regrowth', wise: 'Bright Mind' };
+const PASSIVE_NAMES = { vigor: 'Big Heart', swift: 'Quick Wings', magnet: 'Magnet', power: 'Power', haste: 'Haste', reach: 'Reach', crit: 'Lucky Star', regen: 'Regrowth', wise: 'Bright Mind', long: 'Long Night', plenty: 'Plenty' };
 
 // ---- pickups dropped in a run: a little glass bead around the icon ----
 const bead = (icon, col) => px(18, 18, (c, dot) => { const g = pg(18, 18); ell(g, 9, 9, 8.6, 8.6, 'B'); c.drawImage(bake({ B: [shade(col, .15), shade(col, .25), shade(col, .32), shade(col, .45), shade(col, .7)] }, g), -1, -1); c.drawImage(icon, Math.round(9 - icon.width / 2), Math.round(9 - icon.height / 2)); dot(4, 4, 'rgba(255,255,255,.6)'); });
@@ -620,6 +637,20 @@ const PLAYER_SHOTS = {
   'Thorn': [0, 1, 2, 3].map(f => { let cv = F(() => { const g = pg(11, 11); polyFill(g, [[5.5, 0], [7, 4], [11, 5.5], [7, 7], [5.5, 11], [4, 7], [0, 5.5], [4, 4]], 'T'); ell(g, 5.5, 5.5, 1.4, 1.4, 'd'); return g; }, { T: P.cloth, d: '#3a1a10' }, '#140804'); if (f % 2) cv = px(13, 13, c => { c.translate(6.5, 6.5); c.rotate(Math.PI / 4); c.drawImage(cv, -6.5, -6.5); }); return cv; }),
   'Spore cloud': [0, 1].map(f => F(() => { const g = pg(18, 12); for (const [x, y, r] of f ? [[5, 7, 4], [11, 7, 4.5], [8, 4, 3.6], [14, 5, 2.6]] : [[5, 6, 4], [12, 7, 4], [9, 4, 4], [3, 3, 2]]) ell(g, x, y, r, r * .85, 'S'); return g; }, { S: ['#3a4a10', '#6a8a1a', '#b8d84a', '#d6ff5c', '#f4ffc0'] }, '#141c04')),
   'Chill': [F(['..w..', 'w.i.w', '.iwi.', 'w.i.w', '..w..'], { i: '#9ad8e8', w: '#e8fbff' })],
+  // the second wave of weapons (2026-12-18)
+  'Halo ember': [0, 1].map(f => F(f ? ['.a.', 'abw', '.a.'] : ['..a..', '.abc.', 'abwca', '.abc.', '..a..'], { a: '#b8701c', b: '#ffb83a', c: '#ffe08a', w: '#ffffff' })),
+  'Beam': [0, 1].map(f => F(() => { const g = pg(8, 9); for (let y = 0; y < 9; y++) { const d = Math.abs(y - 4); for (let x = 0; x < 8; x++) put(g, x, y, d === 0 ? 'w' : d === 1 ? ((x + f) % 3 ? 'c' : 'w') : d === 2 ? 'b' : (x + f * 2) % 4 < 2 ? 'a' : '.'); } return g; }, { a: '#8a6a10', b: '#e8c040', c: '#fff1a8', w: '#ffffff' })),
+  'Acorn': [F(() => { const g = pg(10, 11); polyFill(g, [[1, 4], [9, 4], [8.5, 8], [5, 11], [1.5, 8]], 'N'); ell(g, 5, 3.6, 5, 2.6, 'C'); put(g, 5, 0, 'C'); return g; }, { N: NUT, C: P.wood }, '#140a04')],
+  'Bee': [0, 1].map(f => F(() => { const g = pg(10, 8); ell(g, f ? 3 : 4, f ? 2 : 1.6, 2.2, f ? 1.4 : 1.8, 'W'); ell(g, f ? 6 : 6.4, f ? 2 : 1.4, 2.2, f ? 1.4 : 1.8, 'W'); ell(g, 5, 5, 4.6, 2.8, 'Y'); for (const x of [3, 6]) line(g, x, 3, x, 7, 'k'); put(g, 9, 4, 'k'); put(g, 0, 5, 'k'); return g; }, { Y: ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'], k: '#2a1a08', W: ['#8aa0b8', '#b8c8dc', '#dce8f4', '#f4f8ff', '#ffffff'] }, '#140c02')),
+  'Sunflower': [0, 1].map(f => F(() => { const g = pg(15, 20); line(g, 7, 11, 7, 19, 's'); line(g, 8, 12, 8, 19, 's'); ell(g, f ? 3.5 : 4, 16, 3, 1.5, 'L'); ell(g, 11.5, f ? 14 : 14.5, 3, 1.5, 'L'); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU + f * .3; ell(g, 7.5 + Math.cos(a) * 4.6, 6.5 + Math.sin(a) * 4.6, 2.2, 2.2, 'P'); } ell(g, 7.5, 6.5, 3.2, 3.2, 'C'); for (const [x, y] of [[6, 5], [8, 7], [7, 7], [9, 5]]) put(g, x, y, 'd'); return g; }, { P: SUN_GOLD, C: P.wood, L: P.green, s: '#2e7a36', d: '#24140c' }, '#0c0804')),
+  'Seed': [F(['..aab.', 'aabbcw', '..aab.'], { a: '#5a3a10', b: '#a8702a', c: '#e8c070', w: '#fff4d0' })],
+  'Pillbug': [0, 1, 2, 3].map(f => F(() => { const g = pg(12, 12); ell(g, 6, 6, 5.8, 5.8, 'S'); for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) if (g[y][x] === 'S' && (x + f) % 4 === 0) g[y][x] = 'd'; return g; }, { S: SLATE, d: '#3a4458' }, '#080a10')),
+  'Pinecone': [F(() => { const g = pg(10, 12); polyFill(g, [[5, 0], [9.5, 4.5], [9, 9], [5, 12], [1, 9], [0.5, 4.5]], 'C'); for (const [x, y] of [[3, 3], [6, 3], [2, 6], [5, 6], [8, 6], [3, 9], [6, 9]]) put(g, x, y, 'd'); return g; }, { C: CONE, d: '#3a1a08' }, '#140804')],
+  'Scale': [F(['aab.', 'abbc', 'aab.'], { a: '#6e3a18', b: '#d08a4c', c: '#f0c090' })],
+  'Moonbeam': [F(() => { const g = pg(9, 24); for (let y = 0; y < 24; y++) for (let x = 0; x < 9; x++) { const d = Math.abs(x - 4); put(g, x, y, d === 0 ? 'w' : d === 1 ? 'c' : d === 2 ? 'b' : (y % 3) ? '.' : 'a'); } return g; }, { a: '#4a6a9a', b: '#8ab0e0', c: '#cfe4ff', w: '#ffffff' })],
+  'Bramble': [0, 1].map(f => F(() => { const g = pg(12, 11); reseed(31 + f * 7); for (let i = 0; i < 4; i++) { const x0 = 1 + rnd() * 3, y0 = 8 - rnd() * 3; for (let t = 0; t <= 1; t += .1) put(g, Math.round(x0 + t * (6 + rnd())), Math.round(y0 - t * 6 + Math.sin(t * 6 + i) * 1.5), 'V'); } ell(g, 6, 7, 4.4, 3.2, 'V'); for (const [x, y] of [[1, 3], [10, 2], [11, 7], [0, 8], [6, 1]]) put(g, x, y, 't'); return g; }, { V: P.green, t: '#e8f8b0' }, '#06120a')),
+  'Splinter': [F(['..aab.', 'aabbcw', '..aab.'], { a: '#43271a', b: '#8f5c36', c: '#b88452', w: '#ffe0b0' })],
+  'Bark ring': [px(34, 34, (c, dot) => { for (let a = 0; a < TAU; a += .01) { const seg = Math.floor(a / TAU * 10), gap = (a / TAU * 10) % 1 < .12; if (gap) continue; for (const [r, col] of [[16, '#24140c'], [15, '#6a4026'], [14, seg % 2 ? '#8f5c36' : '#b88452'], [13, '#43271a']]) dot(Math.round(17 + Math.cos(a) * r - .5), Math.round(17 + Math.sin(a) * r - .5), col); } })],
 };
 const ENEMY_SHOT = (rim, mid, core, size = 7) => px(size + 2, size + 2, (c, dot) => { const m = (size + 1) / 2; for (let y = 0; y < size + 2; y++) for (let x = 0; x < size + 2; x++) { const d = Math.hypot(x + .5 - m - .5, y + .5 - m - .5); if (d <= size / 2 + .5) dot(x, y, d > size / 2 - .6 ? rim : d > size / 2 - 1.8 ? mid : core); } dot(Math.floor(m) - 1, Math.floor(m) - 1, '#ffffff'); });
 const ENEMY_SHOTS = {
@@ -796,6 +827,7 @@ function bookCSS() {
   .bk-rule{display:block;margin:6px auto;width:${38 * 2}px;height:${3 * 2}px;background:url(${uri(BOOK.rule)}) 0 0/100% 100%;image-rendering:pixelated}
   .bk-plate{position:relative;margin:0 auto;width:250px;height:178px;border-style:solid;border-image:url(${uri(BOOK.plate)}) 4 / 12px stretch;image-rendering:pixelated;cursor:pointer}
   .bk canvas{position:static;inset:auto;touch-action:auto}.bk-plate canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.bk-glim{width:120px;height:120px;image-rendering:pixelated}
+  .bk-wpn{display:flex;align-items:center;justify-content:center;cursor:default}.bk-wpn img{image-rendering:pixelated}
   .bk-fig{position:absolute;left:12px;bottom:6px;font-size:15px;color:var(--bk-sep)}
   .bk-acts{display:flex;justify-content:center;gap:4px;margin:6px 0 2px}
   .bk-acts button{background:none;border:0;border-bottom:2px solid transparent;font:inherit;font-size:17px;color:var(--bk-sep);padding:0 6px;cursor:pointer}
@@ -1029,16 +1061,13 @@ const SHROOM_PATCH = bake({ c: '#7fd6c2', C: '#c8b0ff', h: '#e8fff8', s: '#d8d0b
 
 // ---------- the Root Tree: one skill tree instead of separate upgrades ----------
 // Three branches grow from First Light: Light (your attacks), Wing (dashing and your fireflies), Root (staying alive and amber).
-// Bridges between neighbouring branches unlock new weapons. Descriptions are a few words; trying things teaches the rest.
+// Bridges between neighbouring branches mix the two (weapons now unlock by playing, not on the tree). Descriptions are a few words; trying things teaches the rest.
 const BR = { light: { col: '#f2c14e', dark: '#5a4210', name: 'Light' }, wing: { col: '#7fd6c2', dark: '#1e4a40', name: 'Wing' }, root: { col: '#8fd06a', dark: '#24481e', name: 'Root' }, core: { col: '#fff3a0', dark: '#5a4a10', name: '' } };
 const ICON24 = (fn, pal) => { const g = pg(24, 24); fn(g); return bake(pal, g); };
 const GOLD = ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'];
 const TREE_ICONS = {
   first: ICON24(g => { polyFill(g, starPts(12, 12, 11, 4, 8), 'Y'); ell(g, 12, 12, 4.4, 4.4, 'W'); }, { Y: GOLD, W: '#ffffff' }),
   bright: ICON24(g => { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; line(g, Math.round(12 + Math.cos(a) * 7), Math.round(12 + Math.sin(a) * 7), Math.round(12 + Math.cos(a) * 11), Math.round(12 + Math.sin(a) * 11), 'y'); } ell(g, 12, 12, 6, 6, 'Y'); }, { Y: GOLD, y: '#ffd84a' }),
-  twin: ICON24(g => { for (const dy of [-5, 5]) polyFill(g, [[2, 12 + dy], [14, 9 + dy], [13, 7 + dy], [22, 12 + dy], [13, 17 + dy], [14, 15 + dy]], 'Y'); }, { Y: GOLD }),
-  chain: ICON24(g => { polyFill(g, [[14, 0], [4, 13], [10, 13], [7, 24], [20, 9], [13, 9], [17, 0]], 'V'); }, { V: P.violet }),
-  thorn: ICON24(g => { for (let t = 0; t < 2.7; t += .03) { const r = 10.5 - t * 2.6; for (const d of [0, 1, 2]) put(g, Math.round(12 + Math.cos(t * 2.4) * (r - d)), Math.round(12 + Math.sin(t * 2.4) * (r - d)), 'T'); } polyFill(g, [[20, 9], [23, 13], [18, 13]], 'T'); }, { T: P.cloth }),
   overflow: ICON24(g => { for (const y0 of [2, 10]) polyFill(g, [[12, y0], [21, y0 + 9], [16, y0 + 9], [12, y0 + 5], [8, y0 + 9], [3, y0 + 9]], 'Y'); rect(g, 10, 19, 13, 23, 'Y'); }, { Y: GOLD }),
   wings: ICON24(g => { ell(g, 14, 9, 9, 6.4, 'W'); ell(g, 13, 16, 7, 4.4, 'W'); line(g, 6, 12, 20, 6, 'w'); for (const y of [5, 11, 17]) line(g, 0, y, 3, y, 's'); }, { W: P.ice, w: '#2e6a80', s: '#e8fbff' }),
   trail: ICON24(g => { for (const [x, y, r] of [[4, 19, 3], [11, 13, 3.6], [19, 5, 4.2]]) { ell(g, x, y, r, r, 'G'); put(g, x - 1, y - 1, 'w'); } for (const [x, y] of [[7, 17], [15, 9]]) put(g, x, y, 'g'); }, { G: GOLD, w: '#ffffff', g: '#ffd84a' }),
@@ -1050,37 +1079,39 @@ const TREE_ICONS = {
   fourth: ICON24(g => { for (const [x, y] of [[1, 4], [6, 3], [11, 3], [16, 4]]) rect(g, x, y, x + 6, y + 15, 'C'); for (const [x, y] of [[1, 4], [6, 3], [11, 3], [16, 4]]) { rect(g, x, y, x, y + 15, 'd'); } rect(g, 18, 8, 20, 13, 'y'); }, { C: P.cream, d: '#4a3a2a', y: '#ffd84a' }),
   secondWind: ICON24(g => { heartMask(g, 12, 13, 7.4, 'R'); for (const s of [-1, 1]) { polyFill(g, [[12 + s * 6, 10], [12 + s * 12, 4], [12 + s * 11, 9], [12 + s * 12, 13], [12 + s * 7, 14]], 'W'); } }, { R: P.red, W: ['#6a6a7a', '#a0a0b0', '#d8d8e6', '#f4f4ff', '#ffffff'] }),
   deepRoots: ICON24(g => { ell(g, 12, 7, 6, 6, 'H'); for (const [a, c] of [[[12, 12], [4, 23]], [[12, 12], [12, 23]], [[12, 12], [20, 23]], [[12, 14], [1, 17]], [[12, 14], [23, 17]]]) blob(g, bez(a, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 2], c, 8), 1.6, .6, 'B'); }, { H: P.red, B: P.bark }),
-  spores: ICON24(g => { for (const [x, y, r] of [[7, 15, 6], [16, 15, 6], [12, 8, 6.5]]) ell(g, x, y, r, r * .9, 'S'); for (const [x, y] of [[9, 7], [15, 13], [6, 16], [2, 3], [21, 4]]) put(g, x, y, 'd'); }, { S: ['#3a4a10', '#6a8a1a', '#b8d84a', '#d6ff5c', '#f4ffc0'], d: '#3a4a10' }),
-  chill: ICON24(g => { for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; for (const o of [0, 1]) line(g, Math.round(12 - Math.cos(an) * 11 + o * Math.sin(an)), Math.round(12 - Math.sin(an) * 11), Math.round(12 + Math.cos(an) * 11 + o * Math.sin(an)), Math.round(12 + Math.sin(an) * 11), 'I'); } ell(g, 12, 12, 3, 3, 'I'); }, { I: P.ice }),
+  rico: ICON24(g => { rect(g, 19, 1, 22, 22, 'w'); for (const d of [0, 1, 2]) { line(g, 1, 21 + d - 1, 17, 11 + d - 1, 'Y'); line(g, 17, 11 + d - 1, 5, 2 + d - 1, 'Y'); } polyFill(g, [[2, 0], [9, 0], [5, 6]], 'Y'); }, { Y: GOLD, w: P.stone }),
+  heavy: ICON24(g => { rect(g, 11, 11, 13, 23, 'H'); rect(g, 3, 2, 20, 11, 'W'); for (const [a, b] of [[[0, 14], [3, 12]], [[23, 14], [20, 12]], [[1, 0], [3, 2]], [[22, 0], [20, 2]]]) line(g, a[0], a[1], b[0], b[1], 'y'); }, { W: P.wood, H: P.bark, y: '#ffd84a' }),
+  linger: ICON24(g => { rect(g, 4, 1, 19, 2, 'F'); rect(g, 4, 21, 19, 22, 'F'); polyFill(g, [[6, 3], [17, 3], [12.5, 11.5], [11.5, 11.5]], 'G'); polyFill(g, [[11.5, 12.5], [12.5, 12.5], [17, 20], [6, 20]], 'A'); polyFill(g, [[8, 20], [16, 20], [12, 15]], 'G'); }, { F: P.wood, G: ['#1a3a4a', '#2e6a80', '#5aaac0', '#9ad8e8', '#e8fbff'], A: GOLD }),
+  echo: ICON24(g => { polyFill(g, [[17, 0], [9, 11], [14, 11], [10, 23], [22, 8], [16, 8], [20, 0]], 'v'); polyFill(g, [[11, 0], [2, 12], [8, 12], [4, 23], [16, 9], [10, 9], [14, 0]], 'V'); }, { V: P.violet, v: '#3a2070' }),
+  pack: ICON24(g => { ell(g, 12, 13, 5, 5, 'G'); for (const [x, y] of [[4, 6], [20, 6], [4, 20], [20, 20]]) ell(g, x, y, 2.8, 2.8, 'g'); put(g, 11, 11, 'w'); }, { G: GOLD, g: P.green, w: '#ffffff' }),
+  kindle: ICON24(g => { polyFill(g, [[12, 0], [19, 9], [20, 16], [16, 22], [8, 22], [4, 16], [5, 9], [9, 12]], 'F'); polyFill(g, [[12, 9], [16, 15], [15, 20], [9, 20], [8, 15]], 'y'); }, { F: P.cloth, y: '#ffe066' }),
+  bearers: ICON24(g => { rect(g, 8, 0, 15, 1, 'L'); rect(g, 5, 3, 18, 20, 'L'); rect(g, 7, 5, 16, 18, 'g'); rect(g, 7, 21, 16, 23, 'L'); ell(g, 11.5, 12, 3.2, 3.2, 'Y'); put(g, 10, 11, 'w'); }, { L: P.brass, g: '#3a2a10', Y: GOLD, w: '#ffffff' }),
   rerolls: ICON24(g => { for (let t = .4; t < 5.6; t += .04) for (const d of [0, 1, 2]) put(g, Math.round(12 + Math.cos(t) * (9 - d)), Math.round(12 + Math.sin(t) * (9 - d)), 'G'); polyFill(g, [[18, 0], [23, 6], [16, 8]], 'G'); }, { G: P.green }),
 };
-// moth and beetle unlock nodes show the bug itself
-TREE_ICONS.moth = px(24, 24, c => { c.drawImage(BUGS.moth[0], 4, 6); });
-TREE_ICONS.beetle = px(24, 24, c => { c.drawImage(BUGS.beetle[0], 4, 6); });
 
 // [id, branch, icon, name, short description, cost, x, y, requires]
 const TREE = [
   ['first', 'core', 'first', 'First Light', 'Where it starts', 0, 0, 0, []],
   ['bright', 'light', 'bright', 'Brighter', '+10% damage', 50, -2, -1, ['first']],
-  ['twin', 'light', 'twin', 'Twin Spark', 'Spark Shot fires two', 110, -3.2, -2, ['bright']],
-  ['chain', 'light', 'chain', 'Chain Zap', 'New weapon', 85, -1.9, -2.3, ['bright']],
-  ['thorn', 'light', 'thorn', 'Boomerang Thorn', 'New weapon', 130, -3.6, -3.2, ['twin']],
-  ['overflow', 'light', 'overflow', 'Overflow', 'Evolve a level sooner', 360, -3, -4.6, ['thorn', 'chain']],
+  ['rico', 'light', 'rico', 'Ricochet', 'Shots bounce once more', 110, -3.2, -2, ['bright']],
+  ['heavy', 'light', 'heavy', 'Heavy Hand', 'Close weapons hit harder', 100, -1.9, -2.3, ['bright']],
+  ['linger', 'light', 'linger', 'Lingering Light', 'Fields last longer, reach wider', 140, -3.6, -3.2, ['rico']],
+  ['echo', 'light', 'echo', 'Echo Strike', 'Strikes sometimes land twice', 160, -2.2, -3.5, ['heavy']],
+  ['overflow', 'light', 'overflow', 'Overflow', 'Evolve a level sooner', 360, -3, -4.6, ['linger', 'echo']],
+  ['pack', 'light', 'pack', 'Pack Bond', 'One more of every companion', 95, -1, -1.6, ['bright', 'wings']],
   ['wings', 'wing', 'wings', 'Quick Wings', 'Dash recharges faster', 50, 0, -1.3, ['first']],
   ['ember', 'wing', 'ember', 'Ember Dash', 'Dashes leave fire', 145, -.6, -2.5, ['wings']],
   ['trail', 'wing', 'trail', 'Long Trail', 'Start with 2 more fireflies', 85, .7, -2.5, ['wings']],
-  ['moth', 'wing', 'moth', 'Moth', 'Joins the Roost', 120, .1, -3.6, ['ember', 'trail']],
-  ['double', 'wing', 'double', 'Double Dash', 'Two dash charges', 240, -.8, -4.6, ['moth']],
-  ['swarm', 'wing', 'swarm', 'Trail Shots', 'Your fireflies shoot', 380, .8, -4.8, ['moth']],
+  ['kindle', 'wing', 'kindle', 'Kindling', 'A flare on 5 reloads your weapons', 180, .1, -3.6, ['ember', 'trail']],
+  ['double', 'wing', 'double', 'Double Dash', 'Two dash charges', 240, -.8, -4.6, ['kindle']],
+  ['swarm', 'wing', 'swarm', 'Trail Shots', 'Your fireflies shoot', 380, .8, -4.8, ['kindle']],
+  ['bearers', 'wing', 'bearers', 'Lantern Bearers', '+1% damage per firefly spent', 95, 1, -1.6, ['wings', 'shell']],
   ['shell', 'root', 'shell', 'Thick Shell', '+15 max health', 50, 2, -1, ['first']],
   ['amber', 'root', 'amber', 'Amber Sense', '+15% amber', 70, 3.2, -2, ['shell']],
-  ['beetle', 'root', 'beetle', 'Beetle', 'Joins the Roost', 120, 1.9, -2.3, ['shell']],
+  ['rerolls', 'root', 'rerolls', 'Second Look', '+2 rerolls', 110, 2.1, -3, ['shell']],
   ['fourth', 'root', 'fourth', 'Fourth Card', 'Level ups offer four', 205, 3.6, -3.2, ['amber']],
-  ['rerolls', 'root', 'rerolls', 'Second Look', '+2 rerolls', 110, 2.2, -3.5, ['beetle']],
   ['wind', 'root', 'secondWind', 'Second Wind', 'Get up once per run', 290, 3, -4.6, ['fourth', 'rerolls']],
   ['roots', 'root', 'deepRoots', 'Deep Roots', 'Bosses heal you halfway', 335, 4.4, -4.4, ['fourth']],
-  ['spores', 'light', 'spores', 'Spore Trail', 'New weapon', 95, -1, -1.6, ['bright', 'wings']],
-  ['chill', 'root', 'chill', 'Chill Aura', 'New weapon', 95, 1, -1.6, ['wings', 'shell']],
 ];
 const NODE = {}; for (const n of TREE) NODE[n[0]] = { id: n[0], br: n[1], icon: TREE_ICONS[n[2]], name: n[3], desc: n[4], cost: n[5], x: n[6], y: n[7], req: n[8] };
 // a node badge: a round frame in its branch colour around the icon. owned = lit, open = ring, locked = dim.

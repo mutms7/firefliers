@@ -1,15 +1,12 @@
 // ---------- the Root Tree: one skill tree instead of separate upgrades ----------
 // Three branches grow from First Light: Light (your attacks), Wing (dashing and your fireflies), Root (staying alive and amber).
-// Bridges between neighbouring branches unlock new weapons. Descriptions are a few words; trying things teaches the rest.
+// Bridges between neighbouring branches mix the two (weapons now unlock by playing, not on the tree). Descriptions are a few words; trying things teaches the rest.
 const BR = { light: { col: '#f2c14e', dark: '#5a4210', name: 'Light' }, wing: { col: '#7fd6c2', dark: '#1e4a40', name: 'Wing' }, root: { col: '#8fd06a', dark: '#24481e', name: 'Root' }, core: { col: '#fff3a0', dark: '#5a4a10', name: '' } };
 const ICON24 = (fn, pal) => { const g = pg(24, 24); fn(g); return bake(pal, g); };
 const GOLD = ['#6a4a08', '#b88a18', '#ffd84a', '#fff0a0', '#ffffff'];
 const TREE_ICONS = {
   first: ICON24(g => { polyFill(g, starPts(12, 12, 11, 4, 8), 'Y'); ell(g, 12, 12, 4.4, 4.4, 'W'); }, { Y: GOLD, W: '#ffffff' }),
   bright: ICON24(g => { for (let i = 0; i < 8; i++) { const a = i * TAU / 8; line(g, Math.round(12 + Math.cos(a) * 7), Math.round(12 + Math.sin(a) * 7), Math.round(12 + Math.cos(a) * 11), Math.round(12 + Math.sin(a) * 11), 'y'); } ell(g, 12, 12, 6, 6, 'Y'); }, { Y: GOLD, y: '#ffd84a' }),
-  twin: ICON24(g => { for (const dy of [-5, 5]) polyFill(g, [[2, 12 + dy], [14, 9 + dy], [13, 7 + dy], [22, 12 + dy], [13, 17 + dy], [14, 15 + dy]], 'Y'); }, { Y: GOLD }),
-  chain: ICON24(g => { polyFill(g, [[14, 0], [4, 13], [10, 13], [7, 24], [20, 9], [13, 9], [17, 0]], 'V'); }, { V: P.violet }),
-  thorn: ICON24(g => { for (let t = 0; t < 2.7; t += .03) { const r = 10.5 - t * 2.6; for (const d of [0, 1, 2]) put(g, Math.round(12 + Math.cos(t * 2.4) * (r - d)), Math.round(12 + Math.sin(t * 2.4) * (r - d)), 'T'); } polyFill(g, [[20, 9], [23, 13], [18, 13]], 'T'); }, { T: P.cloth }),
   overflow: ICON24(g => { for (const y0 of [2, 10]) polyFill(g, [[12, y0], [21, y0 + 9], [16, y0 + 9], [12, y0 + 5], [8, y0 + 9], [3, y0 + 9]], 'Y'); rect(g, 10, 19, 13, 23, 'Y'); }, { Y: GOLD }),
   wings: ICON24(g => { ell(g, 14, 9, 9, 6.4, 'W'); ell(g, 13, 16, 7, 4.4, 'W'); line(g, 6, 12, 20, 6, 'w'); for (const y of [5, 11, 17]) line(g, 0, y, 3, y, 's'); }, { W: P.ice, w: '#2e6a80', s: '#e8fbff' }),
   trail: ICON24(g => { for (const [x, y, r] of [[4, 19, 3], [11, 13, 3.6], [19, 5, 4.2]]) { ell(g, x, y, r, r, 'G'); put(g, x - 1, y - 1, 'w'); } for (const [x, y] of [[7, 17], [15, 9]]) put(g, x, y, 'g'); }, { G: GOLD, w: '#ffffff', g: '#ffd84a' }),
@@ -21,37 +18,39 @@ const TREE_ICONS = {
   fourth: ICON24(g => { for (const [x, y] of [[1, 4], [6, 3], [11, 3], [16, 4]]) rect(g, x, y, x + 6, y + 15, 'C'); for (const [x, y] of [[1, 4], [6, 3], [11, 3], [16, 4]]) { rect(g, x, y, x, y + 15, 'd'); } rect(g, 18, 8, 20, 13, 'y'); }, { C: P.cream, d: '#4a3a2a', y: '#ffd84a' }),
   secondWind: ICON24(g => { heartMask(g, 12, 13, 7.4, 'R'); for (const s of [-1, 1]) { polyFill(g, [[12 + s * 6, 10], [12 + s * 12, 4], [12 + s * 11, 9], [12 + s * 12, 13], [12 + s * 7, 14]], 'W'); } }, { R: P.red, W: ['#6a6a7a', '#a0a0b0', '#d8d8e6', '#f4f4ff', '#ffffff'] }),
   deepRoots: ICON24(g => { ell(g, 12, 7, 6, 6, 'H'); for (const [a, c] of [[[12, 12], [4, 23]], [[12, 12], [12, 23]], [[12, 12], [20, 23]], [[12, 14], [1, 17]], [[12, 14], [23, 17]]]) blob(g, bez(a, [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + 2], c, 8), 1.6, .6, 'B'); }, { H: P.red, B: P.bark }),
-  spores: ICON24(g => { for (const [x, y, r] of [[7, 15, 6], [16, 15, 6], [12, 8, 6.5]]) ell(g, x, y, r, r * .9, 'S'); for (const [x, y] of [[9, 7], [15, 13], [6, 16], [2, 3], [21, 4]]) put(g, x, y, 'd'); }, { S: ['#3a4a10', '#6a8a1a', '#b8d84a', '#d6ff5c', '#f4ffc0'], d: '#3a4a10' }),
-  chill: ICON24(g => { for (let a = 0; a < 3; a++) { const an = a * Math.PI / 3; for (const o of [0, 1]) line(g, Math.round(12 - Math.cos(an) * 11 + o * Math.sin(an)), Math.round(12 - Math.sin(an) * 11), Math.round(12 + Math.cos(an) * 11 + o * Math.sin(an)), Math.round(12 + Math.sin(an) * 11), 'I'); } ell(g, 12, 12, 3, 3, 'I'); }, { I: P.ice }),
+  rico: ICON24(g => { rect(g, 19, 1, 22, 22, 'w'); for (const d of [0, 1, 2]) { line(g, 1, 21 + d - 1, 17, 11 + d - 1, 'Y'); line(g, 17, 11 + d - 1, 5, 2 + d - 1, 'Y'); } polyFill(g, [[2, 0], [9, 0], [5, 6]], 'Y'); }, { Y: GOLD, w: P.stone }),
+  heavy: ICON24(g => { rect(g, 11, 11, 13, 23, 'H'); rect(g, 3, 2, 20, 11, 'W'); for (const [a, b] of [[[0, 14], [3, 12]], [[23, 14], [20, 12]], [[1, 0], [3, 2]], [[22, 0], [20, 2]]]) line(g, a[0], a[1], b[0], b[1], 'y'); }, { W: P.wood, H: P.bark, y: '#ffd84a' }),
+  linger: ICON24(g => { rect(g, 4, 1, 19, 2, 'F'); rect(g, 4, 21, 19, 22, 'F'); polyFill(g, [[6, 3], [17, 3], [12.5, 11.5], [11.5, 11.5]], 'G'); polyFill(g, [[11.5, 12.5], [12.5, 12.5], [17, 20], [6, 20]], 'A'); polyFill(g, [[8, 20], [16, 20], [12, 15]], 'G'); }, { F: P.wood, G: ['#1a3a4a', '#2e6a80', '#5aaac0', '#9ad8e8', '#e8fbff'], A: GOLD }),
+  echo: ICON24(g => { polyFill(g, [[17, 0], [9, 11], [14, 11], [10, 23], [22, 8], [16, 8], [20, 0]], 'v'); polyFill(g, [[11, 0], [2, 12], [8, 12], [4, 23], [16, 9], [10, 9], [14, 0]], 'V'); }, { V: P.violet, v: '#3a2070' }),
+  pack: ICON24(g => { ell(g, 12, 13, 5, 5, 'G'); for (const [x, y] of [[4, 6], [20, 6], [4, 20], [20, 20]]) ell(g, x, y, 2.8, 2.8, 'g'); put(g, 11, 11, 'w'); }, { G: GOLD, g: P.green, w: '#ffffff' }),
+  kindle: ICON24(g => { polyFill(g, [[12, 0], [19, 9], [20, 16], [16, 22], [8, 22], [4, 16], [5, 9], [9, 12]], 'F'); polyFill(g, [[12, 9], [16, 15], [15, 20], [9, 20], [8, 15]], 'y'); }, { F: P.cloth, y: '#ffe066' }),
+  bearers: ICON24(g => { rect(g, 8, 0, 15, 1, 'L'); rect(g, 5, 3, 18, 20, 'L'); rect(g, 7, 5, 16, 18, 'g'); rect(g, 7, 21, 16, 23, 'L'); ell(g, 11.5, 12, 3.2, 3.2, 'Y'); put(g, 10, 11, 'w'); }, { L: P.brass, g: '#3a2a10', Y: GOLD, w: '#ffffff' }),
   rerolls: ICON24(g => { for (let t = .4; t < 5.6; t += .04) for (const d of [0, 1, 2]) put(g, Math.round(12 + Math.cos(t) * (9 - d)), Math.round(12 + Math.sin(t) * (9 - d)), 'G'); polyFill(g, [[18, 0], [23, 6], [16, 8]], 'G'); }, { G: P.green }),
 };
-// moth and beetle unlock nodes show the bug itself
-TREE_ICONS.moth = px(24, 24, c => { c.drawImage(BUGS.moth[0], 4, 6); });
-TREE_ICONS.beetle = px(24, 24, c => { c.drawImage(BUGS.beetle[0], 4, 6); });
 
 // [id, branch, icon, name, short description, cost, x, y, requires]
 const TREE = [
   ['first', 'core', 'first', 'First Light', 'Where it starts', 0, 0, 0, []],
   ['bright', 'light', 'bright', 'Brighter', '+10% damage', 50, -2, -1, ['first']],
-  ['twin', 'light', 'twin', 'Twin Spark', 'Spark Shot fires two', 110, -3.2, -2, ['bright']],
-  ['chain', 'light', 'chain', 'Chain Zap', 'New weapon', 85, -1.9, -2.3, ['bright']],
-  ['thorn', 'light', 'thorn', 'Boomerang Thorn', 'New weapon', 130, -3.6, -3.2, ['twin']],
-  ['overflow', 'light', 'overflow', 'Overflow', 'Evolve a level sooner', 360, -3, -4.6, ['thorn', 'chain']],
+  ['rico', 'light', 'rico', 'Ricochet', 'Shots bounce once more', 110, -3.2, -2, ['bright']],
+  ['heavy', 'light', 'heavy', 'Heavy Hand', 'Close weapons hit harder', 100, -1.9, -2.3, ['bright']],
+  ['linger', 'light', 'linger', 'Lingering Light', 'Fields last longer, reach wider', 140, -3.6, -3.2, ['rico']],
+  ['echo', 'light', 'echo', 'Echo Strike', 'Strikes sometimes land twice', 160, -2.2, -3.5, ['heavy']],
+  ['overflow', 'light', 'overflow', 'Overflow', 'Evolve a level sooner', 360, -3, -4.6, ['linger', 'echo']],
+  ['pack', 'light', 'pack', 'Pack Bond', 'One more of every companion', 95, -1, -1.6, ['bright', 'wings']],
   ['wings', 'wing', 'wings', 'Quick Wings', 'Dash recharges faster', 50, 0, -1.3, ['first']],
   ['ember', 'wing', 'ember', 'Ember Dash', 'Dashes leave fire', 145, -.6, -2.5, ['wings']],
   ['trail', 'wing', 'trail', 'Long Trail', 'Start with 2 more fireflies', 85, .7, -2.5, ['wings']],
-  ['moth', 'wing', 'moth', 'Moth', 'Joins the Roost', 120, .1, -3.6, ['ember', 'trail']],
-  ['double', 'wing', 'double', 'Double Dash', 'Two dash charges', 240, -.8, -4.6, ['moth']],
-  ['swarm', 'wing', 'swarm', 'Trail Shots', 'Your fireflies shoot', 380, .8, -4.8, ['moth']],
+  ['kindle', 'wing', 'kindle', 'Kindling', 'A flare on 5 reloads your weapons', 180, .1, -3.6, ['ember', 'trail']],
+  ['double', 'wing', 'double', 'Double Dash', 'Two dash charges', 240, -.8, -4.6, ['kindle']],
+  ['swarm', 'wing', 'swarm', 'Trail Shots', 'Your fireflies shoot', 380, .8, -4.8, ['kindle']],
+  ['bearers', 'wing', 'bearers', 'Lantern Bearers', '+1% damage per firefly spent', 95, 1, -1.6, ['wings', 'shell']],
   ['shell', 'root', 'shell', 'Thick Shell', '+15 max health', 50, 2, -1, ['first']],
   ['amber', 'root', 'amber', 'Amber Sense', '+15% amber', 70, 3.2, -2, ['shell']],
-  ['beetle', 'root', 'beetle', 'Beetle', 'Joins the Roost', 120, 1.9, -2.3, ['shell']],
+  ['rerolls', 'root', 'rerolls', 'Second Look', '+2 rerolls', 110, 2.1, -3, ['shell']],
   ['fourth', 'root', 'fourth', 'Fourth Card', 'Level ups offer four', 205, 3.6, -3.2, ['amber']],
-  ['rerolls', 'root', 'rerolls', 'Second Look', '+2 rerolls', 110, 2.2, -3.5, ['beetle']],
   ['wind', 'root', 'secondWind', 'Second Wind', 'Get up once per run', 290, 3, -4.6, ['fourth', 'rerolls']],
   ['roots', 'root', 'deepRoots', 'Deep Roots', 'Bosses heal you halfway', 335, 4.4, -4.4, ['fourth']],
-  ['spores', 'light', 'spores', 'Spore Trail', 'New weapon', 95, -1, -1.6, ['bright', 'wings']],
-  ['chill', 'root', 'chill', 'Chill Aura', 'New weapon', 95, 1, -1.6, ['wings', 'shell']],
 ];
 const NODE = {}; for (const n of TREE) NODE[n[0]] = { id: n[0], br: n[1], icon: TREE_ICONS[n[2]], name: n[3], desc: n[4], cost: n[5], x: n[6], y: n[7], req: n[8] };
 // a node badge: a round frame in its branch colour around the icon. owned = lit, open = ring, locked = dim.
