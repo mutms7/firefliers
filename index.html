@@ -105,7 +105,7 @@
   .hubPanel{--k:var(--gold);display:flex;flex-direction:column;gap:6px;text-align:center}
   .hubPanel.big{width:min(900px,100%)}
   .mk{display:grid;grid-template-columns:220px 1fr;gap:14px;text-align:left}
-  .rd{text-align:left;display:flex;flex-direction:column;gap:10px}.rd-head,.rd-foot{margin:0;color:var(--dim);font-size:19px}
+  .rd{text-align:left;display:flex;flex-direction:column;gap:10px}.rd-foot{margin:0;color:var(--dim);font-size:19px}
   .rd-list{display:flex;flex-direction:column;gap:8px}
   .rd-e{display:grid;grid-template-columns:1fr auto;grid-template-areas:'t p' 'b n';align-items:center;gap:6px 14px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--line);background:rgba(255,255,255,.02)}
   .rd-e.done{border-left-color:var(--gold)}.rd-e.paid{border-left-color:var(--mint);opacity:.7}
@@ -153,11 +153,11 @@
   .tree-bal{display:none}
   .panel.tree-card{--k:var(--line2);position:absolute;right:10px;bottom:10px;width:min(320px,calc(100% - 20px));padding:12px;display:grid;gap:10px;text-align:left}
   .tc{display:flex;gap:12px;align-items:center}.tc b{display:block;font-size:22px;font-weight:400}.tc span{font-size:18px;color:var(--dim)}
-  .tc-own{color:var(--mint);font-size:19px}.tc-need{color:var(--dim);font-size:18px}.tc-hint{margin:0;color:var(--dim);font-size:18px}
+  .tc-own{color:var(--mint);font-size:19px}.tc-need{color:var(--dim);font-size:18px}
   .tree-card .btn{display:inline-flex;gap:8px;align-items:center;justify-content:center;font-size:22px;padding:8px 18px}
   .tree-card .btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
   .sr-nodes{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .tree-help{font-size:18px;color:var(--mute);margin:2px 0 0}
+  #overSub:empty,.hv-n:empty{display:none}
   /* the pause screen's Root Tree: read only, with a card that follows the node under the pointer */
   #runTree{z-index:6}
   .panel.tree-tip{--k:var(--line2);position:absolute;left:0;top:0;width:min(290px,calc(100% - 16px));padding:10px 12px;display:grid;gap:8px;text-align:left;pointer-events:none;z-index:1}
@@ -267,7 +267,7 @@
   .tros{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px;width:100%;margin-top:4px}
   .tro{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:8px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:6px 10px;text-align:left}
   .tro b{font-size:18px;font-weight:400;color:var(--mute)}.tro.got b{color:var(--ink)}.tro-r{height:22px;display:flex;align-items:center;justify-content:center}.tro-c{display:flex;gap:4px}.tro-c img{display:block}
-  .ptree-n{font-size:18px;color:var(--dim);margin:4px 0}.rt-count{font-size:19px;color:var(--mint);white-space:nowrap}
+  .ptree-n{font-size:18px;color:var(--dim);margin:4px 0}
   .relic-tros{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.relic-tro{display:flex;flex-direction:column;align-items:center;gap:4px;background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:10px 8px;text-align:center}.relic-tro img{display:block}.relic-tro b{font-size:18px;font-weight:400;color:var(--mute)}.relic-tro.got b{color:var(--ink)}.relic-tro span{font-size:16px;color:var(--dim)}
   .ach{background:#0c1011;border:1px solid var(--line);border-radius:2px;padding:8px 10px;text-align:left;opacity:.55}
   .ach-a{display:block;font-style:normal;font-size:18px;color:var(--gold);margin-top:2px}.ach-a.done{color:var(--mute)}
@@ -374,7 +374,6 @@
 
 <div id="levelup" class="screen hidden"><div class="panel">
   <h2 id="luTitle">Level up!</h2>
-  <div class="sub">Choose one</div>
   <div class="cards" id="cards"></div>
   <div class="row"><button class="btn ghost small" id="rerollBtn">Reroll</button></div>
   <div id="luBuild"></div>
@@ -382,7 +381,6 @@
 
 <div id="shrine" class="screen hidden"><div class="panel shrinePanel">
   <h2>Lantern Shrine</h2>
-  <div class="sub">Pay fireflies, spin for upgrades</div>
   <div class="reels" id="reels"><div class="reel"></div><div class="reel"></div><div class="reel"></div></div>
   <div class="shRes" id="shRes" aria-live="polite"></div>
   <div class="row"><button class="btn" id="shSpin">Spin</button><button class="btn ghost" id="shLeave">Leave</button></div>
@@ -1662,7 +1660,7 @@ const skipDie = () => { if (state === 'dying' && dieFx && dieFx.t > DIE_LAND) di
 const DAWN_LEN = 6.6, DAWN_AT = 1.1, DAWN_RISE = 2.9;
 const dawnP = () => winT > 0 ? clamp((DAWN_LEN - winT - DAWN_AT) / DAWN_RISE, 0, 1) : 0;
 function dawnUpdate(t0, t1) {
-  if (t0 < DAWN_AT && t1 >= DAWN_AT) { say('Dawn breaks', 'The night is over, and your light made it through', 3.6); sfx('win'); }
+  if (t0 < DAWN_AT && t1 >= DAWN_AT) { say('Dawn breaks', '', 3.6); sfx('win'); }
   const p = dawnP(); if (p <= 0) return;
   // the light line climbs the screen and burns up every bug below it
   const line = cam.y + (VH / 2 - VH * p * 1.15) / zoom;
@@ -1947,15 +1945,13 @@ function synLight(list) {
   if (list) for (const id of list.split(',')) document.querySelectorAll('[data-id="' + id + '"]').forEach(n => n.classList.add('syn'));
 }
 // the pause screen's Root Tree: the same draggable picture as the Haven's, read only. Lit = working this run,
-// dim = grown but switched off (or left out by this mode), dark = not grown yet. Hovering or tapping a node says which.
+// dim = grown but switched off (or left out by this mode), dark = not grown yet. Hovering or tapping a node shows what it does.
 function openRunTree() {
   const body = $('rtBody');
   $('rtClose').innerHTML = iconImg(ART.ICO.close, 2);
   if (daily || tut) body.innerHTML = '<p class="ptree-n">' + (daily ? 'The daily run doesn\'t use the Root Tree, so everyone starts the same.' : 'The lesson doesn\'t use the Root Tree.') + '</p>';
   else {
-    const on = ART.TREE.map(t => ART.NODE[t[0]]).filter(n => TR[n.id] && n.id !== 'first').length;
-    body.innerHTML = '<div class="hp-tree"></div><div class="tree-foot"><p class="tree-help">' + (isTouch() ? 'Tap a node to see what it does, and drag to look around.' : 'Hover over a node to see what it does, and drag or use WASD to look around.') + ' Bright nodes are working this run, dim ones are grown but off, dark ones aren\'t grown yet.</p><span class="rt-count">' + on + ' working this run</span></div>' +
-      (nm ? '<p class="ptree-n">Nightmare only keeps the branches that unlock something.</p>' : '');
+    body.innerHTML = '<div class="hp-tree"></div>' + (nm ? '<p class="ptree-n">Nightmare only keeps the branches that unlock something.</p>' : '');
   }
   $('runTree').classList.remove('hidden');
   if (!daily && !tut) treeView(body.querySelector('.hp-tree'), { run: true });
@@ -2225,7 +2221,7 @@ function update(dt) {
         const tgt = flight[flight.length - 1];
         if (e.flee || !tgt) {
           e.flee = true; const fs = sp * (e.carry ? .45 : .8); vx = -dx * fs; vy = -dy * fs;
-          if (d > viewR() * 1.5) { e.dead = true; if (e.carryTaper) { run.taper = 'lost'; say('The nightjar got away with her', 'The blue one is gone for tonight', 3); } continue; }
+          if (d > viewR() * 1.5) { e.dead = true; if (e.carryTaper) { run.taper = 'lost'; say('The nightjar got away with her', '', 3); } continue; }
         } else {
           const tx = tgt.x - e.x, ty = tgt.y - e.y, td = Math.hypot(tx, ty) || 1; vx = tx / td * sp; vy = ty / td * sp;
           if (td < e.r + 8) { e.carryTaper = !!flight.pop().taper; e.carry = true; e.flee = true; sfx('snatch'); burst(tgt.x, tgt.y, '#ffe9a0', 8, 120); if (texts.length < 80) texts.push({ x: tgt.x, y: tgt.y - 16, t: 'Snatched!', life: 1, max: 1 }); }
@@ -2799,7 +2795,7 @@ function finish(win) {
   $('unlockLine').textContent = firstWin ? 'Unlocked: Nightmare mode, at the Lantern Gate' : '';
   { const a = payAmber(); $('amberLine').innerHTML = a ? iconImg(ART.AMBER_PILE, 3) + '+' + num(a) + ' amber' + (won ? ' <small>(half again for the dawn)</small>' : '') : ''; }
   $('overTitle').textContent = win ? 'Dawn breaks. You made it!' : 'The night got you';
-  $('overSub').textContent = win ? 'The last boss is down. Keep going into the endless night to see how far this build can carry you.'
+  $('overSub').textContent = win ? ''
     : RT < 120 ? 'Tip: dashing makes you untouchable for a moment, and it hurts whatever you fly through.'
     : RT < 270 ? 'Tip: a few weapons leveled high will carry you further than a little bit of everything.'
     : RT < 360 ? 'So close. Dawn comes once the third boss falls, right after the 6 minute mark.' : 'Dawn was right there. The last boss got you first.';
@@ -2825,7 +2821,7 @@ function finish(win) {
       : can.length ? 'You can grow ' + (can.length === 1 ? can[0].name : can.length + ' Root Tree nodes, like ' + can[0].name + ',') + ' right now'
       : owed ? num(owed) + ' amber is waiting for you in Stats'
       : next ? num(next.cost - save.amber) + ' more amber grows ' + next.name
-      : 'Pick your bug and catch up with everyone';
+      : '';
     $('havenOver').classList.remove('hidden'); $('havenOver').classList.toggle('calling', call); $('againBtn').classList.toggle('ghost', call);
   }
   $('over').classList.remove('hidden'); $('topbtns').classList.add('hidden'); $('dashBtn').classList.add('hidden');
@@ -2858,7 +2854,7 @@ function resumeRun() {
   Object.assign(P, s.P, { x: 0, y: 0, inv: 2, dashT: 0 }); recompute(); P.hp = Math.min(P.maxhp, s.P.hp);
   flight = Array.from({ length: s.flight }, () => ({ x: 0, y: 0, fl: 0 })); path = [{ x: 0, y: 0, s: 0 }];
   if (!run.ev) run.ev = newEv(); if (run.taperIdx >= 0 && flight[run.taperIdx]) flight[run.taperIdx].taper = true; else if (run.taper === 'out' || run.taper === 'trail') run.taper = undefined; // she was out in the dark: she'll turn up again
-  banner = { text: 'Welcome back', sub: 'Your run picks up right where you left it', t: 3.5, max: 3.5 };
+  banner = { text: 'Welcome back', sub: '', t: 3.5, max: 3.5 };
   state = 'play'; $('tutBox').classList.add('hidden');
   for (const id of ['start', 'over', 'pause', 'levelup', 'shrine', 'haven']) $(id).classList.add('hidden'); if (hollow) hollow.active(false); where = 'run';
   $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch());
@@ -2932,7 +2928,7 @@ addEventListener('pointermove', e => {
 const tutSkipHold = () => { if (tut && !tut.end && tut.hold != null && state === 'play' && performance.now() >= tut.readAt) tutNext(); };
 $('tutGo').onclick = tutSkipHold; $('tutSkip').onclick = () => { save.tut = true; persist(); start(false); };
 $('pauseBtn').onclick = () => togglePause(); $('muteBtn').onclick = toggleMute;
-$('endlessBtn').onclick = () => { daily = false; /* the daily score was locked in at the win */ run.baseAtWin = amberBase(); endless = true; endT = 0; state = 'play'; $('over').classList.add('hidden'); $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch()); say('Endless night', 'How long can you last?', 3); last = performance.now(); };
+$('endlessBtn').onclick = () => { daily = false; /* the daily score was locked in at the win */ run.baseAtWin = amberBase(); endless = true; endT = 0; state = 'play'; $('over').classList.add('hidden'); $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch()); say('Endless night', '', 3); last = performance.now(); };
 $('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dash(); });
 
 /* ---------- input ---------- */
@@ -5259,7 +5255,7 @@ function buildStart() {
   $('modeNote').textContent = first ? 'Your first flight starts with a short lesson. You can skip it.' : save.won ? "Nightmare mode is harder, and your Root Tree's boosts can't help you." : '';
   $('havenAmber').innerHTML = first ? iconImg(ART.ICO.lock, 2) : amberTag(save.amber);
   $('havenBtn').classList.toggle('calling', !first && !save.met);
-  $('havenNote').textContent = first ? 'Opens after your first run' : !save.met ? "Someone's waiting for you there" : 'Grow the Root Tree, pick your bug and catch up with everyone';
+  $('havenNote').textContent = first ? 'Opens after your first run' : !save.met ? "Someone's waiting for you there" : '';
   { const owed = claimTotal(), sb = $('statsBtn'); sb.classList.toggle('notify', owed > 0 && !first); sb.dataset.n = owed ? '+' + owed : ''; sb.setAttribute('aria-label', owed ? 'Stats, ' + owed + ' amber to claim' : 'Stats'); }
   $('bestStart').textContent = bestLine();
   { const r = first ? null : loadRun(); $('contBox').classList.toggle('hidden', !r);
@@ -5296,11 +5292,11 @@ function toHaven(at) {
   initAudio(); state = 'menu'; where = 'haven';
   for (const id of ['start', 'stats', 'over', 'pause', 'levelup', 'shrine']) $(id).classList.add('hidden'); $('haven').classList.remove('hidden');
   hubCloseAll(); hubRefresh(); rollNight(); chatNow = null; hollow.active(true); hollow.enter(at || (save.met ? null : 'glim'));
-  const t = $('hubTitle'); t.lastChild.textContent = isTouch() ? 'Drag to walk, tap a prompt to use it' : 'Walk with WASD, Space to dash, E to use';
+  const t = $('hubTitle'); t.lastChild.textContent = '';
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   sendOutbox();
   if (!save.met) setTimeout(() => { if (where === 'haven' && !dlg) glimIntro(); }, 900);
-  else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k] && !save.seen['told_' + k]); if (fresh.length) { const k = fresh[fresh.length - 1]; save.seen['told_' + k] = 1; persist(); setTimeout(() => toast(ARRIVED[k] || PLACE_NAME[k] + ' is open. Go and have a look.'), 1100); } }
+  else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k] && !save.seen['told_' + k]); if (fresh.length) { const k = fresh[fresh.length - 1]; save.seen['told_' + k] = 1; persist(); setTimeout(() => toast(ARRIVED[k] || PLACE_NAME[k] + ' is open'), 1100); } }
 }
 const PLACE_NAME = { market: "Shellby's Market", pond: 'The Pond', road: 'The Old Road', roost: 'The Roost' };
 const ARRIVED = { 'meet:wick': 'Someone new has moved in just east of the plaza. Go and say hello.', 'meet:pell': 'Someone is sitting by the pond. Go and say hello.' };
@@ -5343,11 +5339,11 @@ const hubUI = {
 function openGate() {
   const td = today(), sd = save.daily, did = dailyCharId(td), mine = sd.day === td && sd.best > 0;
   const card = (mode, cls, title, sub, on, why) => '<button class="mode ' + cls + '" data-mode="' + mode + '"' + (on ? '' : ' disabled') + '><b>' + title + '</b><span>' + (on ? sub : why) + '</span></button>';
-  const ov = hubPanel('gate', 'The Lantern Gate', '<p class="hp-sub">Pick how you want to fly out tonight. You\'ll go as the ' + CHARS[save.char].name + '.</p><div class="modes-grid">' +
-    card('night', 'gold', 'Night', 'The usual run. Last until dawn.', true) +
+  const ov = hubPanel('gate', 'The Lantern Gate', '<p class="hp-sub">You\'ll go as the ' + CHARS[save.char].name + '.</p><div class="modes-grid">' +
+    card('night', 'gold', 'Night', '', true) +
     card('daily', 'mint', 'Daily #' + (td - DAY0 + 1), 'Everyone gets the same run as the ' + CHARS[did].name + '.' + (mine ? ' Your best is ' + num(sd.best) + '.' : ''), true) +
     card('nightmare', 'red', 'Nightmare' + (save.nmWon ? ' ★' : ''), "Harder, and your Root Tree's boosts can't help you.", save.won, 'See the dawn once to open this.') +
-    card('tutorial', 'stone', 'How to play', 'A short lesson on the basics.', true) + '</div>');
+    card('tutorial', 'stone', 'How to play', '', true) + '</div>');
   ov.querySelectorAll('.mode').forEach(b => b.onclick = () => playMode(b.dataset.mode));
   ov.querySelector('.mode').focus();
 }
@@ -5363,12 +5359,12 @@ function openRoost() {
 function openRelic(k) {
   const b = BOSSES.find(x => x.name.replace('The ', '').toLowerCase() === k), t = save.trophies[b.name] || {}, kills = save.stats.bossKills[b.name] || 0;
   const ov = hubPanel('relic', b.name + '\'s relic', '<p class="hp-sub">' + b.name + ' left this behind the first night you beat it. You\'ve beaten it ' + (kills === 1 ? 'once' : kills + ' times') + '.</p><div class="relic-tros">' +
-    DIFFS.map(([d, nm2]) => '<div class="relic-tro' + (t[d] ? ' got' : '') + '">' + iconImg(ART.TROPHY[t[d] ? d : d + 'Dim'], 3) + '<b>' + nm2 + ' trophy</b><span>' + (t[d] ? 'Won by beating ' + b.name + ' on ' + nm2 : 'Beat ' + b.name + ' on ' + nm2 + ' to win it') + '</span></div>').join('') + '</div>');
+    DIFFS.map(([d, nm2]) => '<div class="relic-tro' + (t[d] ? ' got' : '') + '">' + iconImg(ART.TROPHY[t[d] ? d : d + 'Dim'], 3) + '<b>' + nm2 + ' trophy</b></div>').join('') + '</div>');
 }
 function openRecords() {
   const st = save.stats, got = ACH.filter(a => save.ach[a[0]]).length, owed = claimTotal();
-  const ov = hubPanel('records', 'Records', (save.name ? '<p class="hp-sub">' + esc(save.name) + '\'s nights so far</p>' : '') + '<div class="stats rec"><div><b>' + num(best.score || 0) + '</b>best</div><div><b>' + fmt(best.time) + '</b>longest</div><div><b>' + num(st.runs) + '</b>runs</div><div><b>' + got + '/' + ACH.length + '</b>badges</div><div><b>' + trophyCount() + '/' + BOSSES.length * DIFFS.length + '</b>trophies</div></div>' +
-    (owed ? '<p class="hp-sub" style="color:var(--gold)">You have ' + owed + ' amber from badges waiting to be claimed.</p>' : '') + '<div class="row"><button class="btn ' + (owed ? '' : 'ghost ') + 'small" data-go>' + (owed ? 'Claim it in All records' : 'All records') + '</button></div>');
+  const ov = hubPanel('records', 'Records', '<div class="stats rec"><div><b>' + num(best.score || 0) + '</b>best</div><div><b>' + fmt(best.time) + '</b>longest</div><div><b>' + num(st.runs) + '</b>runs</div><div><b>' + got + '/' + ACH.length + '</b>badges</div><div><b>' + trophyCount() + '/' + BOSSES.length * DIFFS.length + '</b>trophies</div></div>' +
+    '<div class="row"><button class="btn ' + (owed ? '' : 'ghost ') + 'small" data-go>' + (owed ? 'Claim ' + owed + ' amber' : 'All records') + '</button></div>');
   ov.querySelector('[data-go]').onclick = () => { hubClose(); showStats(); };
 }
 // ---- Shellby's Market: looks only, paid in amber ----
@@ -5402,7 +5398,7 @@ function openMarket() {
   const status = (kind, c) => owns(kind, c[0]) ? (wearing()[kind] === c[0] ? (kind === 'hat' ? 'Wearing' : 'In use') : 'Yours') : c[3] === 'pond' ? 'From the Pond' : c[3] === 'story' ? 'A gift' : null;
   function foot() {
     ov.querySelector('.mk-bal').innerHTML = amberTag(save.amber);
-    if (!sel) { what.textContent = 'Pick something to try it on.'; go.classList.add('hidden'); return; }
+    if (!sel) { what.textContent = ''; go.classList.add('hidden'); return; }
     const [kind, id] = sel, c = cosItem(kind, id), on = wearing()[kind] === id; go.classList.remove('hidden'); go.disabled = false; what.textContent = c[1];
     if (owns(kind, id)) go.innerHTML = on ? (kind === 'hat' ? 'Take it off' : 'Wearing it') : 'Wear it', go.disabled = on && kind !== 'hat';
     else if (c[3] === 'pond') { go.textContent = 'Catch it at the Pond'; go.disabled = true; }
@@ -5579,7 +5575,7 @@ function roadGain(win) {
 }
 function openRoad() {
   const r = roadState(); r.seen = r.day; persist();
-  const ov = hubPanel('road', 'The Old Road', '<div class="rd"><p class="rd-head">Three errands, new every day. Whatever you do out there counts.</p><div class="rd-list"></div><div class="rd-bonus"></div><p class="rd-foot"></p></div>');
+  const ov = hubPanel('road', 'The Old Road', '<div class="rd"><div class="rd-list"></div><div class="rd-bonus"></div><p class="rd-foot"></p></div>');
   const draw = () => {
     const list = ov.querySelector('.rd-list');
     list.innerHTML = r.list.map((e, i) => {
@@ -5898,7 +5894,7 @@ const cueOn = c => c === 'amber' ? placeOpen('meet:wick') && claimTotal() > 0 : 
 
 
 function openTree() {
-  const ov = hubPanel('tree', 'The Root Tree', '<div class="hp-tree"></div><div class="tree-foot"><span id="treeBal"></span><p class="tree-help">Drag or use WASD to look around, and tap a node. Anything you grow can be switched off.</p><button class="btn ghost small" id="treeAll"></button></div>', 'big');
+  const ov = hubPanel('tree', 'The Root Tree', '<div class="hp-tree"></div><div class="tree-foot"><span id="treeBal"></span><button class="btn ghost small" id="treeAll"></button></div>', 'big');
   const v = treeView(ov.querySelector('.hp-tree'));
   const all = ov.querySelector('#treeAll'), boosts = () => save.tree.filter(id => !UNLOCKS.has(id));
   const label = () => { all.textContent = boosts().length && boosts().every(id => save.off.includes(id)) ? 'Switch all on' : 'Switch all off'; all.disabled = !boosts().length; };
@@ -5940,13 +5936,13 @@ function treeView(host, opts) {
   function showTip(n) {
     if (n === sel && !card.hidden === !!n) return;
     sel = n || null; card.hidden = !sel;
-    if (sel) { const [txt, cls] = runSays(sel); card.innerHTML = '<div class="tc">' + iconImg(ART.badge(sel, state(sel)), 2) + '<div><b>' + sel.name + '</b><span>' + sel.desc + '</span></div></div><div class="' + cls + '">' + txt + '</div>'; }
+    if (sel) card.innerHTML = '<div class="tc">' + iconImg(ART.badge(sel, state(sel)), 2) + '<div><b>' + sel.name + '</b><span>' + sel.desc + '</span></div></div>';
     draw();
   }
   function showCard() {
     if (run) return;
     const tb = document.getElementById('treeBal'); if (tb) tb.innerHTML = amberTag(save.amber);
-    if (!sel) { card.innerHTML = '<p class="tc-hint">Tap a node.</p>'; return; }
+    if (!sel) { card.innerHTML = ''; return; }
     const s = state(sel), poor = sel.cost > save.amber, unlock = UNLOCKS.has(sel.id);
     card.innerHTML = '<div class="tc">' + iconImg(ART.badge(sel, s), 2) + '<div><b>' + sel.name + '</b><span>' + sel.desc + '</span></div></div>' +
       (s === 'owned' || s === 'off' ? (unlock ? '<div class="tc-own">Grown</div>' : '<div class="tc-row"><span class="' + (s === 'off' ? 'tc-need' : 'tc-own') + '">' + (s === 'off' ? 'Switched off' : 'Grown and on') + '</span><button class="btn ghost small" data-t>' + (s === 'off' ? 'Switch on' : 'Switch off') + '</button></div>')

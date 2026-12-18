@@ -107,4 +107,5 @@ Station lights: the Lantern Gate is warm `255,200,110`, the Elder Root is amber 
 ## Writing
 
 - Labels and descriptions are as short as possible: names of one or two words, descriptions of a few words, no em dashes.
+- Say it once. If the screen already shows something (a highlight, a lit or dim state, a heading, a button label, a price), don't also put it in words: no hover or drag instructions, no legends for visible states, no subtitles that repeat the heading. See `design/UI_TEXT.md` for the rule, what stays, and the 2026-12-18 audit.
 - Resident dialogue is the exception. It is written in full, natural sentences in the character's voice, never clipped or list-like, and each line says one thing.
