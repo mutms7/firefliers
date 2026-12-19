@@ -2332,11 +2332,17 @@ function applyChoice(c) {
    A stone lantern turns up a little after each boss goes down. Fly into it and you can pay fireflies off the end of
    your trail to spin its three windows. Three alike from your build: that item is lantern-lit with a boon you can't
    get any other way (see LIT). Three moons: full health and fireflies come home. Any pair: a free level-up. A miss: a few
-   sparks. The first spin is free; after that, fireflies are dash-flare length, so every spin costs something real. In the daily, the Nth
-   spin at the Nth shrine rolls the same for everyone, so the only choice is whether and when to pay. */
-const SHRINE_COST = [0, 2, 3], SHRINE_R = 30, SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
+   sparks. The first spin is free and each one after costs a firefly more (1, 2, 3...), as many as you can pay for. Fireflies are
+   dash-flare length, so every paid spin costs something real. The shrine fades once you leave it after spinning, or 30 seconds after it
+   lights up if you never do. In the daily, the Nth spin at the Nth shrine rolls the same for everyone, so the only choice is whether
+   and when to pay.
+   The luck is kinder than the odds: the first spin anyone ever makes lights something, a miss is always followed by at least a
+   pair, and three spins without three alike or three moons make the fourth one of them (carried across runs; the daily keeps its own). */
+const SHRINE_R = 30, SHRINE_LIFE = 30, SHRINE_DRY = 3, SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
+const shrineCost = () => shrine.spins;
 let shrineLock = 0, shrineBusy = false, shrineAnim = 0;
-const shrineSeed = () => shrine.n * 8 + shrine.spins;
+const shrineSeed = () => shrine.spins < 8 ? shrine.n * 8 + shrine.spins : 4096 + shrine.n * 512 + shrine.spins; // the old seeds stay put for the first 8 spins
+const shrineLuck = () => daily ? (run.shrineLuck = run.shrineLuck || { miss: 0, dry: 0 }) : (save.shrineLuck = save.shrineLuck || { miss: 0, dry: 0 });
 function shrineSyms(rnd) { // three items from your build that aren't lantern-lit yet, then the moon
   const c = [];
   for (const k in wl) if (!isLit(k)) c.push({ kind: 'w', id: k });
@@ -2348,7 +2354,17 @@ function shrineSyms(rnd) { // three items from your build that aren't lantern-li
   return out.concat([{ kind: 'moon', id: 'moon' }]);
 }
 function shrineRoll() {
-  const seed = shrineSeed(), rnd = daily ? mkRng(11, seed) : Math.random, r = daily ? drand(10, seed) : Math.random();
+  const seed = shrineSeed(), rnd = daily ? mkRng(11, seed) : Math.random, O = SHRINE_ODDS, big = O.moons + O.three, L = shrineLuck();
+  let r = daily ? drand(10, seed) : Math.random();
+  // squeeze the roll into the winning range when luck is owed, keeping the odds inside that range as they were
+  if (!save.shrineSpun && !save.ach.lucky) r = O.moons + r * O.three; // a first spin ever: three alike from your build
+  else if (L.dry >= SHRINE_DRY) r *= big;
+  else if (L.miss) r *= big + O.two;
+  const res = rollShrine(r, rnd), won = res.kind === 'three' || res.kind === 'moons';
+  save.shrineSpun = true; L.miss = res.kind === 'miss' ? L.miss + 1 : 0; L.dry = won ? 0 : L.dry + 1; persist();
+  return res;
+}
+function rollShrine(r, rnd) {
   const syms = shrineSyms(rnd), items = syms.slice(0, 3), moon = syms[3], pick = a => a[(rnd() * a.length) | 0];
   const mix = a => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
   if (r < SHRINE_ODDS.moons) return { kind: 'moons', out: [moon, moon, moon], syms };
@@ -2378,6 +2394,7 @@ function shrineUpdate(dt) {
   }
   shrine.t += dt;
   if (shrine.fade) { shrine.fade -= dt * 1.2; if (shrine.fade <= 0) shrine = null; return; }
+  if (shrine.t > SHRINE_LIFE) { shrine.fade = 1; return; } // nobody came: it goes out on its own
   const d = Math.hypot(P.x - shrine.x, P.y - shrine.y);
   if (d > SHRINE_R * 2.6) shrine.armed = true; // walk away and come back to open it again
   if (d < SHRINE_R && shrine.armed && !boss && !tut && state === 'play') openShrine();
@@ -2390,16 +2407,15 @@ function openShrine() {
   shrineButtons(); $('shrine').classList.remove('hidden'); $('shSpin').focus({ preventScroll: true });
 }
 function shrineButtons() {
-  const cost = SHRINE_COST[shrine.spins], b = $('shSpin'), have = flight.length;
-  if (cost === undefined) { b.textContent = 'The lantern is spent'; b.disabled = true; }
-  else if (have < cost) { b.textContent = 'Needs ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y'); b.disabled = true; }
+  const cost = shrineCost(), b = $('shSpin'), have = flight.length;
+  if (have < cost) { b.textContent = 'Needs ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y'); b.disabled = true; }
   else { b.textContent = cost ? 'Spin · ' + cost + ' firefl' + (cost > 1 ? 'ies' : 'y') + (flight.filter(f => !f.taper).length < cost ? ', and the blue one' : '') : 'Spin · free'; b.disabled = shrineBusy; }
   $('shLeave').disabled = shrineBusy;
-  $('shHave').textContent = 'You have ' + have + ' firefl' + (have === 1 ? 'y' : 'ies') + (SHRINE_COST[shrine.spins] !== undefined ? ' · spin ' + (shrine.spins + 1) + ' of ' + SHRINE_COST.length : '');
+  $('shHave').textContent = 'You have ' + have + ' firefl' + (have === 1 ? 'y' : 'ies');
 }
 function spinShrine(force) {
   if (state !== 'shrine' || shrineBusy || (!force && performance.now() < shrineLock)) return false;
-  const cost = SHRINE_COST[shrine.spins]; if (cost === undefined || flight.length < cost) return false;
+  const cost = shrineCost(); if (flight.length < cost) return false;
   // the fireflies off the end of your trail fly into the lantern. A blue-tailed one is only taken if there's nobody else to pay with.
   { const out = []; for (let i = flight.length - 1; i >= 0 && out.length < cost; i--) if (!flight[i].taper) out.push(i);
     for (let i = flight.length - 1; i >= 0 && out.length < cost; i--) if (flight[i].taper) out.push(i);
@@ -2447,7 +2463,7 @@ function shrinePay(res, reels) {
 function leaveShrine(force) {
   if (state !== 'shrine' || shrineBusy || (!force && performance.now() < shrineLock)) return false;
   $('shrine').classList.add('hidden'); sfx('select');
-  if (SHRINE_COST[shrine.spins] === undefined) shrine.fade = 1; // spent: it fades into the meadow
+  if (shrine.spins) shrine.fade = 1; // used: it fades into the meadow
   state = 'play'; P.inv = Math.max(P.inv, .8); shoveAway(170, 380); last = performance.now();
   if (pending > 0) openLevelUp();
   return true;
@@ -3188,7 +3204,7 @@ function snapRun() {
   const up = !!(boss && !boss.dead), chId = Object.keys(CHARS).find(k => CHARS[k] === ch) || 'glow';
   run.taperIdx = flight.findIndex(f => f.taper);
   const s = { v: 1, at: Date.now(), daily, dday, nm, ch: chId, TR, RT, T, endT, kills, endless, won, wonW, killsDawn, P, wl, pl, cds, rerolls, flight: flight.length, run, dmgDone, dmgLog, bossOrder,
-    bossCount: up ? bossCount - 1 : bossCount, nextBoss: up ? nextBoss - 120 : nextBoss, waveN, waveG, ringsMade, bossKills, offerN, spawnN, luckN, pending, shrineN, shrine: shrine && !(shrine.wait > 0) && !shrine.fade ? { dx: shrine.x - P.x, dy: shrine.y - P.y, spins: shrine.spins, n: shrine.n } : null };
+    bossCount: up ? bossCount - 1 : bossCount, nextBoss: up ? nextBoss - 120 : nextBoss, waveN, waveG, ringsMade, bossKills, offerN, spawnN, luckN, pending, shrineN, shrine: shrine && !(shrine.wait > 0) && !shrine.fade && !shrine.spins ? { dx: shrine.x - P.x, dy: shrine.y - P.y, spins: 0, n: shrine.n, t: shrine.t } : null };
   try { localStorage.setItem(RUN_KEY, JSON.stringify(s)); } catch (e) {}
 }
 function resumeRun() {
@@ -3197,7 +3213,7 @@ function resumeRun() {
   reset();
   nm = s.nm; TR = s.TR || {}; ch = CHARS[s.ch] || ch; RT = s.RT; T = s.T; endT = s.endT || 0; kills = s.kills; endless = s.endless; won = s.won; wonW = s.wonW || 0; killsDawn = s.killsDawn;
   wl = s.wl; pl = s.pl; cds = Object.assign(CDS0(), s.cds); rerolls = s.rerolls; run = s.run; dmgDone = s.dmgDone || {}; dmgLog = s.dmgLog || {}; bossOrder = s.bossOrder;
-  bossCount = s.bossCount; nextBoss = s.nextBoss; if (typeof s.waveN === 'number') { waveN = s.waveN; waveG = s.waveG || 0; } else { waveN = waveIdx(); waveG = WAVES[waveN] ? WAVES[waveN].g.filter(g => RT - waveN * WAVE_LEN >= g[0]).length : 0; } ringsMade = s.ringsMade || 0; bossKills = s.bossKills || 0; offerN = s.offerN || 0; spawnN = s.spawnN || 0; luckN = Object.assign({ kill: 0, drop: 0, hit: 0 }, s.luckN); shrineN = s.shrineN || 0; shrine = s.shrine ? { x: s.shrine.dx, y: s.shrine.dy, spins: s.shrine.spins, n: s.shrine.n, armed: false, t: 1, wait: 0 } : null; pending = s.pending || 0;
+  bossCount = s.bossCount; nextBoss = s.nextBoss; if (typeof s.waveN === 'number') { waveN = s.waveN; waveG = s.waveG || 0; } else { waveN = waveIdx(); waveG = WAVES[waveN] ? WAVES[waveN].g.filter(g => RT - waveN * WAVE_LEN >= g[0]).length : 0; } ringsMade = s.ringsMade || 0; bossKills = s.bossKills || 0; offerN = s.offerN || 0; spawnN = s.spawnN || 0; luckN = Object.assign({ kill: 0, drop: 0, hit: 0 }, s.luckN); shrineN = s.shrineN || 0; shrine = s.shrine ? { x: s.shrine.dx, y: s.shrine.dy, spins: s.shrine.spins, n: s.shrine.n, armed: false, t: Math.max(1, s.shrine.t || 0), wait: 0 } : null; pending = s.pending || 0;
   Object.assign(P, s.P, { x: 0, y: 0, inv: 2, dashT: 0 }); recompute(); P.hp = Math.min(P.maxhp, s.P.hp);
   flight = Array.from({ length: s.flight }, () => ({ x: 0, y: 0, fl: 0 })); path = [{ x: 0, y: 0, s: 0 }];
   if (!run.ev) run.ev = newEv(); if (run.taperIdx >= 0 && flight[run.taperIdx]) flight[run.taperIdx].taper = true; else if (run.taper === 'out' || run.taper === 'trail') run.taper = undefined; // she was out in the dark: she'll turn up again
@@ -5423,11 +5439,12 @@ function render() {
   }
   // the Lantern Shrine: warm light on the grass, a ring marking where to fly in, then the stone lantern itself
   if (shrine && !(shrine.wait > 0) && vis(shrine.x, shrine.y, 160)) {
-    const a = shrine.fade ? Math.max(0, shrine.fade) : Math.min(1, shrine.t * 2), spent = SHRINE_COST[shrine.spins] === undefined, fl = reduceMotion ? 1 : .85 + Math.sin(T * 5) * .08 + Math.sin(T * 13) * .04;
+    const left = SHRINE_LIFE - shrine.t, gutter = !shrine.fade && left < 5 && !reduceMotion ? .55 + .45 * Math.abs(Math.sin(T * (14 - left * 2))) : 1; // guttering out in its last seconds
+    const a = shrine.fade ? Math.max(0, shrine.fade) : Math.min(1, shrine.t * 2), fl = (reduceMotion ? 1 : .85 + Math.sin(T * 5) * .08 + Math.sin(T * 13) * .04) * gutter;
     ctx.globalAlpha = a * .6; ctx.fillStyle = '#21180f'; ctx.beginPath(); ctx.ellipse(shrine.x, shrine.y + 18, 62, 26, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = a * .45; ctx.beginPath(); ctx.ellipse(shrine.x, shrine.y + 18, 78, 34, 0, 0, TAU); ctx.fill(); // its own dirt clearing
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * (spent ? .3 : .9) * fl; ctx.drawImage(glow('#ffb83a'), shrine.x - 150, shrine.y - 150, 300, 300); ctx.globalAlpha = a * (spent ? .15 : .55) * fl; ctx.drawImage(glow('#ffe7a0'), shrine.x - 50, shrine.y - 50, 100, 100); ctx.globalCompositeOperation = 'source-over';
-    if (!spent) { const k = reduceMotion ? 0 : (T * .8) % 1; ctx.globalAlpha = a * .5 * (1 - k); ctx.strokeStyle = '#ffb83a'; ctx.lineWidth = 2; ctx.setLineDash([5, 7]); ctx.beginPath(); ctx.ellipse(shrine.x, shrine.y + 14, SHRINE_R + 8 + k * 10, (SHRINE_R + 8 + k * 10) * .45, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
-    ctx.globalAlpha = 1; const sp = sprite('shrine'); blit(sp, reduceMotion ? 0 : Math.floor(T * sp.fps) % 2, shrine.x, shrine.y - 8, PX, false, null, a * (spent ? .6 : 1));
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * .9 * fl; ctx.drawImage(glow('#ffb83a'), shrine.x - 150, shrine.y - 150, 300, 300); ctx.globalAlpha = a * .55 * fl; ctx.drawImage(glow('#ffe7a0'), shrine.x - 50, shrine.y - 50, 100, 100); ctx.globalCompositeOperation = 'source-over';
+    { const k = reduceMotion ? 0 : (T * .8) % 1; ctx.globalAlpha = a * .5 * (1 - k); ctx.strokeStyle = '#ffb83a'; ctx.lineWidth = 2; ctx.setLineDash([5, 7]); ctx.beginPath(); ctx.ellipse(shrine.x, shrine.y + 14, SHRINE_R + 8 + k * 10, (SHRINE_R + 8 + k * 10) * .45, 0, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.globalAlpha = 1; const sp = sprite('shrine'); blit(sp, reduceMotion ? 0 : Math.floor(T * sp.fps) % 2, shrine.x, shrine.y - 8, PX, false, null, a);
   }
   // the Weaver's webs
   for (const w of webs) if (vis(w.x, w.y, w.r)) {
@@ -5571,7 +5588,7 @@ function render() {
     ctx.restore();
   }
   // an amber lantern-shaped marker pointing at the shrine while it's off screen, so it never reads as a stray
-  if (state === 'play' && shrine && !(shrine.wait > 0) && !shrine.fade && SHRINE_COST[shrine.spins] !== undefined && !boss) {
+  if (state === 'play' && shrine && !(shrine.wait > 0) && !shrine.fade && !boss) {
     const sxp = (shrine.x - cam.x) * zoom + VW / 2, syp = (shrine.y - cam.y) * zoom + VH / 2;
     if (!(sxp > 0 && sxp < VW && syp > 0 && syp < VH)) {
       const pl = .5 + .5 * Math.sin(T * 3), mx = clamp(sxp, 46, VW - 46), my = clamp(syp, VW < 520 ? 176 : 156, VH - 64);
