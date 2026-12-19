@@ -792,7 +792,7 @@ const EVO = {
   frost: { name: 'Deep Freeze', req: 'regen', desc: 'A huge aura that freezes everything solid every few seconds' },
   thorn: { name: 'Razor Wind', req: 'magnet', desc: 'Three giant thorns that shred everything both ways' },
   spore: { name: 'Full Bloom', req: 'vigor', desc: 'Huge, long-lasting clouds that melt whatever walks in' },
-  halo:  { name: 'Corona', req: 'reach', desc: 'Two rings that breathe in and out, sweeping through the crowd' },
+  halo:  { name: 'Corona', req: 'reach', desc: 'The ring swells into one wide band of fire' },
   beam:  { name: 'Sunbeam', req: 'wise', desc: 'A second beam out of your back, and both burn wider and hotter' },
   flail: { name: 'Mighty Oak', req: 'power', desc: 'Two acorns, and every slam sends out a shockwave' },
   bee:   { name: "Queen's Court", req: 'plenty', desc: 'Twice the bees, and their stings leave poison behind' },
@@ -1869,15 +1869,16 @@ const CDS0 = () => ({ bolt: .3, nova: 1, zap: .6, fly: .5, thorn: .4, spore: .2,
 let bees = [], suns = [], pills = [], cones = [], brams = [], flails = [], strikes = [], lances = [], gb = { a: 0, on: 0, L: 0, w: 0 }, haloTick = 0, bramTick = 0, bramN = 0, psnTick = 0;
 const snareK = () => wl.bram >= 7 ? .5 : .2 + .04 * (wl.bram || 0);
 
-// Halo: a thin burning band at a set distance. Whatever stands on it heats up the longer it stays, and slows while crossing.
+// Halo: a burning band at a set distance, out where Bombardier Beetles stop to shoot (they back off inside 210 and circle out to 290).
+// Whatever stands on it heats up the longer it stays, and slows while crossing.
 function haloRings() {
   const l = wl.halo, A = S.area * fieldK('halo');
-  if (l >= 7) { const b = Math.sin(T * .9); return [{ R: (100 + 40 * b) * A, W: 30 * A }, { R: (220 - 40 * b) * A, W: 30 * A }]; } // Corona: two rings breathing in opposite directions
-  return [{ R: (115 + 7 * l) * A, W: (26 + 4 * l) * A }];
+  if (l >= 7) return [{ R: 245 * A, W: 170 * A }]; // Corona: the same ring, swollen into one wide band from 160 out to 330
+  return [{ R: (210 + 6 * l) * A, W: (44 + 6 * l) * A }];
 }
 function haloUpdate(dt) {
   if ((haloTick -= dt) > 0) return; haloTick = .25 * S.cd;
-  const l = wl.halo, dps = l >= 7 ? 95 : 16 + 8 * l; src = 'halo';
+  const l = wl.halo, dps = l >= 7 ? 80 : 16 + 8 * l; src = 'halo';
   for (const rg of haloRings()) {
     near(P.x, P.y, rg.R + rg.W + 50, e => {
       const d = Math.hypot(e.x - P.x, e.y - P.y); if (Math.abs(d - rg.R) > rg.W / 2 + e.r) return;
@@ -5380,11 +5381,14 @@ function drawGround2(vis) {
 function drawAir2(vis, alive) {
   const PS = ART.PLAYER_SHOTS; ctx.imageSmoothingEnabled = false;
   ctx.globalCompositeOperation = 'lighter';
+  // kept quiet on purpose: a faint band, sparse embers on a slow flicker and only the odd soft glow. A wide band (Corona) gets a row on each edge.
   if (wl.halo && alive) for (const rg of haloRings()) {
-    ctx.strokeStyle = 'rgba(255,184,58,.07)'; ctx.lineWidth = rg.W; ctx.beginPath(); ctx.arc(P.x, P.y, rg.R, 0, TAU); ctx.stroke(); // the band it burns
-    const n = Math.max(10, Math.round(TAU * rg.R / 15)), spin = reduceMotion ? 0 : T * .5;
-    for (let i = 0; i < n; i++) { const a = i / n * TAU + spin, x = P.x + Math.cos(a) * rg.R, y = P.y + Math.sin(a) * rg.R, fl = .7 + .3 * Math.sin(T * 9 + i * 2.3);
-      ctx.globalAlpha = fl; if (i % 3 === 0) ctx.drawImage(glow('#ffb83a'), x - 14, y - 14, 28, 28); blitC(PS['Halo ember'][i % 3 ? 1 : 0], x, y, 2); }
+    ctx.strokeStyle = 'rgba(255,184,58,.035)'; ctx.lineWidth = rg.W; ctx.beginPath(); ctx.arc(P.x, P.y, rg.R, 0, TAU); ctx.stroke(); // the band it burns
+    const rows = rg.W > 100 ? [rg.R - rg.W / 2, rg.R + rg.W / 2] : [rg.R];
+    rows.forEach((R, j) => { const n = Math.max(10, Math.round(TAU * R / 26)), spin = reduceMotion ? 0 : T * .35 * (j ? -1 : 1);
+      for (let i = 0; i < n; i++) { const a = i / n * TAU + spin, x = P.x + Math.cos(a) * R, y = P.y + Math.sin(a) * R, fl = reduceMotion ? .6 : .5 + .15 * Math.sin(T * 3 + i * 2.3);
+        if (i % 6 === 0) { ctx.globalAlpha = fl * .3; ctx.drawImage(glow('#ffb83a'), x - 12, y - 12, 24, 24); }
+        ctx.globalAlpha = fl; blitC(PS['Halo ember'][i % 3 ? 1 : 0], x, y, 2); } });
     ctx.globalAlpha = 1;
   }
   if (wl.beam && gb.on > 0 && alive) for (const a of wl.beam >= 7 ? [gb.a, gb.a + Math.PI] : [gb.a]) {
