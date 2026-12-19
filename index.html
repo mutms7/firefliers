@@ -2951,13 +2951,18 @@ function openBook() {
       const l = b.parentElement; if (b.offsetTop < l.scrollTop || b.offsetTop + b.offsetHeight > l.scrollTop + l.clientHeight) l.scrollTop = b.offsetTop - l.clientHeight / 2;
       if (b.offsetLeft < l.scrollLeft || b.offsetLeft + b.offsetWidth > l.scrollLeft + l.clientWidth) l.scrollLeft = b.offsetLeft - l.clientWidth / 2; });
   };
-  // turning a page: a leaf lifts off one side and swings over the spine, showing the new page on its back
+  // turning a page: the ribbon bookmark slips up out of the book, a leaf lifts off one side and swings over the spine,
+  // showing the new page on its back, and the ribbon tucks back in once it lands
+  const rib = ov.querySelector('.bk-rib'), RIB_OUT = 130;
   const turn = to => {
     if (busy) { want = to; return; } // a click mid-turn waits for this turn to finish
     if (to === bookAt || to < 0 || to >= n) return; const fwd = to > bookAt, [nl, nr] = bookSpread(to);
     sfx('select');
     if (reduceMotion || spread.offsetWidth < 560) { bookAt = to; fill(); spread.classList.remove('bk-fade'); void spread.offsetWidth; spread.classList.add('bk-fade'); return; }
-    busy = true; const leaf = document.createElement('div'), front = document.createElement('div'), back = document.createElement('div'), from = fwd ? R : L;
+    busy = true; rib.classList.add('out'); setTimeout(() => swing(to, fwd, nl, nr), RIB_OUT);
+  };
+  const swing = (to, fwd, nl, nr) => {
+    const leaf = document.createElement('div'), front = document.createElement('div'), back = document.createElement('div'), from = fwd ? R : L;
     leaf.className = 'bk-leaf ' + (fwd ? 'fwd' : 'back'); front.className = 'bk-page bk-face ' + (fwd ? 'bk-r' : 'bk-l'); back.className = 'bk-page bk-face bk-back ' + (fwd ? 'bk-l' : 'bk-r');
     while (from.firstChild) front.appendChild(from.firstChild); // the page that lifts is the real one, so its picture keeps moving as it turns
     back.innerHTML = fwd ? nl : nr; leaf.append(front, back); spread.appendChild(leaf);
@@ -2966,7 +2971,9 @@ function openBook() {
       if (fc && to > 0 && to <= BESTIARY.length) { const t2 = BESTIARY[to - 1][0], s2 = specimen(fc, t2, foeKnown(t2)); spec = { draw: dt => { s2.draw(dt); if (was) was.draw(dt); }, set: () => {} }; }
       const gc = host.querySelector('.bk-glim'); if (gc) glim = gc.getContext('2d'); }
     void leaf.offsetWidth; leaf.classList.add('go'); // a forced layout first, so the swing animates from flat
-    setTimeout(() => { bookAt = to; fill(); leaf.remove(); busy = false; if (want >= 0) { const w = want; want = -1; turn(w); } }, 620);
+    setTimeout(() => { bookAt = to; fill(); leaf.remove();
+      if (want >= 0) { const w = want; want = -1; busy = false; turn(w); if (!busy) rib.classList.remove('out'); return; } // another turn queued: the ribbon stays out for it
+      rib.classList.remove('out'); setTimeout(() => { busy = false; if (want >= 0) { const w = want; want = -1; turn(w); } }, RIB_OUT); }, 620);
   };
   prev.onclick = () => turn(bookAt - 1); next.onclick = () => turn(bookAt + 1);
   ov.querySelectorAll('.bk-idx [data-go-page]').forEach(b => b.onclick = () => turn(+b.dataset.goPage));
@@ -4059,7 +4066,8 @@ function bookCSS() {
   .bk-idx button[aria-current="true"]::after{content:"";position:absolute;right:-10px;top:50%;width:${5 * U}px;height:${7 * U}px;margin-top:${-3.5 * U}px;background:${t(BOOK.mark)};image-rendering:pixelated}
   .bk-book{position:relative;background:${t(BOOK.leather)};image-rendering:pixelated;border-style:solid;border-image:url(${uri(BOOK.cover)}) 8 / 24px round;padding:12px 12px 22px}
   .bk-book::after{content:"";position:absolute;left:24px;right:24px;bottom:8px;height:${9 * 1.5}px;background:url(${uri(BOOK.edge)}) 0 0/${4 * 1.5}px ${9 * 1.5}px repeat-x;image-rendering:pixelated}
-  .bk-rib{position:absolute;top:2px;left:calc(50% - ${3.5 * U}px);width:${7 * U}px;height:${46 * U}px;background:${t(BOOK.ribbon)};image-rendering:pixelated;z-index:3;pointer-events:none}
+  .bk-rib{position:absolute;top:2px;left:calc(50% - ${3.5 * U}px);width:${7 * U}px;height:${46 * U}px;background:${t(BOOK.ribbon)};image-rendering:pixelated;z-index:3;pointer-events:none;transition:transform .13s cubic-bezier(.2,.9,.3,1.25),opacity .13s}
+  .bk-rib.out{transform:translateY(-55%);opacity:0;transition:transform .13s ease-in,opacity .13s ease-in}
   .bk-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;perspective:1800px;z-index:1}
   .bk-page{position:relative;background:#ecd6a8 ${t(BOOK.paper)};background-repeat:repeat;image-rendering:pixelated;color:var(--bk-ink);padding:18px 20px 30px;font-size:18px;line-height:1.25;overflow:hidden;min-height:470px}
   .bk-page::before,.bk-page::after{content:"";position:absolute;width:${8 * U}px;height:${8 * U}px;background:${t(BOOK.corner)};image-rendering:pixelated;opacity:.8}
