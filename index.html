@@ -83,6 +83,37 @@
   .mode:hover:not(:disabled),.mode:focus-visible{background:color-mix(in srgb,var(--c) 14%,#0c1011);outline:none;transform:translateY(-2px)}
   .mode:disabled{opacity:.5;cursor:not-allowed}
   @media (max-width:640px){.modes-grid{grid-template-columns:1fr}}
+  /* Darkness: a stepper with ten pips on the menu, and the whole ladder at the Lantern Gate */
+  .dkp{--n:#a99cf2;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;margin:12px 0 4px;padding:8px 8px 6px;background:linear-gradient(180deg,rgba(32,26,58,.55),rgba(10,9,18,.7));border:1px solid #3a3360}
+  .dk-step{width:34px;height:34px;display:grid;place-items:center;background:#0c0b16;border:1px solid #4a4278;box-shadow:inset 0 -3px 0 #000a}
+  .dk-step i{width:0;height:0;border:7px solid transparent;border-left:0;border-right:9px solid var(--n)}.dk-step.up i{border-right:0;border-left:9px solid var(--n)}
+  .dk-step:hover:not(:disabled),.dk-step:focus-visible{border-color:var(--n);background:#1a1630;outline:none}
+  .dk-step:disabled{opacity:.3;cursor:default}
+  .dk-mid{display:grid;gap:5px;justify-items:center;min-width:0}
+  .dk-top{display:flex;gap:12px;align-items:baseline;justify-content:center}
+  .dk-name{font-weight:400;font-size:24px;letter-spacing:.1em;text-transform:uppercase;color:var(--n);text-shadow:0 2px 0 #000}.dkp.zero .dk-name{color:var(--dim)}
+  .dk-bonus{font-size:18px;color:var(--gold)}
+  .dk-pips{display:flex;gap:4px}
+  .dk-pip{width:24px;height:12px;padding:0;background:#161230;border:2px solid #7d72c4}
+  .dk-pip.on{background:var(--n);border-color:#d9d0ff;box-shadow:0 0 8px -1px var(--n)}
+  .dk-pip.lock{background:#07070b;border-color:#24212f;cursor:default}
+  .dk-pip:hover:not(.lock),.dk-pip:focus-visible{border-color:#fff;outline:none}
+  .dk-rule{font-size:18px;color:var(--ink);min-height:1.2em}.dk-rule b{font-weight:400;color:var(--n)}
+  @media (max-width:640px){.dk-pip{width:16px}.dk-name{font-size:21px}}
+  .dk-ladder{display:grid;gap:3px;margin-top:10px;text-align:left}
+  .dk-ladder .dkp{margin:0 0 4px}
+  .dk-row{--n:#a99cf2;display:grid;grid-template-columns:30px minmax(0,9em) 1fr auto;gap:10px;align-items:center;padding:5px 10px;background:#0c0b14;border:1px solid #221f36;color:var(--dim);text-align:left;font-size:18px}
+  .dk-row .dk-n{display:grid;place-items:center;height:24px;font-size:18px;color:#0b0a14;background:#2c2846}
+  .dk-row b{font-weight:400;font-size:20px;color:var(--ink)}
+  .dk-row.on{background:linear-gradient(90deg,rgba(169,156,242,.16),#0c0b14 70%);border-color:#4a4278}.dk-row.on .dk-n{background:var(--n)}.dk-row.on b{color:var(--n)}
+  .dk-row.lock{opacity:.45;cursor:default}.dk-row.lock .dk-n{background:#16141f;color:#4a4560}
+  .dk-row:hover:not(.lock),.dk-row:focus-visible{border-color:var(--n);outline:none}
+  .dk-row .dk-why{display:block;color:var(--hi)}
+  .dk-cups{display:flex;gap:4px;min-width:40px;justify-content:flex-end}.dk-cups img{opacity:.9}
+  @media (max-width:640px){.dk-row{grid-template-columns:26px 1fr auto}.dk-row .dk-d{grid-column:2/4;grid-row:2}}
+  #pauseDark{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}#pauseDark:empty{display:none}
+  #pauseDark span{font-size:18px;padding:2px 8px;color:#d9d0ff;background:rgba(169,156,242,.12);border:1px solid #4a4278}
+  #pauseDark span.h{color:#a99cf2;background:none;border-color:transparent;letter-spacing:.12em;text-transform:uppercase}
   .tree-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
   .tc-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
   #hubHud{position:absolute;z-index:2;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
@@ -368,6 +399,7 @@
     <div class="modebox-h">Fly out</div>
     <div class="cont hidden" id="contBox"><button class="btn" id="contBtn">Continue your run</button><div class="best" id="contInfo"></div></div>
     <div class="row" style="margin-top:0"><button class="btn" id="playBtn">Play</button><button class="btn daily" id="dailyBtn">Daily</button><button class="btn nightmare" id="nmBtn">Nightmare</button></div>
+    <div id="darkBox"></div>
     <div class="best" id="dailyInfo" style="color:var(--mint)"></div>
     <div class="modeNote" id="modeNote"></div>
   </div>
@@ -415,6 +447,7 @@
     <button class="btn ghost" id="treeBtn">Root Tree</button>
     <button class="btn ghost" id="quitBtn">Menu</button>
   </div>
+  <div id="pauseDark"></div>
   <div id="pauseBuild"></div>
   <div class="build-h">Damage dealt</div>
   <div id="pauseDmg" class="dmg"></div>
@@ -643,7 +676,7 @@ function musicMood() {
   if (state === 'win') return 'dawn';
   if (state === 'menu' || state === 'over') return 'hub';
   if (winT > 0) return 'dawn';
-  if (boss && !boss.dead) return boss.tier >= WIN_TIER && !endless && !rush ? 'final' : 'boss';
+  if (boss && !boss.dead) return boss.tier >= winTier() && !endless && !rush ? 'final' : 'boss';
   if (tut) return 'run1';
   return 'run' + (endless ? 3 : Math.min(3, 1 + bossKills));
 }
@@ -897,6 +930,33 @@ const MAX_FLIGHT = 30;
 let endT = 0; // time spent in the endless night
 // endless gets 10% harder each full minute, compounding
 const endK = () => endless ? Math.pow(1.1, Math.floor(endT / 60)) : 1;
+/* ---------- Darkness ----------
+   Seeing the dawn opens Darkness 1, and a dawn at the highest level you've opened opens the next, up to 10. Each level keeps
+   every rule below it and adds one, and each pays 10% more score (so 10% more amber). Nightmare takes the Darkness once you've
+   beaten it, with every percentage at a third of its strength, since Nightmare is already harder and has no Root Tree to answer it with. */
+const DARK = [ // [name, the rule it adds]; level n is DARK[n - 1]
+  ['Restless', 'Twice the elites, from 0:20'],
+  ['Thin Sparks', 'Sparks give 20% less experience'],
+  ['Lean Pickings', 'Half the pickups, one fewer reroll'],
+  ['Sharp Teeth', 'Everything hits 40% harder'],
+  ['Thick Hides', 'Creatures have 50% more health'],
+  ['Cold Comfort', 'All healing is halved'],
+  ['Swarming', 'Waves are 40% bigger'],
+  ['Old Grudges', 'Bosses have 50% more health and fight like the next one'],
+  ['Quickening', 'Enemies and their shots are 15% faster'],
+  ['False Dawn', 'A fourth boss comes before the dawn'],
+];
+const DK = { elite: 1, xp: .2, drop: 1, dmg: .4, hp: .5, heal: .5, wave: .4, boss: .5, speed: .15 };
+let dk = 0; // this run's Darkness
+const DK_NM = 1 / 3; // how much of each percentage Nightmare takes
+const dkAt = (n, amt) => dk >= n ? amt * (nm ? DK_NM : 1) : 0; // what level n's rule adds this run
+const dkSpd = () => 1 + dkAt(9, DK.speed);
+const healK = () => 1 - dkAt(6, DK.heal);
+// by the last minutes the field sits at its creature cap, so Swarming lifts the cap too, by half as much as it grows the waves
+const capK = () => 1 + dkAt(7, DK.wave) / 2;
+// the night ends when this boss falls (the third, or the fourth on False Dawn), and time, kills and fireflies stop counting when it arrives
+const winTier = () => dk >= 10 ? 3 : 2;
+const dawnAt = () => (winTier() + 1) * 120;
 let frenzyT = 0, quietT = 0, wonW = 0, newBestScore = false; // quietT: enemies can't fire (Cold snap)
 let rush = null, lastRush = false; // rush: the dev-only boss rush in progress, if any
 let shocks = [], dark = 0, webs = [], bossOrder = [0, 1, 2, 3, 4, 5], frameMove = 0;
@@ -922,6 +982,10 @@ if (!save.wpn) {
 }
 save.tree = save.tree.filter(id => ART_TREE_IDS.includes(id));
 if (!Array.isArray(save.off)) save.off = [];
+// Darkness: max is the highest level open, sel the one picked, won and nmWon the highest level each mode has seen the dawn at (-1 for none)
+save.dark = Object.assign({ max: save.won ? 1 : 0, sel: save.won ? 1 : 0, won: save.won ? 0 : -1, nmWon: save.nmWon ? 0 : -1 }, save.dark);
+// the Darkness a run would fly at: Nightmare only brings it along once you've beaten Nightmare
+const darkFor = n => n && !save.nmWon ? 0 : Math.min(save.dark.sel, save.dark.max);
 // nodes that unlock things rather than boost them: they can't be switched off, and Nightmare keeps them. Only the root is left.
 const UNLOCKS = new Set(['first']);
 save.set = Object.assign({ music: 100, sfx: 100, shake: true, fixedJoy: false }, save.set);
@@ -999,10 +1063,10 @@ function beginDaily() {
   if (d.day !== dday) { d.streak = d.day === dday - 1 ? d.streak + 1 : 1; d.day = dday; d.best = 0; d.attempts = 0; }
   d.attempts++; persist(); if (d.streak >= 3) award('streak3');
 }
-// Time and kills stop counting at 6:00, when the last boss arrives, so stalling earns nothing. Bosses pay more the faster they go down.
+// Time and kills stop counting when the last boss arrives (6:00, or 8:00 on False Dawn), so stalling earns nothing. Bosses pay more the faster they go down.
 function scoreParts(win) {
-  const t = Math.min(360, Math.floor(RT)) * 5, k = killsDawn >= 0 ? killsDawn : kills, b = run.bossPts || 0, f = (run.caught || 0) * 40, // every firefly rescued before 6:00, even ones you later spend at a shrine
-    w = win ? 2000 : wonW, m = nm ? 1.5 : 1, e = Math.round(run.endPts || 0);
+  const t = Math.min(dawnAt(), Math.floor(RT)) * 5, k = killsDawn >= 0 ? killsDawn : kills, b = run.bossPts || 0, f = (run.caught || 0) * 40, // every firefly rescued before the last boss, even ones you later spend at a shrine
+    w = win ? 2000 : wonW, m = (nm ? 1.5 : 1) * (1 + dk / 10), e = Math.round(run.endPts || 0);
   return { t, k, b, f, w, e, m, total: Math.round((t + k + b + f + w + e) * m) };
 }
 const calcScore = win => scoreParts(win).total;
@@ -1020,6 +1084,7 @@ function copyResult() {
 
 function reset() {
   nm = !daily && !tut && !!(save.nm && save.won);
+  dk = daily || tut ? 0 : darkFor(nm);
   TR = {}; if (!daily && !tut) for (const id of save.tree) if (UNLOCKS.has(id) || (!nm && !save.off.includes(id))) TR[id] = true; // Nightmare keeps unlocks only
   dmgDone = {}; dmgRecent = {}; src = 'bolt';
   T = 0; RT = 0; endT = 0; kills = 0; endless = false; won = false;
@@ -1028,7 +1093,7 @@ function reset() {
   S = {}; wl = { [ch.w]: 1 }; pl = {}; cds = CDS0();
   bees = []; suns = []; pills = []; cones = []; brams = []; flails = []; strikes = []; lances = []; gb = { a: 0, on: 0, L: 0, w: 0 };
   recompute(); P.hp = P.maxhp;
-  zones = []; embers = []; rerolls = TR.rerolls ? 4 : 2; emberT = swarmT = 0;
+  zones = []; embers = []; rerolls = (TR.rerolls ? 4 : 2) - (dk >= 3 ? 1 : 0); emberT = swarmT = 0;
   flight = Array.from({ length: TR.trail ? 5 : 3 }, () => ({ x: 0, y: 0, fl: 0 })); strays = []; path = [{ x: 0, y: 0, s: 0 }]; ringFx = [];
   run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, spent: 0, lit: {}, ev: newEv() }; run.dailyW = daily ? dailyWeapons() : null; recompute(); boltVol = 0; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
   { const rnd = daily ? mkRng(4, 0) : Math.random; bossOrder = BOSSES.map((b, i) => i); for (let i = bossOrder.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = bossOrder[i]; bossOrder[i] = bossOrder[j]; bossOrder[j] = t; } }
@@ -1044,7 +1109,7 @@ const pv = k => pl[k] || 0;
 function dailyWeapons() { const r = mkRng(15, 0), ks = Object.keys(WEAPONS).filter(k => k !== ch.w); for (let i = ks.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0, t = ks[i]; ks[i] = ks[j]; ks[j] = t; } return [ch.w].concat(ks.slice(0, DAILY_W - 1)); }
 function recompute() {
   S.dmg = (1 + .05 * pv('power')) * (ch.dmg || 1) * (TR.bright ? 1.1 : 1) * (TR.bearers ? 1 + .01 * (run.spent || 0) : 1); S.dur = 1 + .15 * pv('long'); S.more = pv('plenty'); S.cd = Math.pow(.96, pv('haste')); S.area = 1 + .09 * pv('reach');
-  S.crit = .05 + .05 * pv('crit'); S.regen = .7 * pv('regen'); S.xp = (1 + .15 * pv('wise')) * (ch.xp || 1);
+  S.crit = .05 + .05 * pv('crit'); S.regen = .7 * pv('regen'); S.xp = (1 + .15 * pv('wise')) * (ch.xp || 1) * (1 - dkAt(2, DK.xp));
   S.magnet = 90 * (1 + .4 * pv('magnet')); P.maxhp = ch.hp + 25 * pv('vigor') + (TR.shell ? 15 : 0); P.speed = 190 * (ch.sp || 1) * (1 + .09 * pv('swift'));
 }
 
@@ -1100,11 +1165,11 @@ function mkArc(x0, y0, x1, y1) {
 
 /* ---------- enemies ---------- */
 // health grows gently so waves stay killable; damage and speed grow faster, so what reaches you hurts
-const hpMult = () => { const m = RT / 60; return (1 + m * .52 + m * m * .075) * (nm ? 1.4 : 1); };
+const hpMult = () => { const m = RT / 60; return (1 + m * .52 + m * m * .075) * (nm ? 1.4 : 1) * (1 + dkAt(5, DK.hp)); };
 function spawn(type, x, y, opt) {
   const d = ET[type];
   if (x === undefined) { const a = rand(0, TAU), R = viewR() + 50; x = P.x + Math.cos(a) * R; y = P.y + Math.sin(a) * R; }
-  const e = { type, x, y, r: d.r, hp: d.hp * hpMult(), speed: d.sp * rand(.9, 1.1) * (1 + Math.min(.3, RT / 900)) * (nm ? 1.12 : 1), dmg: d.dmg * (1 + Math.min(1.2, RT / 285)), xp: d.xp, col: d.col,
+  const e = { type, x, y, r: d.r, hp: d.hp * hpMult(), speed: d.sp * rand(.9, 1.1) * (1 + Math.min(.3, RT / 900)) * (nm ? 1.12 : 1) * dkSpd(), dmg: d.dmg * (1 + Math.min(1.2, RT / 285)), xp: d.xp, col: d.col,
     flash: 0, orbT: 0, slowT: 0, slowF: 1, kx: 0, ky: 0, t: rand(1, 3), ph: rand(0, TAU), dead: false };
   if (opt && opt.elite) {
     e.elite = true; e.hp *= 4; e.r *= 1.3; e.xp = e.xp * 5 + 8; e.dmg *= 1.5; e.speed *= 1.2; // elites are fiercer and much thicker
@@ -1126,7 +1191,9 @@ function wardPick(r) {
   for (const k of pool) { x -= dmgRecent[k]; if (x <= 0) return k; } return pool[pool.length - 1];
 }
 const WARD = .1; // a warded elite takes a tenth of the damage from its weapon
-const pwOf = e => [.8, 1, 1.2][Math.min(e.tier, 2)] * (1 + Math.max(0, e.tier - 2) * .25);
+// a boss's attacks follow e.at, which Old Grudges sets one slot later than the boss's own (health and guards stay with e.tier)
+const atOf = e => e.at === undefined ? e.tier : e.at;
+const pwOf = e => [.8, 1, 1.2][Math.min(atOf(e), 2)] * (1 + Math.max(0, atOf(e) - 2) * .25);
 function hiveDrone(h, slot) {
   const dr = spawn('drone', h.x, h.y); dr.hive = h; dr.slot = slot; dr.hp = dr.maxhp = 20 * (1 + T / 200); dr.dmg = 10 * pwOf(h); return dr;
 }
@@ -1146,8 +1213,8 @@ function spawnBoss(ft) {
   const e = spawn('boss', P.x + Math.cos(a) * R, P.y + Math.sin(a) * R);
   e.boss = true; e.tier = tier; e.kind = kind; e.col = B.col;
   e.name = B.name + (tier >= BOSSES.length ? ' ' + 'I'.repeat(Math.floor(tier / BOSSES.length) + 1) : '');
-  e.hp = e.maxhp = (tier <= 2 ? BOSS_HP[tier] : BOSS_HP[2] * Math.pow(1.7, tier - 2)) * (nm ? 1.3 : 1);
-  e.r = B.r; e.speed = B.sp * 1.2 * (1 + late * .1); e.gi = 0; e.dmg = B.dmg * [.85, 1, 1.15][Math.min(tier, 2)];
+  e.hp = e.maxhp = (tier <= 2 ? BOSS_HP[tier] : BOSS_HP[2] * Math.pow(1.7, tier - 2)) * (nm ? 1.3 : 1) * (1 + dkAt(8, DK.boss)); e.at = tier + (dk >= 8 ? 1 : 0);
+  e.r = B.r; e.speed = B.sp * 1.2 * (1 + late * .1) * dkSpd(); e.gi = 0; e.dmg = B.dmg * [.85, 1, 1.15][Math.min(e.at, 2)];
   e.mode = 'walk'; e.t = 2.5; e.phase = 0; e.ct = 0; e.split = 0; e.echo = 0; e.belly = 0; e.eat = 0; e.vol = 0;
   e.beam = 0; e.bt = 2.5; e.ba = rand(0, TAU); e.bdir = 1; e.stun = 0; e.born = T;
   e.gap = 380; e.da = 0; e.slots = []; e.drT = 3.5; e.nd = 0; e.ndPrev = 8; e.shield = false; e.tx = e.x; e.ty = e.y;
@@ -1250,8 +1317,8 @@ const waveIdx = () => Math.floor(RT / WAVE_LEN);
 const waveDef = n => n < WAVES.length ? WAVES[n] : WAVES[6 + (n - WAVES.length) % (WAVES.length - 6)];
 const waveMul = n => n < WAVES.length ? 1 : 1.15 + Math.floor((n - WAVES.length) / (WAVES.length - 6)) * .2;
 function spawnGroup(type, n, f) {
-  const R = viewR() + 50, a0 = rand(0, TAU), el = () => RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .04, at = (x, y) => { spawn(type, x, y, { elite: el() }); spawnN++; };
-  for (let i = 0; i < n && enemies.length < 420; i++) {
+  const R = viewR() + 50, a0 = rand(0, TAU), el = () => RT > (dk >= 1 ? 20 : 50) && (daily ? drand(3, spawnN) : Math.random()) < .04 * (1 + dkAt(1, DK.elite)), at = (x, y) => { spawn(type, x, y, { elite: el() }); spawnN++; };
+  for (let i = 0; i < n && enemies.length < 420 * capK(); i++) {
     if (f === 'ring') { const a = a0 + i / n * TAU; at(P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); }
     else if (f === 'side' || f === 'pincer') { const a = a0 + (f === 'pincer' && i % 2 ? Math.PI : 0); at(P.x + Math.cos(a) * R + rand(-130, 130), P.y + Math.sin(a) * R + rand(-130, 130)); }
     else if (f === 'line') { const o = (i - (n - 1) / 2) * 38; at(P.x + Math.cos(a0) * R - Math.sin(a0) * o, P.y + Math.sin(a0) * R + Math.cos(a0) * o); }
@@ -1261,14 +1328,14 @@ function spawnGroup(type, n, f) {
 function director(dt) {
   if (rush) { rushDirector(dt); return; }
   if (RT >= nextBoss && !boss) { nextBoss += 120; spawnBoss(); }
-  const n = waveIdx(), W = waveDef(n), mul = waveSize(n) * (nm ? 1.25 : 1) * waveMul(n);
+  const n = waveIdx(), W = waveDef(n), mul = waveSize(n) * (nm ? 1.25 : 1) * waveMul(n) * (1 + dkAt(7, DK.wave));
   waveFx -= dt; if (n !== waveN) { waveN = n; waveG = 0; waveFx = 1.2; if (!boss) sfx('warn'); }
   // groups wait while a boss is up, since the clock is stopped
   while (!boss && waveG < W.g.length && RT - n * WAVE_LEN >= W.g[waveG][0]) { const g = W.g[waveG++]; spawnGroup(g[1], Math.round(g[2] * mul), g[3]); }
   const hush = !boss && bossCount === 0 && nextBoss - RT < 6; // the meadow goes quiet for a few seconds before the first boss
   spawnAcc += dt * W.rate * 1.1 * mul * (boss ? .15 : hush ? 0 : 1); // boss fights run long now, so the trickle nearly stops and the fight is about the boss
-  if (enemies.length >= 330) spawnAcc = 0;
-  while (spawnAcc >= 1) { spawnAcc--; spawn(W.tr[Math.floor((daily ? drand(2, spawnN) : Math.random()) * W.tr.length)], undefined, undefined, { elite: RT > 50 && (daily ? drand(3, spawnN) : Math.random()) < .04 }); spawnN++; }
+  if (enemies.length >= 330 * capK()) spawnAcc = 0;
+  while (spawnAcc >= 1) { spawnAcc--; spawn(W.tr[Math.floor((daily ? drand(2, spawnN) : Math.random()) * W.tr.length)], undefined, undefined, { elite: RT > (dk >= 1 ? 20 : 50) && (daily ? drand(3, spawnN) : Math.random()) < .04 * (1 + dkAt(1, DK.elite)) }); spawnN++; }
   if (RT > 90) {
     jarT -= dt;
     if (jarT <= 0) {
@@ -1331,7 +1398,7 @@ function guardBreak(e, earned) {
 }
 // o (optional): k (sprite), r, life, dmg, wait (hangs still first), acc (speeds up by this much per second, up to vmax),
 // turn (curves, for turnT seconds), home (turns toward you this fast, for homeT seconds)
-function ebullet(x, y, a, sp, o) { if (quietT > 0) return; sp *= shotK; const b = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, life: 6 }; if (o) Object.assign(b, o); if (b.vmax) b.vmax *= shotK; ebullets.push(b); }
+function ebullet(x, y, a, sp, o) { if (quietT > 0) return; sp *= shotK * dkSpd(); const b = { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, life: 6 }; if (o) Object.assign(b, o); if (b.vmax) b.vmax *= shotK; ebullets.push(b); }
 /* ---------- boss ranged attacks ----------
    On top of its own pattern, every boss has a second clock for shots, beams and lobbed globs, and the Weaver's whole
    pattern is built from them. Beams always show a thin dashed warning line first and lobbed globs mark where they land,
@@ -1447,7 +1514,7 @@ function rangedMove(e, pw, hpf) {
 // A boss's patterns depend on when it shows up. The first one you meet (on a starting build) fires sparser, slower volleys with
 // wider gaps and fewer moves; the second is the baseline; the last fires denser, quicker volleys and uses every move from the start.
 // by(e, [first, second, last]) picks the value for this boss's slot. Health and guards scale separately (BOSS_HP, GUARD_AT).
-const by = (e, a) => a[Math.min(e.tier, 2)];
+const by = (e, a) => a[Math.min(atOf(e), 2)];
 const PAT_SHOT = [.9, 1, 1.08], PAT_RT = [1.1, 1, .92];
 let shotK = 1; // boss shots fly at this multiple of their listed speed, set while a boss is acting
 function bossAI(e, dt, dx, dy, d) { shotK = by(e, PAT_SHOT); try { return bossBrain(e, dt, dx, dy, d); } finally { shotK = 1; } }
@@ -1663,7 +1730,7 @@ function kill(e) {
     const bn = BOSSES[e.kind].name; run.bosses.push(bn); if (rush) rush.wait = 4; else { save.stats.bossKills[bn] = (save.stats.bossKills[bn] || 0) + 1; trophy(bn); persist(); }
     if (!run.bossHurt) { award('untouched'); if (!rush) run.clean = (run.clean || 0) + 1; }
     if (BOSSES.every(b => save.stats.bossKills[b.name])) award('bosses');
-    if (e.tier === WIN_TIER && T - e.born <= 40) award('fast');
+    if (e.tier === winTier() && T - e.born <= 40) award('fast');
     for (let i = 0; i < (e.belly || 0); i++) { const a = rand(0, TAU), R = rand(40, 110); strays.push({ x: e.x + Math.cos(a) * R, y: e.y + Math.sin(a) * R, ph: rand(0, TAU), back: true, taper: !i && !!e.bellyTaper }); } hitstop = .3; whiteT = .35; sfx('boom');
     rings.push({ x: e.x, y: e.y, r0: 20, r1: 420, life: .7, max: .7, col: e.col, w: 10 });
     clearWave = { x: e.x, y: e.y, r: 0, max: Math.hypot(P.x - e.x, P.y - e.y) + viewR() * 2.3 }; // and it takes everything down with it, out to where creatures get recycled
@@ -1671,28 +1738,29 @@ function kill(e) {
     dropPickup(e.x - 24, e.y, 'heart'); if (!nm) dropPickup(e.x + 24, e.y, 'magnet');
     ebullets.length = 0;
     { const secs = T - e.born, bp = Math.round((300 + Math.max(0, 120 - secs) * 10) * (1 + Math.min(e.tier, 4) * .5)); if (endless) { run.endPts += bp * (endK() - 1); } run.bossPts += bp; // faster kills pay more
-      if (e.tier === WIN_TIER && !won && !rush) winT = DAWN_LEN; say(e.name + ' is down!', '+' + num(bp) + ' points for ' + Math.round(secs) + ' seconds', 2.4); }
-    if (TR.roots && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + P.maxhp * .5); texts.push({ x: P.x, y: P.y - 30, t: 'Deep Roots', life: 1.2, max: 1.2, heal: true }); }
+      if (e.tier === winTier() && !won && !rush) winT = DAWN_LEN; say(e.name + ' is down!', '+' + num(bp) + ' points for ' + Math.round(secs) + ' seconds', 2.4); }
+    if (TR.roots && P.hp < P.maxhp) { P.hp = Math.min(P.maxhp, P.hp + P.maxhp * .5 * healK()); texts.push({ x: P.x, y: P.y - 30, t: 'Deep Roots', life: 1.2, max: 1.2, heal: true }); }
   } else {
     if (e.carry) { award('freed'); evNote('freed'); strays.push({ x: e.x, y: e.y, ph: rand(0, TAU), back: true, taper: !!e.carryTaper }); if (texts.length < 80) texts.push({ x: e.x, y: e.y - 18, t: 'Freed!', life: 1, max: 1, heal: true }); }
     if (e.xp > 0) dropGem(e.x, e.y, e.xp);
-    const r = luck(7, 'kill') * (nm ? 2 : 1), ck = dropK(); if (!e.noDrop && pickups.length < PICK_MAX && ((e.elite && r < .4 * Math.max(.12, ck)) || r < .01 * ck)) dropPickup(e.x, e.y); // Nightmare drops half as often, crowds drop far less, and only a few lie around at once
+    const r = luck(7, 'kill') * (nm ? 2 : 1) * (1 + dkAt(3, DK.drop)), ck = dropK(); if (!e.noDrop && pickups.length < PICK_MAX && ((e.elite && r < .4 * Math.max(.12, ck)) || r < .01 * ck)) dropPickup(e.x, e.y); // Nightmare drops half as often, crowds drop far less, and only a few lie around at once
   }
 }
-let dmgLog = {};
+let dmgLog = {}, godMode = false;
 function hurtPlayer(d, src) {
   if (P.inv > 0 || state !== 'play' || tut || winT > 0) return;
   if (wl.ward && P.ward > 0) { wardShatter(); return; } // the bark takes it
-  d *= endK(); // everything hits harder deeper into the endless night
+  d *= endK() * (1 + dkAt(4, DK.dmg)); // everything hits harder deeper into the endless night, and from Sharp Teeth on
   if (boss) run.bossHurt = true;
   const dealt = Math.max(2, d - P.armor); dmgLog[src || 'other'] = (dmgLog[src || 'other'] || 0) + dealt; // per-source totals, used when tuning balance
   P.hp -= dealt; P.inv = .6; shake(9);
   if (flight.length) { const f = flight.pop(), a = rand(0, TAU), R = rand(90, 140); strays.push({ x: f.x + Math.cos(a) * R, y: f.y + Math.sin(a) * R, ph: rand(0, TAU), back: true, taper: !!f.taper }); } flashT = .3; sfx('hurt'); burst(P.x, P.y, '#ff5f8f', 14, 200);
   if (P.hp <= 0 && TR.wind && !run.wind) { // Second Wind: get up once per run
-    run.wind = true; P.hp = Math.round(P.maxhp * .3); P.inv = 2.5; ebullets.length = 0; shocks = []; beams = []; lobs = [];
+    run.wind = true; P.hp = Math.round(P.maxhp * .3 * healK()); P.inv = 2.5; ebullets.length = 0; shocks = []; beams = []; lobs = [];
     for (const e of enemies) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 300 && !e.boss) { e.kx += dx / d * 700; e.ky += dy / d * 700; } }
     rings.push({ x: P.x, y: P.y, r0: 10, r1: 300, life: .6, max: .6, col: '#ff6b8a', w: 8 }); say('Second Wind', 'Up again, once', 2); sfx('level');
   }
+  if (P.hp <= 0 && godMode) { run.deaths = (run.deaths || 0) + 1; P.hp = P.maxhp; P.inv = 1; } // balance testing only
   if (P.hp <= 0) { if (run.ev && !tut) run.ev.killer = boss && !boss.dead ? boss.name : src || 'other'; die('over'); }
 }
 // Dying takes a few seconds so you see it happen: the world freezes, your light sputters and goes out, your
@@ -1823,7 +1891,7 @@ function fireBolt() {
 function fireNova() {
   const l = wl.nova, ev = l >= 7, R = (ev ? 300 : 110 + 26 * l) * S.area, dmg = (ev ? 88 : 16 + 9 * l) * heavyK('nova'), kb = 430 * heavyKB('nova');
   let got = 0; src = 'nova'; near(P.x, P.y, R + 50, e => { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < R + e.r) { hit(e, dmg, dx / d * kb, dy / d * kb); got++; } });
-  if (isLit('nova') && got && P.hp > 0) P.hp = Math.min(P.maxhp, P.hp + Math.min(12, got * 2));
+  if (isLit('nova') && got && P.hp > 0) P.hp = Math.min(P.maxhp, P.hp + Math.min(12, got * 2) * healK());
   rings.push({ x: P.x, y: P.y, r0: 10, r1: R, life: .35, max: .35, col: '#ff7ad9', w: 7 }); sfx('nova'); shake(3);
 }
 function fireZap() {
@@ -1955,7 +2023,7 @@ function beeUpdate(dt, hs) {
       if ((b.t -= dt * hs) <= 0) { b.t = (ev ? .4 : .5) * S.cd; src = 'bee'; const e = b.tg; tickNum(e, hit(e, ev ? 20 : 6 + 2.5 * l, undefined, undefined, true), 'be', '#ffd84a'); if (ev && !e.dead) { e.psnT = 3; } }
     }
   }
-  if (isLit('bee') && idle && P.hp < P.maxhp) P.hp = Math.min(P.maxhp, P.hp + Math.min(1.5, idle * .3) * dt);
+  if (isLit('bee') && idle && P.hp < P.maxhp) P.hp = Math.min(P.maxhp, P.hp + Math.min(1.5, idle * .3) * healK() * dt);
   if (ev && (psnTick -= dt) <= 0) { psnTick = .5; src = 'bee'; for (const e of enemies) if (e.psnT > 0 && !e.dead) { e.psnT -= .5; tickNum(e, hit(e, 5, undefined, undefined, true), 'ps', '#9be06a'); } }
 }
 // Sunflower: planted where you stand; it turns to face enemies and shoots seeds until it wilts
@@ -1963,7 +2031,7 @@ function sunUpdate(dt, hs) {
   const l = wl.sun, ev = l >= 7, max = Math.min(5, (ev ? 3 : l >= 3 ? 2 : 1) + packN() + S.more);
   if (cds.sun <= 0) { cds.sun = (ev ? 2.6 : 5.5 - .3 * l) * S.cd; const life = (ev ? 9 : 6 + .6 * l) * S.dur; suns.push({ x: P.x + rand(-6, 6), y: P.y + 10, life, max: life, t: .4, face: 1 }); burst(P.x, P.y + 10, '#ffb627', 8, 100); while (suns.length > max) suns.shift(); }
   for (const s of suns) {
-    s.life -= dt; if (isLit('sun') && !s.healed && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < 40 * 40 && P.hp < P.maxhp) { s.healed = true; P.hp = Math.min(P.maxhp, P.hp + 8); if (texts.length < 80) texts.push({ x: P.x, y: P.y - 24, t: '+8', life: .8, max: .8, heal: true }); }
+    s.life -= dt; if (isLit('sun') && !s.healed && (s.x - P.x) ** 2 + (s.y - P.y) ** 2 < 40 * 40 && P.hp < P.maxhp) { s.healed = true; P.hp = Math.min(P.maxhp, P.hp + 8 * healK()); if (texts.length < 80) texts.push({ x: P.x, y: P.y - 24, t: '+' + Math.round(8 * healK()), life: .8, max: .8, heal: true }); }
     if ((s.t -= dt * hs) > 0) continue; const t = nearest(s.x, s.y - 14, 340); if (!t) { s.t = .15; continue; }
     s.t = (ev ? .5 : .6 - .03 * l) * S.cd; const a0 = Math.atan2(t.y - s.y + 14, t.x - s.x); s.face = t.x < s.x ? -1 : 1;
     for (const da of ev ? [-.22, 0, .22] : [0]) bullets.push({ k: 'seed', src: 'sun', x: s.x, y: s.y - 14, vx: Math.cos(a0 + da) * 520, vy: Math.sin(a0 + da) * 520, r: 5, dmg: ev ? 24 : 12 + 4 * l, pierce: 1, life: .8, hit: [] });
@@ -2077,7 +2145,7 @@ function wardShatter() {
   rings.push({ x: P.x, y: P.y, r0: 20, r1: 80, life: .3, max: .3, col: '#b88452', w: 7 });
   src = 'ward'; near(P.x, P.y, 120, e => { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 70 + e.r) hit(e, dmg, dx / d * 300 * heavyKB('ward'), dy / d * 300 * heavyKB('ward')); });
   for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU; bullets.push({ k: 'splinter', src: 'ward', x: P.x, y: P.y, vx: Math.cos(a) * 480, vy: Math.sin(a) * 480, r: 5, dmg, pierce: 1, life: .5, hit: [] }); }
-  if (ev) { P.hp = Math.min(P.maxhp, P.hp + 8); if (texts.length < 80) texts.push({ x: P.x, y: P.y - 24, t: '+8', life: .8, max: .8, heal: true }); }
+  if (ev) { P.hp = Math.min(P.maxhp, P.hp + 8 * healK()); if (texts.length < 80) texts.push({ x: P.x, y: P.y - 24, t: '+' + Math.round(8 * healK()), life: .8, max: .8, heal: true }); }
 }
 function weapons2(dt, hs) {
   if (wl.halo) haloUpdate(dt);
@@ -2205,7 +2273,7 @@ function flightUpdate(dt) {
     const d2 = (st.x - P.x) ** 2 + (st.y - P.y) ** 2;
     if (d2 < 36 * 36 && flight.length < MAX_FLIGHT) {
       strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5, taper: !!st.taper }); sfx('pick');
-      if (st.taper) { if (run.taper !== 'trail') say('A blue-tailed firefly', 'Keep her in your trail until the night ends', 3.2); run.taper = 'trail'; } if (!st.back) { run.rescued++; if (RT < 360) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (run.rescued >= 40) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
+      if (st.taper) { if (run.taper !== 'trail') say('A blue-tailed firefly', 'Keep her in your trail until the night ends', 3.2); run.taper = 'trail'; } if (!st.back) { run.rescued++; if (RT < dawnAt()) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (run.rescued >= 40) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
       if (texts.length < 80) texts.push({ x: P.x, y: P.y - 26, t: '+1 firefly', life: .9, max: .9, heal: true });
     } else if (d2 > (viewR() * 3) ** 2) { if (st.taper) { const a = rand(0, TAU), R = viewR() * 1.1; st.x = P.x + Math.cos(a) * R; st.y = P.y + Math.sin(a) * R; } else strays.splice(i, 1); }
   }
@@ -2300,7 +2368,7 @@ function buildCards() {
     if (c.kind === 'w') { d = WEAPONS[c.id]; const l = wl[c.id] || 0; lv = (l ? 'Level ' + l + ' → ' + (l + 1) : 'New weapon') + ' · ' + TAG[c.id]; const have = pv(EVO[c.id].req) > 0; ds = d.desc(l + 1) + '<br><span class="ev' + (have ? ' have' : '') + '">Evolves with ' + PASSIVES[EVO[c.id].req].name + (have ? ' ✓ in your build' : '') + '</span>'; }
     else if (c.kind === 'e') { d = { name: EVO[c.id].name, icon: WEAPONS[c.id].icon, col: '#ffe066' }; lv = 'Evolution of ' + WEAPONS[c.id].name; ds = EVO[c.id].desc; }
     else if (c.kind === 'p') { d = PASSIVES[c.id]; const l = pv(c.id); lv = l ? 'Level ' + l + ' → ' + (l + 1) : 'New boost'; ds = d.desc; const mine = Object.keys(EVO).filter(k => EVO[k].req === c.id && wl[k] && wl[k] < 7).map(k => WEAPONS[k].name); if (mine.length) ds += '<br><span class="ev have">Evolves your ' + mine.join(' and ') + '</span>'; }
-    else { d = { name: 'Deep Breath', icon: '♥', col: '#ff6b8a' }; lv = 'Maxed out'; ds = 'Heal 40 health'; }
+    else { d = { name: 'Deep Breath', icon: '♥', col: '#ff6b8a' }; lv = 'Maxed out'; ds = 'Heal ' + Math.round(40 * healK()) + ' health'; }
     const b = document.createElement('button'); b.className = 'card' + (c.kind === 'e' ? ' evo' : ''); if (c.kind !== 'heal') { b.dataset.id = (c.kind === 'p' ? 'p:' : 'w:') + c.id; b.dataset.syn = synOf(c.kind, c.id); } b.style.setProperty('--c', d.col);
     const fresh = /^New /.test(lv), tag = fresh ? '<span class="new">NEW</span><span class="lv">' + lv.slice(4) + '</span>' : c.kind === 'e' ? '<span class="new">EVOLUTION</span>' : '<span class="lv">' + lv + '</span>';
     const icv = c.kind === 'w' ? ART.WEAPON_ICONS[c.id] : c.kind === 'e' ? ART.EVOLVED_ICONS[c.id] : c.kind === 'p' ? ART.PASSIVE_ICONS[c.id] : ART.PASSIVE_ICONS.vigor;
@@ -2328,7 +2396,7 @@ function applyChoice(c) {
   if (c.kind === 'w') { wl[c.id] = (wl[c.id] || 0) + 1; if (!daily && !tut && !rush) save.wpn.seen[c.id] = Math.max(SEEN_N, save.wpn.seen[c.id] || 0); }
   else if (c.kind === 'e') { wl[c.id] = 7; evNote('evo', c.id); if (!tut) { award('evo1'); if (Object.values(wl).filter(v => v >= 7).length >= 3) award('evo3'); } if (!tut && !rush) { save.evos = save.evos || []; if (!save.evos.includes(c.id)) save.evos.push(c.id); if (save.evos.length >= 10) award('evo10'); persist(); } say(EVO[c.id].name + '!', WEAPONS[c.id].name + ' evolved. Room for one more weapon', 3.2); whiteT = .2; sfx('win'); }
   else if (c.kind === 'p') { pl[c.id] = pv(c.id) + 1; recompute(); if (c.id === 'vigor') P.hp = Math.min(P.maxhp, P.hp + 25); }
-  else P.hp = Math.min(P.maxhp, P.hp + 40);
+  else P.hp = Math.min(P.maxhp, P.hp + 40 * healK());
 }
 
 /* ---------- the Lantern Shrine ----------
@@ -2452,7 +2520,7 @@ function shrinePay(res, reels) {
     out.className = 'shRes gold'; sfx('win'); whiteT = .15;
   } else if (res.kind === 'moons') {
     const back = Math.min(3, MAX_FLIGHT - flight.length); for (let i = 0; i < back; i++) flight.push({ x: shrine.x, y: shrine.y, fl: .4 });
-    P.hp = P.maxhp; win([0, 1, 2]); award('lucky'); evNote('moons'); run.maxFlight = Math.max(run.maxFlight, flight.length);
+    P.hp = Math.min(P.maxhp, P.hp + P.maxhp * healK()); win([0, 1, 2]); award('lucky'); evNote('moons'); run.maxFlight = Math.max(run.maxFlight, flight.length);
     out.textContent = 'Three moons! Full health' + (back ? ', and ' + back + ' firefl' + (back > 1 ? 'ies come' : 'y comes') + ' home' : ''); out.className = 'shRes mint'; sfx('win'); whiteT = .15;
   } else if (res.kind === 'two') {
     pending++; win(res.out.map((q, i) => q === res.pair ? i : -1).filter(i => i >= 0));
@@ -2497,7 +2565,7 @@ function fx(dt) {
   if (banner && (banner.t -= dt) <= 0) banner = null;
 }
 function update(dt) {
-  T += dt; if (!boss) RT += dt; { const f = Math.exp(-dt / 25); for (const k in dmgRecent) dmgRecent[k] *= f; } if (endless) { endT += dt; if (endT >= 300) award('endless5'); } if (killsDawn < 0 && RT >= 360) killsDawn = kills;
+  T += dt; if (!boss) RT += dt; { const f = Math.exp(-dt / 25); for (const k in dmgRecent) dmgRecent[k] *= f; } if (endless) { endT += dt; if (endT >= 300) award('endless5'); } if (killsDawn < 0 && RT >= dawnAt()) killsDawn = kills;
   // input
   let ix = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
   let iy = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
@@ -2518,7 +2586,7 @@ function update(dt) {
   P.wing += dt * (mag ? 34 : 18);
   flightUpdate(dt);
   if (tut && mag) tut.moved += P.speed * dt;
-  if (S.regen) P.hp = Math.min(P.maxhp, P.hp + S.regen * dt);
+  if (S.regen) P.hp = Math.min(P.maxhp, P.hp + S.regen * healK() * dt);
 
   if (tut) tutorialUpdate(dt); else if (!(winT > 0)) director(dt); // nothing new comes once dawn is on its way
   buildGrid(); focus = guardFocus();
@@ -2716,7 +2784,7 @@ function update(dt) {
     if ((k.life -= dt) <= 0) { k.dead = true; continue; }
     if ((k.x - P.x) ** 2 + (k.y - P.y) ** 2 < (P.r + 20) ** 2) {
       k.dead = true; sfx('pick');
-      if (k.kind === 'heart') { P.hp = Math.min(P.maxhp, P.hp + 50); burst(P.x, P.y, '#ff6b8a', 16, 180); texts.push({ x: P.x, y: P.y - 24, t: '+50', life: .9, max: .9, heal: true }); }
+      if (k.kind === 'heart') { P.hp = Math.min(P.maxhp, P.hp + 50 * healK()); burst(P.x, P.y, '#ff6b8a', 16, 180); texts.push({ x: P.x, y: P.y - 24, t: '+' + Math.round(50 * healK()), life: .9, max: .9, heal: true }); }
       else if (k.kind === 'magnet') { for (const g of gems) { g.pull = true; g.sp = g.sp || 300; } rings.push({ x: P.x, y: P.y, r0: 500, r1: 20, life: .5, max: .5, col: '#6fd3ff', w: 5 }); }
       else if (k.kind === 'zap') { // thunderclap: lightning finds the toughest few on screen
         const R = viewR(), tg = enemies.filter(e => !e.dead && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < R * R).sort((a, b) => b.hp - a.hp).slice(0, 12);
@@ -2755,6 +2823,9 @@ const ACH = [
   ['first', 'First Flight', 'Finish the tutorial'],
   ['dawn', 'Dawnbringer', 'See the dawn'],
   ['nm', 'Darkest Hour', 'See the dawn on Nightmare'],
+  ['dark5', 'Deeper Still', 'See the dawn at Darkness 5'],
+  ['dark10', 'Pitch Black', 'See the dawn at Darkness 10'],
+  ['moonless', 'Moonless', 'See the dawn on Nightmare at Darkness 10'],
   ['mini', 'Travel Light', 'See the dawn with 3 weapons or fewer'],
   ['fast', 'Before Sunrise', 'Beat the last boss within 40 seconds'],
   ['untouched', 'Untouchable', 'Beat a boss without being hit while it is alive'],
@@ -2778,9 +2849,9 @@ const ACH = [
   ['stars', 'Stargazer', "Fill in Pell's star chart"],
   ['all', 'Every Light', 'Earn every other badge'],
 ];
-// amber for each badge, claimed on the Stats screen: 10 for most, 25 for the hard ones, 50 for all of them
-const ACH_HARD = new Set(['nm', 'fast', 'mini', 'bosses', 'evo3', 'flight30', 'endless5', 'evo10', 'arsenal']);
-const achAmber = id => id === 'all' ? 50 : ACH_HARD.has(id) ? 25 : 10;
+// amber for each badge, claimed on the Stats screen: 10 for most, 25 for the hard ones, 50 for Darkness 10 or all of them, 100 for Moonless
+const ACH_HARD = new Set(['dark5', 'nm', 'fast', 'mini', 'bosses', 'evo3', 'flight30', 'endless5', 'evo10', 'arsenal']);
+const achAmber = id => id === 'moonless' ? 100 : id === 'all' || id === 'dark10' ? 50 : ACH_HARD.has(id) ? 25 : 10;
 const toClaim = () => ACH.filter(a => save.ach[a[0]] && !(save.claimed || {})[a[0]]);
 const claimTotal = () => toClaim().reduce((n, a) => n + achAmber(a[0]), 0);
 let toastT = 0;
@@ -3006,7 +3077,7 @@ function runEv(win) {
 }
 function recordRun(win) {
   const st = save.stats;
-  save.runs.unshift({ d: Date.now(), mode: daily ? 'daily' : nm ? 'nightmare' : 'normal', bug: ch.name, T: Math.round(RT), win, kills, level: P.level, flight: flight.length, rings: ringsMade,
+  save.runs.unshift({ d: Date.now(), mode: daily ? 'daily' : nm ? 'nightmare' : 'normal', dk, bug: ch.name, T: Math.round(RT), win, kills, level: P.level, flight: flight.length, rings: ringsMade,
     score: calcScore(win), bosses: run.bosses.slice(), build: Object.keys(wl).map(k => WEAPONS[k].icon + (wl[k] >= 7 ? '★' : '')).join(' '), ev: runEv(win) });
   if (save.runs.length > 50) save.runs.length = 50;
   st.runs++; if (win) st.wins++; st.kills += kills; st.time += Math.round(RT); st.rings += ringsMade; st.rescued += run.rescued;
@@ -3024,7 +3095,7 @@ function showStats() {
   if (owed) $('claimBtn').onclick = () => { save.claimed = Object.assign(save.claimed || {}); for (const a of toClaim()) save.claimed[a[0]] = Date.now(); save.amber += owed; persist(); sfx('level'); toast('+' + owed + ' amber from your badges'); showStats(); };
   $('runList').innerHTML = save.runs.length ? save.runs.slice(0, 20).map(r => {
     const dt = new Date(r.d);
-    return '<div class="run"><span>' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' · <b>' + r.bug + '</b> · ' + r.mode + '</span><span class="' + (r.win ? 'w' : '') + '">' + fmt(r.T) + (r.win ? ' · saw the dawn' : '') + '</span><span>' +
+    return '<div class="run"><span>' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' · <b>' + r.bug + '</b> · ' + r.mode + (r.dk ? ' · darkness ' + r.dk : '') + '</span><span class="' + (r.win ? 'w' : '') + '">' + fmt(r.T) + (r.win ? ' · saw the dawn' : '') + '</span><span>' +
       num(r.kills) + ' squashed · level ' + r.level + (r.score ? ' · ' + num(r.score) + ' pts' : '') + '</span><span>' + r.build + '</span></div>';
   }).join('') : '<div class="run"><span>No runs yet. Go play one.</span></div>';
   statsFrom = where; $('start').classList.add('hidden'); $('haven').classList.add('hidden'); if (hollow) hollow.active(false); $('stats').classList.remove('hidden');
@@ -3160,21 +3231,26 @@ function finish(win) {
   if (win) { award('dawn'); if (nm) award('nm'); if (Object.keys(wl).length <= 3) award('mini'); if (Object.keys(wl).some(k => BATCHES[BATCHES.length - 1].includes(k))) award('late'); }
   if (!endless) { recordRun(win); pondGain(); roadGain(win); }
   else if (save.runs[0] && save.runs[0].ev && run.ev) { const e = save.runs[0].ev; for (const k of ['evo', 'lit', 'ach']) e[k] = [...new Set([...(e[k] || []), ...run.ev[k]])]; persist(); }
-  const firstWin = win && !save.won;
+  const firstWin = win && !save.won, firstNm = win && nm && !save.nmWon; let darkUp = 0;
   if (win) { save.won = true; if (nm) save.nmWon = true; persist(); }
+  if (win && !daily && !tut) {
+    const D = save.dark; if (nm) D.nmWon = Math.max(D.nmWon, dk); else D.won = Math.max(D.won, dk);
+    if (dk >= D.max && D.max < DARK.length) { D.max = dk + 1; D.sel = D.max; darkUp = D.max; } // like climbing a ladder: the next rung is picked for you
+    persist(); if (dk >= 5) award('dark5'); if (dk >= 10) award('dark10'); if (nm && dk >= 10) award('moonless');
+  }
   state = win ? 'win' : 'over'; const nb = saveBest();
   { const fresh = tut || rush ? [] : wpnAdvance(); // a new batch of weapons, if this run earned it
     const bugs = tut || rush ? [] : ['moth', 'beetle'].filter(id => hasBug(id) && !save.unlocked[id]); bugs.forEach(id => save.unlocked[id] = true); if (bugs.length) persist(); // a bug that's just arrived
-    $('unlockLine').textContent = [firstWin ? 'Unlocked: Nightmare mode, at the Lantern Gate' : '', fresh.length ? 'New weapons: ' + fresh.map(k => WEAPONS[k].name).join(', ') : '', ...bugs.map(id => 'The ' + CHARS[id].name + ' has joined the Roost')].filter(Boolean).join(' · '); }
+    $('unlockLine').textContent = [firstWin ? 'Unlocked: Nightmare mode, at the Lantern Gate' : '', darkUp ? 'Unlocked: Darkness ' + darkUp + ', ' + DARK[darkUp - 1][0] : '', firstNm && save.dark.max ? 'Unlocked: the Darkness on Nightmare' : '', fresh.length ? 'New weapons: ' + fresh.map(k => WEAPONS[k].name).join(', ') : '', ...bugs.map(id => 'The ' + CHARS[id].name + ' has joined the Roost')].filter(Boolean).join(' · '); }
   { const a = payAmber(); $('amberLine').innerHTML = a ? iconImg(ART.AMBER_PILE, 3) + '+' + num(a) + ' amber' + (won ? ' <small>(half again for the dawn)</small>' : '') : ''; }
   $('overTitle').textContent = win ? 'Dawn breaks. You made it!' : 'The night got you';
   $('overSub').textContent = win ? ''
     : RT < 120 ? 'Tip: dashing makes you untouchable for a moment, and it hurts whatever you fly through.'
     : RT < 270 ? 'Tip: a few weapons leveled high will carry you further than a little bit of everything.'
-    : RT < 360 ? 'So close. Dawn comes once the third boss falls, right after the 6 minute mark.' : 'Dawn was right there. The last boss got you first.';
+    : RT < dawnAt() ? 'So close. Dawn comes once the ' + (winTier() > 2 ? 'fourth' : 'third') + ' boss falls, right after the ' + dawnAt() / 60 + ' minute mark.' : 'Dawn was right there. The last boss got you first.';
   $('stTime').textContent = fmt(RT); $('stKills').textContent = kills; $('stLevel').textContent = P.level; $('stFlight').textContent = flight.length;
   { const sp = scoreParts(win); $('stScore').textContent = num(sp.total);
-    $('scoreLine').textContent = num(sp.t) + ' for time · ' + num(sp.k) + ' for squashing · ' + num(sp.b) + ' for bosses · ' + num(sp.f) + ' for fireflies' + (sp.w ? ' · ' + num(sp.w) + ' for the dawn' : '') + (sp.e ? ' · ' + num(sp.e) + ' for the endless night' : '') + (nm ? ' · ×1.5 Nightmare' : ''); }
+    $('scoreLine').textContent = num(sp.t) + ' for time · ' + num(sp.k) + ' for squashing · ' + num(sp.b) + ' for bosses · ' + num(sp.f) + ' for fireflies' + (sp.w ? ' · ' + num(sp.w) + ' for the dawn' : '') + (sp.e ? ' · ' + num(sp.e) + ' for the endless night' : '') + (nm ? ' · ×1.5 Nightmare' : '') + (dk ? ' · ×' + (1 + dk / 10).toFixed(1) + ' Darkness ' + dk : ''); }
   $('bestOver').textContent = newBestScore ? 'New best score!' : bestLine();
   $('endlessBtn').classList.toggle('hidden', !win); $('shareBtn').classList.toggle('hidden', !daily);
   if (daily) {
@@ -3213,7 +3289,7 @@ function snapRun() {
   payAmber();
   const up = !!(boss && !boss.dead), chId = Object.keys(CHARS).find(k => CHARS[k] === ch) || 'glow';
   run.taperIdx = flight.findIndex(f => f.taper);
-  const s = { v: 1, at: Date.now(), daily, dday, nm, ch: chId, TR, RT, T, endT, kills, endless, won, wonW, killsDawn, P, wl, pl, cds, rerolls, flight: flight.length, run, dmgDone, dmgLog, bossOrder,
+  const s = { v: 1, at: Date.now(), daily, dday, nm, dk, ch: chId, TR, RT, T, endT, kills, endless, won, wonW, killsDawn, P, wl, pl, cds, rerolls, flight: flight.length, run, dmgDone, dmgLog, bossOrder,
     bossCount: up ? bossCount - 1 : bossCount, nextBoss: up ? nextBoss - 120 : nextBoss, waveN, waveG, ringsMade, bossKills, offerN, spawnN, luckN, pending, shrineN, shrine: shrine && !(shrine.wait > 0) && !shrine.fade && !shrine.spins ? { dx: shrine.x - P.x, dy: shrine.y - P.y, spins: 0, n: shrine.n, t: shrine.t } : null };
   try { localStorage.setItem(RUN_KEY, JSON.stringify(s)); } catch (e) {}
 }
@@ -3221,7 +3297,7 @@ function resumeRun() {
   const s = loadRun(); if (!s) { buildStart(); return; }
   initAudio(); mStep = 0; tut = null; daily = !!s.daily; dday = s.dday || 0; if (daily) dseed = seedOf(dday);
   reset();
-  nm = s.nm; TR = s.TR || {}; ch = CHARS[s.ch] || ch; RT = s.RT; T = s.T; endT = s.endT || 0; kills = s.kills; endless = s.endless; won = s.won; wonW = s.wonW || 0; killsDawn = s.killsDawn;
+  nm = s.nm; dk = s.dk || 0; TR = s.TR || {}; ch = CHARS[s.ch] || ch; RT = s.RT; T = s.T; endT = s.endT || 0; kills = s.kills; endless = s.endless; won = s.won; wonW = s.wonW || 0; killsDawn = s.killsDawn;
   wl = s.wl; pl = s.pl; cds = Object.assign(CDS0(), s.cds); rerolls = s.rerolls; run = s.run; dmgDone = s.dmgDone || {}; dmgLog = s.dmgLog || {}; bossOrder = s.bossOrder;
   bossCount = s.bossCount; nextBoss = s.nextBoss; if (typeof s.waveN === 'number') { waveN = s.waveN; waveG = s.waveG || 0; } else { waveN = waveIdx(); waveG = WAVES[waveN] ? WAVES[waveN].g.filter(g => RT - waveN * WAVE_LEN >= g[0]).length : 0; } ringsMade = s.ringsMade || 0; bossKills = s.bossKills || 0; offerN = s.offerN || 0; spawnN = s.spawnN || 0; luckN = Object.assign({ kill: 0, drop: 0, hit: 0 }, s.luckN); shrineN = s.shrineN || 0; shrine = s.shrine ? { x: s.shrine.dx, y: s.shrine.dy, spins: s.shrine.spins, n: s.shrine.n, armed: false, t: Math.max(1, s.shrine.t || 0), wait: 0 } : null; pending = s.pending || 0;
   Object.assign(P, s.P, { x: 0, y: 0, inv: 2, dashT: 0 }); recompute(); P.hp = Math.min(P.maxhp, s.P.hp);
@@ -3243,7 +3319,7 @@ function start(d, tutorial, rushOpt) {
   $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch());
 }
 function togglePause(force) {
-  if (state === 'play' && force !== false) { state = 'pause'; $('pauseBuild').innerHTML = buildHTML(); $('pauseDmg').innerHTML = dmgHTML(); $('pause').classList.remove('hidden'); }
+  if (state === 'play' && force !== false) { state = 'pause'; $('pauseDark').innerHTML = dk && !daily && !tut && !rush ? '<span class="h">Darkness ' + dk + '</span>' + DARK.slice(0, dk).map(d => '<span title="' + d[1] + '">' + d[0] + '</span>').join('') : ''; $('pauseBuild').innerHTML = buildHTML(); $('pauseDmg').innerHTML = dmgHTML(); $('pause').classList.remove('hidden'); }
   else if (state === 'pause' && force !== true) { state = 'play'; $('pause').classList.add('hidden'); last = performance.now(); }
 }
 function toggleMute() {
@@ -5675,15 +5751,16 @@ function render() {
   ctx.textAlign = 'right';
   ctx.font = '23px ' + F; txt(num(calcScore(false)) + ' pts', VW - 12, 76, '#f2c14e');
   ctx.font = '18px ' + F; txt(num(kills) + ' squashed · ' + flight.length + ' ✦', VW - 12, 96, '#8d9491', 1);
-  { const tag = rush ? 'BOSS RUSH' : endless ? 'ENDLESS ×' + endK().toFixed(2) : daily ? 'DAILY #' + (dday - DAY0 + 1) : nm ? 'NIGHTMARE' : ''; if (tag) { ctx.font = '18px ' + F; txt(tag, VW - 12, 116, daily ? '#7fd6c2' : '#e8604c', 1); } }
+  { const tag = rush ? 'BOSS RUSH' : endless ? 'ENDLESS ×' + endK().toFixed(2) : daily ? 'DAILY #' + (dday - DAY0 + 1) : nm ? 'NIGHTMARE' : '', dt = !rush && !daily && dk ? 'DARKNESS ' + dk : '';
+    ctx.font = '18px ' + F; if (tag) txt(tag, VW - 12, 116, daily ? '#7fd6c2' : '#e8604c', 1); if (dt) txt(dt, VW - 12, tag ? 136 : 116, '#a99cf2', 1); }
   // the clock
   const tcx = narrow ? (Math.max(96, nW * (ws + 3)) + 24 + VW - 96) / 2 : VW / 2;
   ctx.textAlign = 'center'; ctx.font = (narrow ? 33 : 40) + 'px ' + F; txt(fmt(RT), tcx, 40, boss ? '#8d9491' : '#e9e4d6', 3);
   if (boss && !tut) { ctx.font = '18px ' + F; txt((rush ? 'BOSS RUSH ' + rush.i + '/' + rush.n + ' · ' : narrow ? 'BOSS ' : 'CLOCK PAUSED · BOSS ') + fmt(T - boss.born), tcx, 64, '#f2c14e', 1); }
   else if (rush) { ctx.font = '18px ' + F; txt(rush.i >= rush.n ? 'BOSS RUSH CLEARED' : 'BOSS RUSH · BOSS ' + (rush.i + 1) + '/' + rush.n + ' INCOMING', tcx, 64, '#f2c14e', 1); }
   else if (!tut) { // the wave counter, which lights up for a moment as each new wave starts
-    const wn = waveIdx() + 1, lit = waveFx > 0, tail = endless || won || narrow ? '' : RT < 360 ? ' · DAWN AT 6:00' : ' · BEAT THE LAST BOSS';
-    ctx.font = (lit ? 20 : 18) + 'px ' + F; txt('WAVE ' + wn + (wn <= WAVES.length ? '/' + WAVES.length : '') + tail, tcx, 64, lit ? '#f2c14e' : '#8d9491', 1); }
+    const wn = waveIdx() + 1, lit = waveFx > 0, tail = endless || won || narrow ? '' : RT < dawnAt() ? ' · DAWN AT ' + fmt(dawnAt()) : ' · BEAT THE LAST BOSS', wt = dawnAt() / WAVE_LEN;
+    ctx.font = (lit ? 20 : 18) + 'px ' + F; txt('WAVE ' + wn + (wn <= wt ? '/' + wt : '') + tail, tcx, 64, lit ? '#f2c14e' : '#8d9491', 1); }
   // boss bar, with corner brackets
   let bossHudY = 0; // where the boss bar and its guard line end, so the banner can sit below them
   if (boss) {
@@ -5758,16 +5835,47 @@ function buildStart() {
   const lock = (id, on, why) => { const b = $(id); b.disabled = !on; b.title = on ? '' : why; };
   lock('dailyBtn', !first, 'Finish your first run to open this'); lock('nmBtn', save.won, first ? 'Finish your first run to open this' : 'See the dawn once to open Nightmare');
   lock('havenBtn', !first, 'Finish your first run to open the Haven');  lock('statsBtn', !first, 'Finish your first run first');
-  $('modeNote').textContent = first ? 'Your first flight starts with a short lesson. You can skip it.' : save.won ? "Nightmare mode is harder, and your Root Tree's boosts can't help you." : '';
+  $('modeNote').textContent = first ? 'Your first flight starts with a short lesson. You can skip it.' : save.won ? "Nightmare mode is harder, and your Root Tree's boosts can't help you." + nmDarkNote() : '';
+  { const db = $('darkBox'); db.innerHTML = save.dark.max && !first ? darkHTML(true) : ''; wireDark(db, buildStart); }
   $('havenAmber').innerHTML = first ? iconImg(ART.ICO.lock, 2) : amberTag(save.amber);
   $('havenBtn').classList.toggle('calling', !first && !save.met);
   $('havenNote').textContent = first ? 'Opens after your first run' : !save.met ? "Someone's waiting for you there" : '';
   { const owed = claimTotal(), sb = $('statsBtn'); sb.classList.toggle('notify', owed > 0 && !first); sb.dataset.n = owed ? '+' + owed : ''; sb.setAttribute('aria-label', owed ? 'Stats, ' + owed + ' amber to claim' : 'Stats'); }
   $('bestStart').textContent = bestLine();
   { const r = first ? null : loadRun(); $('contBox').classList.toggle('hidden', !r);
-    if (r) $('contInfo').textContent = (r.daily ? 'Daily' : r.nm ? 'Nightmare' : r.endless ? 'Endless night' : 'Night') + ' as the ' + (CHARS[r.ch] || CHARS.glow).name + ', level ' + r.P.level + ' at ' + fmt(r.RT) + '. Starting a new run ends it.'; }
+    if (r) $('contInfo').textContent = (r.daily ? 'Daily' : r.nm ? 'Nightmare' : r.endless ? 'Endless night' : 'Night') + ' as the ' + (CHARS[r.ch] || CHARS.glow).name + (r.dk ? ' at Darkness ' + r.dk : '') + ', level ' + r.P.level + ' at ' + fmt(r.RT) + '. Starting a new run ends it.'; }
   $('whoLine').textContent = save.name ? 'Flying as ' + save.name : '';
 }
+// the Darkness picker. full adds the pips and the picked level's rule (the menu); the Gate lists every rule underneath instead.
+function darkHTML(full) {
+  const D = save.dark, n = Math.min(D.sel, D.max), at = n ? DARK[n - 1] : null;
+  return '<div class="dkp' + (n ? '' : ' zero') + '" role="group" aria-label="Darkness">' +
+    '<button class="dk-step dn" data-dk="' + (n - 1) + '" aria-label="Less Darkness"' + (n > 0 ? '' : ' disabled') + '><i></i></button><div class="dk-mid">' +
+    '<div class="dk-top"><b class="dk-name">Darkness ' + n + '</b>' + (n ? '<span class="dk-bonus">+' + n * 10 + '% score</span>' : '') + '</div>' +
+    (full ? '<div class="dk-pips">' + DARK.map((d, i) => { const k = i + 1, st = k <= n ? 'on' : k <= D.max ? 'open' : 'lock';
+      return '<button class="dk-pip ' + st + '" data-dk="' + (k === n ? k - 1 : k) + '" aria-label="Darkness ' + k + ', ' + d[0] + (st === 'lock' ? ', locked' : '') + '" title="' + k + ' · ' + d[0] + ': ' + d[1] + '"' + (st === 'lock' ? ' aria-disabled="true"' : '') + '></button>'; }).join('') + '</div>' +
+      '<div class="dk-rule">' + (at ? '<b>' + at[0] + '</b> · ' + at[1] : '') + '</div>' : '') +
+    '</div><button class="dk-step up" data-dk="' + (n + 1) + '" aria-label="More Darkness"' + (n < D.max ? '' : ' disabled') + '><i></i></button></div>';
+}
+// every rung of the ladder: lit up to the one picked, dim past the highest open, with a cup for each dawn seen there
+function darkLadder() {
+  const D = save.dark, n = Math.min(D.sel, D.max);
+  return '<div class="dk-ladder">' + darkHTML(false) + DARK.map((d, i) => { const k = i + 1, st = k <= n ? 'on' : k <= D.max ? 'open' : 'lock';
+    const cups = (D.won >= k ? '<span title="Dawn seen here">' + iconImg(ART.TROPHY.normal, 1) + '</span>' : '') + (D.nmWon >= k ? '<span title="Dawn seen here on Nightmare">' + iconImg(ART.TROPHY.nightmare, 1) + '</span>' : '');
+    return '<button class="dk-row ' + st + '" data-dk="' + k + '"' + (st === 'lock' ? ' aria-disabled="true"' : '') + '><span class="dk-n">' + k + '</span><b>' + d[0] + '</b><span class="dk-d">' + d[1] +
+      (k === D.max + 1 ? '<span class="dk-why">Opens when you see the dawn at Darkness ' + D.max + '</span>' : '') + '</span><span class="dk-cups">' + cups + '</span></button>'; }).join('') + '</div>';
+}
+function wireDark(root, redraw) {
+  root.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => {
+    const k = +b.dataset.dk; if (b.getAttribute('aria-disabled') === 'true') { toast('See the dawn at Darkness ' + save.dark.max + ' to open Darkness ' + (save.dark.max + 1)); return; }
+    if (k < 0 || k > save.dark.max) return;
+    // keep focus on the same control after the redraw, so the arrow keys and Tab carry on from where you were
+    const sel = b.classList.contains('dk-step') ? '.dk-step.' + (b.classList.contains('up') ? 'up' : 'dn') : b.classList.contains('dk-pip') ? '.dk-pip:nth-child(' + ([...b.parentNode.children].indexOf(b) + 1) + ')' : '.dk-row[data-dk="' + k + '"]';
+    save.dark.sel = k; persist(); sfx('select'); redraw();
+    const f = root.querySelector(sel); (f && !f.disabled ? f : root.querySelector('.dk-step:not(:disabled)') || root.querySelector('.dk-pip')).focus();
+  });
+}
+const nmDarkNote = () => !save.dark.max ? '' : save.nmWon ? ' The Darkness counts a third here.' : ' Beat it once and the Darkness comes too.';
 function playMode(mode) { // every way to play goes through here
   initAudio(); hubCloseAll();
   if (mode === 'daily') { start(true); return; }
@@ -5848,9 +5956,10 @@ function openGate() {
   const ov = hubPanel('gate', 'The Lantern Gate', '<p class="hp-sub">You\'ll go as the ' + CHARS[save.char].name + '.</p><div class="modes-grid">' +
     card('night', 'gold', 'Night', '', true) +
     card('daily', 'mint', 'Daily #' + (td - DAY0 + 1), 'Everyone gets the same run as the ' + CHARS[did].name + '.' + (mine ? ' Your best is ' + num(sd.best) + '.' : ''), true) +
-    card('nightmare', 'red', 'Nightmare' + (save.nmWon ? ' ★' : ''), "Harder, and your Root Tree's boosts can't help you.", save.won, 'See the dawn once to open this.') +
-    card('tutorial', 'stone', 'How to play', '', true) + '</div>');
+    card('nightmare', 'red', 'Nightmare' + (save.nmWon ? ' ★' : ''), "Harder, and your Root Tree's boosts can't help you." + nmDarkNote(), save.won, 'See the dawn once to open this.') +
+    card('tutorial', 'stone', 'How to play', '', true) + '</div><div id="gateDark">' + (save.dark.max ? darkLadder() : '') + '</div>');
   ov.querySelectorAll('.mode').forEach(b => b.onclick = () => playMode(b.dataset.mode));
+  { const gd = ov.querySelector('#gateDark'), draw = () => { gd.innerHTML = darkLadder(); wireDark(gd, draw); }; if (save.dark.max) wireDark(gd, draw); }
   ov.querySelector('.mode').focus();
 }
 function openRoost() {
@@ -6171,6 +6280,7 @@ const LINES = [
   L('gl_r_orbit', 'glim', 'react', { if: () => evHas('evo', 'orbit'), say: ["Moths steer by the moon, you know. Last night there were two of them out there, and one was spinning. I got lost twice just watching your Harvest Moon. Show-off."] }),
   L('gl_r_spore', 'glim', 'react', { if: () => evHas('evo', 'spore'), say: ["The mushrooms by the roots doubled overnight. I'm taking the credit, obviously. You can have an honourable mention for Full Bloom."] }),
   L('gl_r_nm', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].mode === 'nightmare' && save.runs.filter(r => r.mode === 'nightmare').length === 1, say: ["You flew a Nightmare last night. I'm not worried. I'm a moth. This is just what my face does.", "Fly safe. Safer. As safe as a Nightmare lets you, which isn't very."] }),
+  L('gl_r_dark', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].dk && save.runs.filter(r => r.dk).length === 1, say: ["You took the Darkness out with you last night. I watched the lamps on the road go dim one at a time and told myself it was the wind.", "It wasn't the wind. Go on, then. Just come home."] }),
   L('gl_r_moth', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].bug === 'Moth', say: ["You flew as a moth! Wings out, hold the turn longer, and never, ever chase a lamp.", "I chased a lamp once. Long story. It ends in a teapot."] }),
   L('gl_r_dawn', 'glim', 'react', { if: () => save.runs[0] && save.runs[0].win && save.stats.wins > 1, say: [() => save.stats.wins >= 7 ? "All seven lamps on the road are lit. I'm going to have to build more road. Don't tell anyone. It'll go to their heads." : "Another dawn. Another lamp on the road. I'm running out of road, {name}, which is the best problem I've ever had."] }),
   L('gl_r_grow', 'glim', 'react', { if: () => ['rico', 'heavy', 'linger', 'echo', 'pack', 'kindle', 'bearers'].some(grown), say: ["You grew one of the new branches on my tree. I'm not crying. Amber gets in your eyes. It's a known hazard."] }),
@@ -6204,6 +6314,7 @@ const LINES = [
   L('wk_r_paid', 'wick', 'react', { if: () => evHas('paid'), say: ["Hey, so, quick question! When you feed fireflies into those old lanterns, where do they go?", "Not a big deal! I just need to know which column they go in. It's been keeping me up. Everything keeps me up, but this especially."] }),
   L('wk_r_many', 'wick', 'react', { if: () => { const e = lastEv(); return !!(e && e.rescued >= 25); }, say: [() => num(lastEv().rescued) + " fireflies home in one night! The Home Count jumped so far I had to sharpen my pencil twice!"] }),
   L('wk_r_none', 'wick', 'react', { if: () => { const e = lastEv(); return !!(e && e.rescued === 0); }, say: ["You didn't bring home a single firefly last night. That's okay! The Home Count didn't move, and I'm being very brave about it."] }),
+  L('wk_r_dark', 'wick', 'react', { if: () => { const r = save.runs[0]; return !!(r && r.win && r.dk >= 5 && save.runs.every((x, i) => !i || !(x.win && x.dk >= r.dk))); }, say: [() => "A dawn at Darkness " + save.runs[0].dk + "! I had to rule a whole new column on the board, and so far all it says is WOW."] }),
   L('wk_r_level', 'wick', 'react', { if: () => save.runs[0] && save.runs[0].level >= 30 && save.runs.every((r, i) => !i || r.level < 30), say: [() => "Level " + save.runs[0].level + "! That's the kind of number you put on a cake. I don't have a cake. I drew one."] }),
   // Wick's ambient lines
   L('wk_a1', 'wick', 'amb', { say: ["Did you know the average firefly blinks about once every two seconds? I blink more when I'm excited. So, constantly."] }),
@@ -6845,7 +6956,7 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 window.__glow = { sprite, SPRITES, openBook, openTree, get dmgDone() { return dmgDone; }, get cards() { return curChoices; }, get w2() { return { bees, suns, pills, cones, brams, flails, strikes, gb }; }, get S() { return S; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
-  get kills() { return kills; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, storyWaiting, rollNight, cueOn, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
+  get kills() { return kills; }, get dk() { return dk; }, TREE_IDS: ART_TREE_IDS, set god(v) { godMode = !!v; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, storyWaiting, rollNight, cueOn, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };
 })();
