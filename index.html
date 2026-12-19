@@ -6600,9 +6600,12 @@ async function sendOutbox() {
   save.outbox = left; persist();
 }
 // the maker's player count: each browser gets a random id and says hello once (no name or stats, just the id).
-// Skipped when running locally so test runs don't count. If the server can't take it, it tries again next visit.
+// Skipped when running locally, in automated browsers, and in any browser that has opened the game with ?nocount
+// (or #dev) once, so test runs don't count. If the server can't take it, it tries again next visit.
 async function countMe() {
-  if (save.counted || !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
+  try { if (/\b(nocount|dev)\b/.test(location.search + location.hash)) localStorage.setItem('firefliers.nocount', '1'); } catch (e) {}
+  let off = false; try { off = localStorage.getItem('firefliers.nocount') === '1'; } catch (e) {}
+  if (off || navigator.webdriver || save.counted || !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
   if (!save.pid) { save.pid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); persist(); }
   try {
     const r = await fetch('/api/players', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: save.pid }) });
