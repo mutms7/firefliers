@@ -1,4 +1,4 @@
-# Firefliers art direction
+# Firefliers 2.0 art direction
 
 Read this before drawing or restyling anything. It records the rules the current art follows, so new pieces match without anyone having to re-derive them. The living examples are in `index.html` (enemies, HUD, menus) and `design/src/` (the Haven, Root Tree, icons, projectiles, UI kit). `design/the-hollow.html` is the built review page.
 

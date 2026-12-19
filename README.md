@@ -1,8 +1,8 @@
-# Firefliers
+# Firefliers 2.0
 
 **Play it here: https://firefliers.vercel.app**
 
-You're the last light in the meadow, and the night wants it gone. Firefliers is a small survivors-style game that runs in your browser, on a laptop or a phone, with nothing to install and no account to make. Your attacks fire on their own, so all you do is move, dodge, and pick what to grow into, and a full run takes about seven minutes.
+You're the last light in the meadow, and the night wants it gone. Firefliers 2.0 is a small survivors-style game that runs in your browser, on a laptop or a phone, with nothing to install and no account to make. Your attacks fire on their own, so all you do is move, dodge, and pick what to grow into, and a full run takes about seven minutes.
 
 I wanted something a friend could open from a link and be playing ten seconds later, and then want one more run because the last build almost worked.
 
@@ -25,7 +25,7 @@ I wanted something a friend could open from a link and be playing ten seconds la
 A copied daily result looks like this:
 
 ```
-Firefliers Daily #1
+Firefliers 2.0 Daily #1
 Moth · 2:09 · the night won 🌙
 375 squashed · level 11
 ◉ ✢ ❄ ☁ ✺

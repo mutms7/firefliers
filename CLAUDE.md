@@ -1,4 +1,4 @@
-# Firefliers
+# Firefliers 2.0
 
 A one-file browser game (`index.html`). Live at https://firefliers.vercel.app.
 

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Firefliers</title>
+<title>Firefliers 2.0</title>
 <meta name="description" content="Keep the light alive until dawn. A tiny survivors game you can pick up in ten seconds, with a daily challenge to beat your friends at.">
-<meta property="og:title" content="Firefliers">
+<meta property="og:title" content="Firefliers 2.0">
 <meta property="og:description" content="Keep the light alive until dawn. Everyone gets the same daily run, so come beat my score.">
 <meta name="theme-color" content="#0a0c0d">
 <link rel="icon" href="/icons/favicon.ico" sizes="any">
@@ -1009,7 +1009,7 @@ const calcScore = win => scoreParts(win).total;
 const num = n => n.toLocaleString('en-US');
 function shareText() {
   const d = lastDaily; if (!d) return '';
-  return (save.name ? save.name + "'s " : '') + 'Firefliers Daily #' + d.num + '\n' + d.char + ' · ' + fmt(d.T) + (d.win ? ' · saw the dawn ☀️' : ' · the night won 🌙') + '\n' +
+  return (save.name ? save.name + "'s " : '') + 'Firefliers 2.0 Daily #' + d.num + '\n' + d.char + ' · ' + fmt(d.T) + (d.win ? ' · saw the dawn ☀️' : ' · the night won 🌙') + '\n' +
     num(d.kills) + ' squashed · level ' + d.level + ' · ' + d.flight + ' fireflies\n' + d.build + '\n' + num(d.score) + ' points (attempt ' + d.attempt + ')\n' + location.origin + location.pathname;
 }
 function copyResult() {
