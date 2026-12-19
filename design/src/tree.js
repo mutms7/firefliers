@@ -37,7 +37,7 @@ const TREE = [
   ['linger', 'light', 'linger', 'Lingering Light', 'Fields last longer, reach wider', 140, -3.6, -3.2, ['rico']],
   ['echo', 'light', 'echo', 'Echo Strike', 'Strikes sometimes land twice', 160, -2.2, -3.5, ['heavy']],
   ['overflow', 'light', 'overflow', 'Overflow', 'Evolve a level sooner', 360, -3, -4.6, ['linger', 'echo']],
-  ['pack', 'light', 'pack', 'Pack Bond', 'One more of every companion', 95, -1, -1.6, ['bright', 'wings']],
+  ['pack', 'light', 'pack', 'Pack Bond', 'Fireflies, Honeybees, Sunflower and Pillbug each get one more', 95, -1, -1.6, ['bright', 'wings']],
   ['wings', 'wing', 'wings', 'Quick Wings', 'Dash recharges faster', 50, 0, -1.3, ['first']],
   ['ember', 'wing', 'ember', 'Ember Dash', 'Dashes leave fire', 145, -.6, -2.5, ['wings']],
   ['trail', 'wing', 'trail', 'Long Trail', 'Start with 2 more fireflies', 85, .7, -2.5, ['wings']],
