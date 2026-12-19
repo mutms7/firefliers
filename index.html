@@ -2336,13 +2336,15 @@ function applyChoice(c) {
    dash-flare length, so every paid spin costs something real. The shrine fades once you leave it after spinning, or 30 seconds after it
    lights up if you never do. In the daily, the Nth spin at the Nth shrine rolls the same for everyone, so the only choice is whether
    and when to pay.
-   The luck is kinder than the odds: the first spin anyone ever makes lights something, a miss is always followed by at least a
-   pair, and three spins without three alike or three moons make the fourth one of them (carried across runs; the daily keeps its own). */
-const SHRINE_R = 30, SHRINE_LIFE = 30, SHRINE_DRY = 3, SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
+   What a spin lands on isn't a fresh roll each time: it's drawn from a bag of 6 that remembers what's left and refills when empty,
+   with 1 big win (three alike, or now and then three moons), 3 pairs and 2 misses. So about half your spins are pairs and one in six
+   is big, and a bad streak runs out. The bag carries across runs (the daily keeps its own), and the first spin anyone ever makes
+   takes the big win out of it as three alike. */
+const SHRINE_R = 30, SHRINE_LIFE = 30, SHRINE_BAG = ['big', 'two', 'two', 'two', 'miss', 'miss'], SHRINE_ODDS = { moons: .06, three: .16, two: .38 };
 const shrineCost = () => shrine.spins;
 let shrineLock = 0, shrineBusy = false, shrineAnim = 0;
 const shrineSeed = () => shrine.spins < 8 ? shrine.n * 8 + shrine.spins : 4096 + shrine.n * 512 + shrine.spins; // the old seeds stay put for the first 8 spins
-const shrineLuck = () => daily ? (run.shrineLuck = run.shrineLuck || { miss: 0, dry: 0 }) : (save.shrineLuck = save.shrineLuck || { miss: 0, dry: 0 });
+const shrineBag = () => { const o = daily ? run : save; if (!o.shrineBag || !o.shrineBag.length) o.shrineBag = SHRINE_BAG.slice(); return o.shrineBag; };
 function shrineSyms(rnd) { // three items from your build that aren't lantern-lit yet, then the moon
   const c = [];
   for (const k in wl) if (!isLit(k)) c.push({ kind: 'w', id: k });
@@ -2354,15 +2356,13 @@ function shrineSyms(rnd) { // three items from your build that aren't lantern-li
   return out.concat([{ kind: 'moon', id: 'moon' }]);
 }
 function shrineRoll() {
-  const seed = shrineSeed(), rnd = daily ? mkRng(11, seed) : Math.random, O = SHRINE_ODDS, big = O.moons + O.three, L = shrineLuck();
-  let r = daily ? drand(10, seed) : Math.random();
-  // squeeze the roll into the winning range when luck is owed, keeping the odds inside that range as they were
-  if (!save.shrineSpun && !save.ach.lucky) r = O.moons + r * O.three; // a first spin ever: three alike from your build
-  else if (L.dry >= SHRINE_DRY) r *= big;
-  else if (L.miss) r *= big + O.two;
-  const res = rollShrine(r, rnd), won = res.kind === 'three' || res.kind === 'moons';
-  save.shrineSpun = true; L.miss = res.kind === 'miss' ? L.miss + 1 : 0; L.dry = won ? 0 : L.dry + 1; persist();
-  return res;
+  const seed = shrineSeed(), rnd = daily ? mkRng(11, seed) : Math.random, O = SHRINE_ODDS, big = O.moons + O.three, bag = shrineBag();
+  const first = !save.shrineSpun && !save.ach.lucky, i = first && bag.includes('big') ? bag.indexOf('big') : ((daily ? drand(10, seed) : Math.random()) * bag.length) | 0;
+  const tok = bag.splice(i, 1)[0];
+  // turn the token into a roll for rollShrine: a big win keeps the old moons-to-three-alike split, and a first spin ever is three alike
+  const r = tok === 'big' ? (first ? O.moons : rnd() * big) : tok === 'two' ? big : 1;
+  save.shrineSpun = true; delete save.shrineLuck; persist();
+  return rollShrine(r, rnd);
 }
 function rollShrine(r, rnd) {
   const syms = shrineSyms(rnd), items = syms.slice(0, 3), moon = syms[3], pick = a => a[(rnd() * a.length) | 0];
