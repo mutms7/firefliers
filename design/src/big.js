@@ -126,30 +126,6 @@ function lectern(f) {
 }
 const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
 
-// locked: the Pond gate, chained shut
-function pondGate() {
-  const g = pg(76, 58);
-  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
-  rect(g, 18, 14, 57, 55, 'W'); for (let x = 20; x < 57; x += 4) rect(g, x, 15, x, 54, 'w'); rect(g, 37, 14, 38, 55, 'd');
-  for (const y of [20, 46]) rect(g, 18, y, 57, y + 2, 'i');
-  line(g, 18, 24, 57, 44, 'n'); line(g, 18, 44, 57, 24, 'n'); line(g, 18, 25, 57, 45, 'n');
-  rect(g, 33, 29, 42, 39, 'L'); rect(g, 35, 24, 40, 28, 'l'); rect(g, 36, 25, 39, 27, '.'); rect(g, 37, 33, 38, 36, 'k');
-  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
-  return g;
-}
-const POND_GATE = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46' }, pondGate());
-// open: the same pillars, the chains gone and both doors swung back against them
-function pondGateOpen() {
-  const g = pg(76, 58);
-  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
-  // each door, seen edge-on and swung inward, is a narrow slab beside its pillar
-  for (const x of [18, 52]) { rect(g, x, 16, x + 5, 55, 'W'); for (let y = 18; y < 55; y += 5) rect(g, x + 1, y, x + 4, y, 'w'); for (const y of [20, 46]) rect(g, x, y, x + 5, y + 2, 'i'); }
-  // a lantern now hangs in the open archway
-  rect(g, 24, 4, 51, 5, 'R'); line(g, 37, 6, 37, 9, 'k'); rect(g, 35, 10, 40, 10, 'L'); rect(g, 35, 11, 40, 15, 'y'); rect(g, 37, 11, 38, 15, 'L'); rect(g, 35, 16, 40, 16, 'L');
-  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
-  return g;
-}
-const POND_GATE_OPEN = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46', y: '#fff3a0' }, pondGateOpen());
 // a short jetty out over the pond, with Pell's spare rod leaning on a post
 function jetty() {
   const g = pg(34, 46);
@@ -160,6 +136,21 @@ function jetty() {
   return g;
 }
 const JETTY = bake({ W: P.wood, d: '#2a160c', P: P.bark, r: '#8f5c36', k: '#1a1208', f: '#cfe8ff', B: P.stone, b: '#7e848c' }, jetty());
+// locked: the same jetty before anyone fixed it. One post has snapped, most of the deck has fallen in, and a loose plank
+// floats off the end. Water shows through the gaps, so it reads as broken rather than half drawn.
+function jettyBroken() {
+  const g = pg(34, 46);
+  rect(g, 5, 13, 7, 45, 'P'); rect(g, 5, 12, 7, 12, 'p'); // the left post, snapped short with a pale break
+  rect(g, 27, 3, 29, 45, 'P');
+  for (const y of [34, 38]) { rect(g, 6, y, 27, y + 2, 'W'); rect(g, 6, y + 3, 27, y + 3, 'd'); } // two planks still nailed on by the shore
+  rect(g, 6, 42, 27, 43, 'W'); for (const x of [12, 21]) rect(g, x, 34, x, 43, 'd');
+  rect(g, 6, 27, 17, 29, 'W'); rect(g, 6, 30, 17, 30, 'd'); put(g, 17, 27, '.'); // half a plank, broken off ragged
+  rect(g, 19, 21, 27, 22, 'W'); rect(g, 19, 23, 27, 23, 'd'); // a stub hanging on the far post
+  for (let k = 0; k < 3; k++) line(g, 9, 9 + k, 19, 13 + k, k < 2 ? 'W' : 'd'); // the loose plank, drifting crooked
+  for (const [x, y] of [[8, 19], [22, 31], [12, 24]]) rect(g, x, y, x + 2, y, 'f'); // ripples in the gaps
+  return g;
+}
+const JETTY_BROKEN = bake({ W: P.wood, d: '#2a160c', P: P.bark, p: '#c8a070', f: '#2e5a7a' }, jettyBroken());
 // locked: the Market, a mushroom stall boarded up
 function market() {
   const g = pg(70, 62);

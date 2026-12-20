@@ -4470,30 +4470,6 @@ function lectern(f) {
 }
 const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
 
-// locked: the Pond gate, chained shut
-function pondGate() {
-  const g = pg(76, 58);
-  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
-  rect(g, 18, 14, 57, 55, 'W'); for (let x = 20; x < 57; x += 4) rect(g, x, 15, x, 54, 'w'); rect(g, 37, 14, 38, 55, 'd');
-  for (const y of [20, 46]) rect(g, 18, y, 57, y + 2, 'i');
-  line(g, 18, 24, 57, 44, 'n'); line(g, 18, 44, 57, 24, 'n'); line(g, 18, 25, 57, 45, 'n');
-  rect(g, 33, 29, 42, 39, 'L'); rect(g, 35, 24, 40, 28, 'l'); rect(g, 36, 25, 39, 27, '.'); rect(g, 37, 33, 38, 36, 'k');
-  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
-  return g;
-}
-const POND_GATE = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46' }, pondGate());
-// open: the same pillars, the chains gone and both doors swung back against them
-function pondGateOpen() {
-  const g = pg(76, 58);
-  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
-  // each door, seen edge-on and swung inward, is a narrow slab beside its pillar
-  for (const x of [18, 52]) { rect(g, x, 16, x + 5, 55, 'W'); for (let y = 18; y < 55; y += 5) rect(g, x + 1, y, x + 4, y, 'w'); for (const y of [20, 46]) rect(g, x, y, x + 5, y + 2, 'i'); }
-  // a lantern now hangs in the open archway
-  rect(g, 24, 4, 51, 5, 'R'); line(g, 37, 6, 37, 9, 'k'); rect(g, 35, 10, 40, 10, 'L'); rect(g, 35, 11, 40, 15, 'y'); rect(g, 37, 11, 38, 15, 'L'); rect(g, 35, 16, 40, 16, 'L');
-  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
-  return g;
-}
-const POND_GATE_OPEN = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46', y: '#fff3a0' }, pondGateOpen());
 // a short jetty out over the pond, with Pell's spare rod leaning on a post
 function jetty() {
   const g = pg(34, 46);
@@ -4504,6 +4480,21 @@ function jetty() {
   return g;
 }
 const JETTY = bake({ W: P.wood, d: '#2a160c', P: P.bark, r: '#8f5c36', k: '#1a1208', f: '#cfe8ff', B: P.stone, b: '#7e848c' }, jetty());
+// locked: the same jetty before anyone fixed it. One post has snapped, most of the deck has fallen in, and a loose plank
+// floats off the end. Water shows through the gaps, so it reads as broken rather than half drawn.
+function jettyBroken() {
+  const g = pg(34, 46);
+  rect(g, 5, 13, 7, 45, 'P'); rect(g, 5, 12, 7, 12, 'p'); // the left post, snapped short with a pale break
+  rect(g, 27, 3, 29, 45, 'P');
+  for (const y of [34, 38]) { rect(g, 6, y, 27, y + 2, 'W'); rect(g, 6, y + 3, 27, y + 3, 'd'); } // two planks still nailed on by the shore
+  rect(g, 6, 42, 27, 43, 'W'); for (const x of [12, 21]) rect(g, x, 34, x, 43, 'd');
+  rect(g, 6, 27, 17, 29, 'W'); rect(g, 6, 30, 17, 30, 'd'); put(g, 17, 27, '.'); // half a plank, broken off ragged
+  rect(g, 19, 21, 27, 22, 'W'); rect(g, 19, 23, 27, 23, 'd'); // a stub hanging on the far post
+  for (let k = 0; k < 3; k++) line(g, 9, 9 + k, 19, 13 + k, k < 2 ? 'W' : 'd'); // the loose plank, drifting crooked
+  for (const [x, y] of [[8, 19], [22, 31], [12, 24]]) rect(g, x, y, x + 2, y, 'f'); // ripples in the gaps
+  return g;
+}
+const JETTY_BROKEN = bake({ W: P.wood, d: '#2a160c', P: P.bark, p: '#c8a070', f: '#2e5a7a' }, jettyBroken());
 // locked: the Market, a mushroom stall boarded up
 function market() {
   const g = pg(70, 62);
@@ -4786,12 +4777,12 @@ function makeHaven() {
   // dawn lamps down the road: each night you see the dawn lights one more
   [[24.2, 24.8], [27.6, 24.8], [27.6, 26.6], [24.2, 28.6], [27.6, 28.6], [24.2, 30.4], [27.6, 30.4]].forEach(([x, y], i) => add(DAWN_LAMP[0], x, y, { show: 'road', place: 'dawn:' + i, box: [x * 16 - 2, y * 16 - 3, 4, 3], open: { frames: [DAWN_LAMP[1]], light: [x * 16, y * 16 - 17, 22, AMBERL] } }));
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
-    open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
-  // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
+  // the Pond: no gate or fence, just the shore and Pell's jetty, falling to bits until the Pond opens and fixed after.
+  // Reeds along the water's edge, none of them solid, so nothing invisible stands in your way.
+  for (const [x, y] of [[39.4, 11.2], [41.1, 10.9], [43.8, 11.3], [49.3, 11]]) add(REEDS, x, y, { solid: false });
   // (a float bobs at the end of the jetty when casts are waiting, a price tag hangs off the Market on a deal day,
   // and a fresh note gets pinned to the errand board)
-  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, cue: 'float', open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
+  add(JETTY_BROKEN, 47.2, 11.6, { station: 'locked', label: 'The Pond', place: 'pond', solid: false, cue: 'float', open: { frames: [JETTY], station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', cue: 'tag', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32], cue: 'note',
     open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
@@ -5040,6 +5031,7 @@ function mountHaven(root, ui, opt = {}) {
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
     enter: at => { if (opt.board) { const rp = world.props.find(q => q.station === 'records'); if (rp) rp.frames = [recordsArt(opt.board())]; } syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
+    moveTo: (tx, ty) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; focus = null; }, // dev only: put your bug somewhere
     focusOn: s => { if (!s) { focus = null; return; } if (Array.isArray(s)) { focus = [s[0] * 16, s[1] * 16]; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
     moveTo: (tx, ty, face) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; if (face) me.face = face; }, // tiles
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
@@ -5072,8 +5064,9 @@ function hollowOverview() {
 const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: TAPER, thatch: BUGS.beetle };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
-
+// a picture for each place the unlock reveals can show
 const PLACE_ART = { roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
+
 return { PLACE_ART, MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES, TROPHY, RELICS, BOOK, bookCSS, GLIM };
 })();
 /* ART:END */
@@ -6610,7 +6603,7 @@ function newsFor(who) {
   if (who === 'glim' && save.refund && !save.seen.refund) out.push(['refund', ["I pruned the tree while you were away. Weapons and bugs don't grow on it anymore. They turn up on their own now, the more nights you fly.", "So I've given you back the " + save.refund + " amber you'd put into those branches. You keep whatever they gave you. The new branches are better anyway, I grew them myself."]]);
   if (who === 'glim') save.wpn.news.forEach((ks, i) => { if (!save.seen['wpn' + i]) out.push(['wpn' + i, [wpnNews(ks, i)]]); });
   if (who === 'glim' && placeOpen('road') && !save.seen.road) out.push(['road', ["{name}! You beat one of the big ones. Three different moths told me, and they never agree on anything.", "So I've cleared the Old Road, down at the bottom of the Haven. There's a board there with errands on it, three new ones every day.", "Do them while you're out, come back, and the board pays you in amber. It's honest work, even if most of it's squashing things."]]);
-  if (who === 'pell' && placeOpen('pond') && !save.seen.pond) { out.push(['pond', ["...Oh, {name}. The pond gate's open. Glim finally found the key.", "It was in the pond. Course it was.", "Come fish with me. Every night you fly out leaves you three casts. I put a rod on the jetty for you."]]); pondState().fresh = false; }
+  if (who === 'pell' && placeOpen('pond') && !save.seen.pond) { out.push(['pond', ["...Oh, {name}. The jetty's fixed. Glim finally found the last plank.", "It was in the pond. Course it was.", "Come fish with me. Every night you fly out leaves you three casts. I put a rod on the jetty for you."]]); pondState().fresh = false; }
   return out;
 }
 // Glim, when a new batch of weapons has turned up in the meadow
@@ -6631,7 +6624,7 @@ const MEET = {
   shellby: ['meet:shellby', () => ["Well, hello. You're {name}, aren't you? Everyone's been talking about you, and I'd know, because usually the one doing the talking is me. I'm Shellby.",
     placeOpen('market') ? "That's my Market behind me. Have a look whenever you like, it's all paid in amber." : "That's my Market behind me. It's not open yet, the stock's late. Give it " + nightsTo(3) + " and it will be."]],
   pell: ['meet:pell', () => ["...Oh. Hi. You must be {name}. Glim said you'd find me eventually.", "I'm Pell. I fish here. For stars, the ones that fall in the water.",
-    placeOpen('pond') ? "The gate's open now, so come and fish whenever you like." : "The pond gate's locked at the moment. Glim lost the key. He says it'll be open after " + nightsTo(5) + ". I'm not in a hurry."]],
+    placeOpen('pond') ? "The jetty's fixed now, so come and fish whenever you like." : "The jetty's falling to bits at the moment. Glim's lost half the planks. He says it'll be fixed after " + nightsTo(5) + ". I'm not in a hurry."]],
 };
 function newsSteps(who) { const out = []; for (const [k, lines] of newsFor(who)) { save.seen[k] = 1; out.push(...lines); } persist(); return out; }
 
@@ -7497,6 +7490,10 @@ const DEV = [ // [name, args, what it does, run only, action(args) -> message]
   ['amber', '[n]', 'Add amber (1000 if you leave n out)', false, a => { save.amber += +a[0] || 1000; persist(); devRefresh(); return 'You have ' + num(save.amber) + ' amber.'; }],
   ['nights', 'n', 'Set how many nights you have flown (Market at 3, Pond at 5)', false, a => { const n = Math.max(0, +a[0] | 0); save.stats.runs = n; persist(); unlockCheck(); devRefresh(); return 'Nights flown: ' + n + '.'; }],
   ['dark', 'n', 'Open the Darkness up to level n and pick it', false, a => { const n = Math.max(0, Math.min(DARK.length, +a[0] | 0)); save.dark.max = Math.max(save.dark.max, n); save.dark.sel = n; if (n) save.won = true; persist(); unlockCheck(); devRefresh(); return 'Darkness ' + n + ' picked.'; }],
+  ['goto', 'place', 'Walk to a spot in the Haven: gate, tree, pond, market, road, roost, records, or tile x y', false, a => {
+    if (where !== 'haven' || !hollow) return '!Go to the Haven first.';
+    const S = { gate: [26, 17], tree: [9, 18], pond: [42.5, 15], market: [42, 34], road: [25.5, 30], roost: [10.4, 31], records: [34, 25.6], plaza: [26, 20] }, p = S[a[0]] || (a.length >= 2 && !isNaN(+a[0]) && !isNaN(+a[1]) ? [+a[0], +a[1]] : null);
+    if (!p) return '!Try /goto pond, or /goto 40 12 for a tile.'; hollow.moveTo(p[0], p[1]); return 'At ' + (S[a[0]] ? a[0] : p.join(', ')) + '.'; }],
   ['bossrush', '', 'Fly the dev boss rush: every boss in a row with a random build', false, () => { devAfter = () => startRush(); return 'Starting the boss rush.'; }],
   ['speed', 'x', 'Run the game at x speed, from 0.25 to 4', false, a => { devSpeed = Math.max(.25, Math.min(4, +a[0] || 1)); return 'Game speed ' + devSpeed + 'x.'; }],
   ['reset', 'yes', 'Wipe this browser\'s save and start over', false, a => { if (inRun()) return '!Leave the run first.'; if (a[0] !== 'yes') return '!Type /reset yes to wipe the save.'; for (const k of ['firefliers.save', 'firefliers.best', RUN_KEY]) localStorage.removeItem(k); persist = () => {}; location.reload(); return 'Wiping the save.'; }],
@@ -7516,7 +7513,7 @@ const DEV = [ // [name, args, what it does, run only, action(args) -> message]
   ['die', '', 'End the run with a death', true, () => { devAfter = () => die(); return 'Ouch.'; }],
 ];
 const slug = n => n.toLowerCase().replace(/[^a-z]/g, '');
-const DEV_ARGS = { weapon: () => Object.values(WEAPONS).map(w => slug(w.name)), boost: () => Object.values(PASSIVES).map(p => slug(p.name)), reset: () => ['yes'] };
+const DEV_ARGS = { goto: () => ['gate', 'tree', 'pond', 'market', 'road', 'roost', 'records', 'plaza'], weapon: () => Object.values(WEAPONS).map(w => slug(w.name)), boost: () => Object.values(PASSIVES).map(p => slug(p.name)), reset: () => ['yes'] };
 // the character a key types, by its place on the keyboard, so an input method can't turn it into something else
 function devChar(e) {
   const c = e.code || '';

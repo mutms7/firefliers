@@ -814,7 +814,8 @@ function bookCSS() {
   .bk-idx button[aria-current="true"]::after{content:"";position:absolute;right:-10px;top:50%;width:${5 * U}px;height:${7 * U}px;margin-top:${-3.5 * U}px;background:${t(BOOK.mark)};image-rendering:pixelated}
   .bk-book{position:relative;background:${t(BOOK.leather)};image-rendering:pixelated;border-style:solid;border-image:url(${uri(BOOK.cover)}) 8 / 24px round;padding:12px 12px 22px}
   .bk-book::after{content:"";position:absolute;left:24px;right:24px;bottom:8px;height:${9 * 1.5}px;background:url(${uri(BOOK.edge)}) 0 0/${4 * 1.5}px ${9 * 1.5}px repeat-x;image-rendering:pixelated}
-  .bk-rib{position:absolute;top:2px;left:calc(50% - ${3.5 * U}px);width:${7 * U}px;height:${46 * U}px;background:${t(BOOK.ribbon)};image-rendering:pixelated;z-index:3;pointer-events:none}
+  .bk-rib{position:absolute;top:2px;left:calc(50% - ${3.5 * U}px);width:${7 * U}px;height:${46 * U}px;background:${t(BOOK.ribbon)};image-rendering:pixelated;z-index:3;pointer-events:none;transition:transform .13s cubic-bezier(.2,.9,.3,1.25),opacity .13s}
+  .bk-rib.out{transform:translateY(-55%);opacity:0;transition:transform .13s ease-in,opacity .13s ease-in}
   .bk-spread{position:relative;display:grid;grid-template-columns:1fr 1fr;perspective:1800px;z-index:1}
   .bk-page{position:relative;background:#ecd6a8 ${t(BOOK.paper)};background-repeat:repeat;image-rendering:pixelated;color:var(--bk-ink);padding:18px 20px 30px;font-size:18px;line-height:1.25;overflow:hidden;min-height:470px}
   .bk-page::before,.bk-page::after{content:"";position:absolute;width:${8 * U}px;height:${8 * U}px;background:${t(BOOK.corner)};image-rendering:pixelated;opacity:.8}
@@ -927,18 +928,46 @@ function moonstone(f) {
 }
 const MOONSTONE = [0, 1].map(f => bake({ S: P.mossStone, B: P.stone, o: '#2a4a40', M: f ? '#c8fff2' : '#7fd6c2', r: '#3a6a5a', d: '#121a16', c: '#e8e0c8', f: '#ffd86a', F: '#fff3a0', m: '#4a7a46' }, moonstone(f)));
 
-// the Records board: your best runs and achievements, pinned up
-function records() {
-  const g = pg(56, 46);
-  rect(g, 6, 14, 9, 45, 'P'); rect(g, 46, 14, 49, 45, 'P');
-  polyFill(g, [[0, 9], [28, 0], [55, 9], [52, 12], [28, 4], [3, 12]], 'R');
-  rect(g, 3, 12, 52, 38, 'W'); for (const y of [19, 26, 33]) rect(g, 4, y, 51, y, 'd');
-  for (const [x, y, w, h] of [[7, 15, 12, 9], [22, 14, 10, 12], [35, 16, 13, 8], [9, 27, 14, 9], [27, 28, 9, 8], [39, 27, 9, 9]]) { rect(g, x, y, x + w, y + h, 'p'); for (let yy = y + 2; yy < y + h; yy += 2) rect(g, x + 2, yy, x + w - 2 - ((yy * 3) % 4), yy, 'l'); put(g, x + (w >> 1), y, 'n'); }
-  for (const [x, y] of [[24, 18], [44, 31], [14, 30]]) { put(g, x, y, 'y'); put(g, x - 1, y, 'Y'); put(g, x + 1, y, 'Y'); put(g, x, y - 1, 'Y'); put(g, x, y + 1, 'Y'); }
-  sprinkle(g, 'm', 'R', 10, 31);
+// the Records board: Wick's board, pinned with your real nights. d (from the game, all optional): times and wins of the
+// last eight runs, oldest first; best, your longest night in seconds; dawns; badges, the share of badges earned; runs.
+// Left sheet: a bar per night, gold if it saw the dawn, the newest marked with a red tick, mint dashes at six minutes
+// (the third boss). Right sheet: the longest night in digits and a sun per dawn (up to five). Below it a disc per eighth
+// of the badges, and a tally card of every run hanging underneath (five to a gate, thirty at most).
+const DIGITS = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
+function records(d = {}) {
+  const g = pg(64, 50), times = (d.times || []).slice(-8), wins = (d.wins || []).slice(-8);
+  rect(g, 7, 13, 10, 49, 'P'); rect(g, 53, 13, 56, 49, 'P'); // posts
+  polyFill(g, [[0, 9], [32, 0], [63, 9], [60, 12], [32, 4], [3, 12]], 'R'); sprinkle(g, 'm', 'R', 12, 31); // mossy roof
+  rect(g, 3, 12, 60, 41, 'W'); for (const y of [22, 30]) rect(g, 4, y, 59, y, 'd'); // backboard planks
+  // the chart
+  rect(g, 6, 14, 34, 39, 'p'); rect(g, 35, 15, 35, 40, 'd'); rect(g, 7, 40, 35, 40, 'd'); rect(g, 19, 13, 20, 14, 'n'); put(g, 19, 13, 'o');
+  rect(g, 9, 17, 9, 36, 'k'); rect(g, 9, 36, 32, 36, 'k'); put(g, 8, 18, 'k'); put(g, 8, 27, 'k');
+  const top = Math.max(420, ...times), hOf = t => Math.max(1, Math.round(t / top * 18));
+  const dawnY = 35 - hOf(360) + 1; for (let x = 10; x <= 32; x += 2) put(g, x, dawnY, 'g');
+  times.forEach((t, i) => {
+    const x = 11 + i * 3, h = hOf(t), y0 = 35 - h + 1, last = i === times.length - 1;
+    rect(g, x, y0, x + 1, 35, wins[i] ? 'Y' : last ? 'k' : 'b'); if (wins[i]) { put(g, x, y0, 'y'); put(g, x + 1, y0, 'y'); }
+    if (last) put(g, x, Math.max(15, y0 - 2), 'n'), put(g, x + 1, Math.max(15, y0 - 2), 'n');
+  });
+  // the longest night, and a sun for each dawn
+  rect(g, 38, 14, 58, 27, 'p'); rect(g, 59, 15, 59, 28, 'd'); rect(g, 39, 28, 59, 28, 'd'); rect(g, 47, 13, 48, 14, 'n'); put(g, 47, 13, 'o');
+  const b = Math.round(d.best || 0), str = Math.floor(b / 60) + ':' + String(b % 60).padStart(2, '0'), w = [...str].reduce((a, c) => a + (c === ':' ? 2 : 4), -1);
+  let x = Math.round(48.5 - w / 2);
+  for (const c of str) { if (c === ':') { put(g, x, 18, 'k'); put(g, x, 20, 'k'); x += 2; continue; } const m = DIGITS[c]; for (let k = 0; k < 15; k++) if (m[k] === '1') put(g, x + k % 3, 17 + Math.floor(k / 3), 'k'); x += 4; }
+  for (let i = 0; i < 5; i++) { const sx = 41 + i * 4, lit = i < (d.dawns || 0); put(g, sx + 1, 24, lit ? 'Y' : 'l'); if (lit) { put(g, sx, 24, 'y'); put(g, sx + 2, 24, 'y'); put(g, sx + 1, 23, 'y'); put(g, sx + 1, 25, 'y'); } }
+  // badges: one disc per eighth earned
+  const lit = Math.round((d.badges || 0) * 8);
+  for (let i = 0; i < 8; i++) { const cx = 41.5 + (i % 4) * 5, cy = 33.5 + Math.floor(i / 4) * 4; ell(g, cx, cy, 1.7, 1.7, i < lit ? 'Y' : 'e'); if (i < lit) put(g, Math.floor(cx) - 1, Math.floor(cy) - 1, 'y'); }
+  // the tally card
+  rect(g, 18, 42, 18, 43, 'k'); rect(g, 45, 42, 45, 43, 'k'); rect(g, 14, 44, 49, 48, 'p'); rect(g, 15, 49, 50, 49, 'd');
+  const n = Math.min(30, d.runs || 0);
+  for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), k = i % 5, x0 = 16 + grp * 6; if (k < 4) rect(g, x0 + k, 45, x0 + k, 47, 'k'); else line(g, x0 - 1, 47, x0 + 4, 45, 'k'); }
+  line(g, 60, 25, 62, 35, 'k'); put(g, 62, 36, 'o'); rect(g, 62, 37, 62, 41, 'Y'); put(g, 62, 42, 'p'); put(g, 62, 43, 'k'); // Wick's pencil, on a string
   return g;
 }
-const RECORDS = bake({ P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#8a7a68', n: '#e8604c', y: '#fff3a0', Y: '#f2c14e', m: '#4a7a46' }, records());
+const REC_PAL = { P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#a89a84', k: '#4a3022', n: '#e8604c', o: '#ffb0a0', y: '#fff3a0', Y: '#f2c14e', g: '#5fb8a4', e: '#2e2018', b: '#8a7058', m: '#4a7a46' };
+const recordsArt = d => bake(REC_PAL, records(d));
+const RECORDS = recordsArt();
 
 // the bestiary: a fat old book open on a wooden lectern beside Glim, with a stub of candle whose flame flickers (two frames)
 function lectern(f) {
@@ -957,30 +986,6 @@ function lectern(f) {
 }
 const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
 
-// locked: the Pond gate, chained shut
-function pondGate() {
-  const g = pg(76, 58);
-  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
-  rect(g, 18, 14, 57, 55, 'W'); for (let x = 20; x < 57; x += 4) rect(g, x, 15, x, 54, 'w'); rect(g, 37, 14, 38, 55, 'd');
-  for (const y of [20, 46]) rect(g, 18, y, 57, y + 2, 'i');
-  line(g, 18, 24, 57, 44, 'n'); line(g, 18, 44, 57, 24, 'n'); line(g, 18, 25, 57, 45, 'n');
-  rect(g, 33, 29, 42, 39, 'L'); rect(g, 35, 24, 40, 28, 'l'); rect(g, 36, 25, 39, 27, '.'); rect(g, 37, 33, 38, 36, 'k');
-  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
-  return g;
-}
-const POND_GATE = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46' }, pondGate());
-// open: the same pillars, the chains gone and both doors swung back against them
-function pondGateOpen() {
-  const g = pg(76, 58);
-  for (const x of [4, 58]) { rect(g, x, 10, x + 13, 57, 'S'); rect(g, x - 2, 4, x + 15, 9, 'R'); rect(g, x + 3, 0, x + 10, 3, 'R'); for (let y = 16; y < 56; y += 7) rect(g, x, y, x + 13, y, 's'); }
-  // each door, seen edge-on and swung inward, is a narrow slab beside its pillar
-  for (const x of [18, 52]) { rect(g, x, 16, x + 5, 55, 'W'); for (let y = 18; y < 55; y += 5) rect(g, x + 1, y, x + 4, y, 'w'); for (const y of [20, 46]) rect(g, x, y, x + 5, y + 2, 'i'); }
-  // a lantern now hangs in the open archway
-  rect(g, 24, 4, 51, 5, 'R'); line(g, 37, 6, 37, 9, 'k'); rect(g, 35, 10, 40, 10, 'L'); rect(g, 35, 11, 40, 15, 'y'); rect(g, 37, 11, 38, 15, 'L'); rect(g, 35, 16, 40, 16, 'L');
-  sprinkle(g, 'm', 'S', 30, 41); sprinkle(g, 'm', 'R', 16, 42);
-  return g;
-}
-const POND_GATE_OPEN = bake({ S: P.stone, s: '#262a32', R: P.mossStone, W: P.wood, w: '#43271a', d: '#1a0e08', i: '#3a3f48', n: '#7e848c', L: P.brass, l: '#a8701c', k: '#1a1208', m: '#4a7a46', y: '#fff3a0' }, pondGateOpen());
 // a short jetty out over the pond, with Pell's spare rod leaning on a post
 function jetty() {
   const g = pg(34, 46);
@@ -991,6 +996,21 @@ function jetty() {
   return g;
 }
 const JETTY = bake({ W: P.wood, d: '#2a160c', P: P.bark, r: '#8f5c36', k: '#1a1208', f: '#cfe8ff', B: P.stone, b: '#7e848c' }, jetty());
+// locked: the same jetty before anyone fixed it. One post has snapped, most of the deck has fallen in, and a loose plank
+// floats off the end. Water shows through the gaps, so it reads as broken rather than half drawn.
+function jettyBroken() {
+  const g = pg(34, 46);
+  rect(g, 5, 13, 7, 45, 'P'); rect(g, 5, 12, 7, 12, 'p'); // the left post, snapped short with a pale break
+  rect(g, 27, 3, 29, 45, 'P');
+  for (const y of [34, 38]) { rect(g, 6, y, 27, y + 2, 'W'); rect(g, 6, y + 3, 27, y + 3, 'd'); } // two planks still nailed on by the shore
+  rect(g, 6, 42, 27, 43, 'W'); for (const x of [12, 21]) rect(g, x, 34, x, 43, 'd');
+  rect(g, 6, 27, 17, 29, 'W'); rect(g, 6, 30, 17, 30, 'd'); put(g, 17, 27, '.'); // half a plank, broken off ragged
+  rect(g, 19, 21, 27, 22, 'W'); rect(g, 19, 23, 27, 23, 'd'); // a stub hanging on the far post
+  for (let k = 0; k < 3; k++) line(g, 9, 9 + k, 19, 13 + k, k < 2 ? 'W' : 'd'); // the loose plank, drifting crooked
+  for (const [x, y] of [[8, 19], [22, 31], [12, 24]]) rect(g, x, y, x + 2, y, 'f'); // ripples in the gaps
+  return g;
+}
+const JETTY_BROKEN = bake({ W: P.wood, d: '#2a160c', P: P.bark, p: '#c8a070', f: '#2e5a7a' }, jettyBroken());
 // locked: the Market, a mushroom stall boarded up
 function market() {
   const g = pg(70, 62);
@@ -1102,7 +1122,7 @@ const TREE = [
   ['wings', 'wing', 'wings', 'Quick Wings', 'Dash recharges in 1.35s, not 1.6s', 50, 0, -1.3, ['first']],
   ['ember', 'wing', 'ember', 'Ember Dash', 'Dashes leave fire for 2.2s', 145, -.6, -2.5, ['wings']],
   ['trail', 'wing', 'trail', 'Long Trail', 'Start with 5 fireflies, not 3', 85, .7, -2.5, ['wings']],
-  ['kindle', 'wing', 'kindle', 'Kindling', 'A flare that catches 5+ enemies reloads your weapons', 180, .1, -3.6, ['ember', 'trail']],
+  ['kindle', 'wing', 'kindle', 'Kindling', 'Catch 5+ enemies in a ring to reload your weapons', 180, .1, -3.6, ['ember', 'trail']],
   ['double', 'wing', 'double', 'Double Dash', '2 dash charges', 240, -.8, -4.6, ['kindle']],
   ['swarm', 'wing', 'swarm', 'Trail Shots', 'Up to 5 fireflies shoot every 1.6s', 380, .8, -4.8, ['kindle']],
   ['bearers', 'wing', 'bearers', 'Lantern Bearers', '+1% damage per firefly paid to a shrine', 95, 1, -1.6, ['wings', 'shell']],
@@ -1161,6 +1181,62 @@ function treeArt(state) {
 // (the Lantern Gate and the Moonstone) shares the plaza, so there's one obvious place to go to fly out.
 // Places that aren't built yet are paths fading into soft mist at the edges of the map.
 const WARM = [255, 200, 110], AMBERL = [255, 170, 60], MINT = [127, 214, 194], ROSE = [255, 150, 170];
+// Overlapping crowns with a cool shadow layer, lit leaf tips and hanging vines.
+// Bake the whole fringe once onto the ground so it stays behind the player.
+function paintWoods(c, w, h) {
+  reseed(641);
+  const deep = ['#040e10', '#071918', '#0b2420', '#12352c', '#215040'];
+  const moss = ['#071812', '#10291a', '#1d432a', '#35623a', '#558650'];
+  const crown = i => {
+    const g = pg(52, 40);
+    ell(g, 26, 16, 20, 10, 'L');
+    for (let j = 0; j < 14; j++) {
+      const a = TAU * j / 14, r = 5 + rnd() * 6;
+      ell(g, 26 + Math.cos(a) * 16, 16 + Math.sin(a) * 8, r, r * .76, j < 7 ? 'L' : 'M');
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = 6 + (rnd() * 39 | 0), end = 25 + (rnd() * 14 | 0);
+      for (let y = 21; y < end; y++) if (g[y][x] === '.') {
+        put(g, x, y, 'v');
+        if (y % 3 === 0) put(g, x + (y % 2 ? 1 : -1), y, 'l');
+      }
+    }
+    for (let j = 0; j < 80; j++) {
+      const x = rnd() * 52 | 0, y = rnd() * 30 | 0;
+      if ('LM'.includes(g[y][x])) { put(g, x, y, 'd'); if (j % 3 === 0) put(g, x + 1, y - 1, 'l'); }
+    }
+    const leaves = i % 2 ? moss : deep;
+    return bake({ L: deep, M: leaves, v: '#16412c', l: leaves[4], d: leaves[1] }, g, '#050d0c');
+  };
+  const crowns = Array.from({ length: 8 }, (_, i) => crown(i));
+  // Keep the stone path through the south edge open.
+  c.fillStyle = '#061411';
+  c.fillRect(0, 0, w, 20);
+  c.fillRect(0, h - 16, 382, 16);
+  c.fillRect(450, h - 16, w - 450, 16);
+  const draw = (img, x, y) => c.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+  const foliage = (x, y) => draw(crowns[rnd() * crowns.length | 0], x, y);
+  const floor = (x, y) => draw(rnd() < .72 ? FERN : GLOW_SHROOMS[rnd() * 3 | 0], x, y);
+  for (let x = 0; x < w + 25; x += 24 + rnd() * 22) {
+    draw(TREES[rnd() * 3 | 0], x, 5 + rnd() * 12);
+    if (x < 570) floor(x + 8, 42 + rnd() * 9);
+  }
+  for (let x = 0; x < w + 20; x += 15 + rnd() * 14) {
+    foliage(x, 14 + 6 * Math.sin(x / 32) + rnd() * 8);
+    if (x < 365 || x > 466) foliage(x, h - 10 - rnd() * 9);
+  }
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? w : 0;
+    for (let y = 20; y < h + 30; y += 31 + rnd() * 26) {
+      draw(TREES[rnd() * 3 | 0], edge + side * (9 + rnd() * 9), y);
+      if (side > 0 || y > 180) floor(edge + side * 32, y + 18);
+    }
+    for (let y = 0; y < h + 30; y += 12 + rnd() * 12) {
+      foliage(edge + side * (9 + 8 * Math.sin(y / 41) + rnd() * 9), y);
+    }
+  }
+  for (let x = 26; x < w; x += 20 + rnd() * 32) if (x < 366 || x > 466) floor(x, h - 34 + rnd() * 9);
+}
 function makeHaven() {
   const TW = 52, TH = 34, W = TW * 16, H = TH * 16;
   reseed(4242);
@@ -1179,6 +1255,7 @@ function makeHaven() {
   const gc = ground.getContext('2d');
   for (let i = 0; i < 70; i++) { const x = 40 + rnd() * (W - 80), y = 56 + rnd() * (H - 100), t = T[(y / 16) | 0][(x / 16) | 0]; if (t === 'g') gc.drawImage(rnd() < .75 ? FLOWERS[(rnd() * 3) | 0] : GLOW_SHROOMS[(rnd() * 3) | 0], x | 0, y | 0); }
   for (const [x, y] of [[38, 5], [41, 7], [45, 4], [47, 8], [43, 9]]) gc.drawImage(LILY, x * 16, y * 16);
+  paintWoods(gc, W, H);
   // things that stand up: a picture, a position (its feet), an optional solid footprint, station and light
   const props = [];
   const add = (frames, fx, fy, o = {}) => { frames = Array.isArray(frames) ? frames : [frames]; const w = frames[0].width, h = frames[0].height; const p = { frames, x: Math.round(fx * 16 - w / 2), y: Math.round(fy * 16 - h), w, h, foot: fy * 16, ms: o.ms || 400, ...o }; if (o.solid !== false) p.box = o.box || [p.x + w * .2, p.foot - 7, w * .6, 7]; props.push(p); return p; };
@@ -1192,7 +1269,7 @@ function makeHaven() {
   // Market, Wick waiting at the gate with news of a new best, Pell asleep at his post. Each resident has one prop per spot,
   // and only the one at tonight's spot shows (opt.spot(who) says which).
   const NPC = { glim: [GLIM, 500, AMBERL, [0, 1, 0, 0]], wick: [WICK, 260, [255, 225, 130]], pell: [PELL, 700, MINT], shellby: [SHELLBY, 600, WARM], taper: [TAPER, 320, [150, 200, 255]], thatch: [BUGS.beetle, 520, WARM] };
-  const NPC_SHOW = { wick: 'meet:wick', pell: 'meet:pell', shellby: 'market', taper: 'taper', thatch: 'market' }, NPC_LABEL = { glim: 'Glim', wick: 'Wick', pell: 'Pell', shellby: 'Shellby', taper: 'Taper', thatch: 'Thatch' };
+  const NPC_SHOW = { wick: 'meet:wick', pell: 'meet:pell', shellby: 'meet:shellby', taper: 'taper', thatch: 'market' }, NPC_LABEL = { glim: 'Glim', wick: 'Wick', pell: 'Pell', shellby: 'Shellby', taper: 'Taper', thatch: 'Thatch' };
   const resident = (who, spot, fx, fy, o = {}) => { const [frames, ms, col, anim] = NPC[who]; return add(o.frames || frames, fx, fy, { ms, station: 'npc', npc: who, spot, show: NPC_SHOW[who], label: 'Talk to ' + NPC_LABEL[who], anim: o.frames ? undefined : anim, light: [fx * 16, fy * 16 - 12, who === 'glim' && spot === 'home' ? 28 : 26, col], ...o }); };
   // where each of them stands for each kind of night: home, or the place tonight's conversation happens
   const SPOTS = {
@@ -1216,12 +1293,12 @@ function makeHaven() {
   // dawn lamps down the road: each night you see the dawn lights one more
   [[24.2, 24.8], [27.6, 24.8], [27.6, 26.6], [24.2, 28.6], [27.6, 28.6], [24.2, 30.4], [27.6, 30.4]].forEach(([x, y], i) => add(DAWN_LAMP[0], x, y, { show: 'road', place: 'dawn:' + i, box: [x * 16 - 2, y * 16 - 3, 4, 3], open: { frames: [DAWN_LAMP[1]], light: [x * 16, y * 16 - 17, 22, AMBERL] } }));
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
-    open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
-  // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
+  // the Pond: no gate or fence, just the shore and Pell's jetty, falling to bits until the Pond opens and fixed after.
+  // Reeds along the water's edge, none of them solid, so nothing invisible stands in your way.
+  for (const [x, y] of [[39.4, 11.2], [41.1, 10.9], [43.8, 11.3], [49.3, 11]]) add(REEDS, x, y, { solid: false });
   // (a float bobs at the end of the jetty when casts are waiting, a price tag hangs off the Market on a deal day,
   // and a fresh note gets pinned to the errand board)
-  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, cue: 'float', open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
+  add(JETTY_BROKEN, 47.2, 11.6, { station: 'locked', label: 'The Pond', place: 'pond', solid: false, cue: 'float', open: { frames: [JETTY], station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', cue: 'tag', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32], cue: 'note',
     open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
@@ -1234,8 +1311,8 @@ function makeHaven() {
   const solidTile = (tx, ty) => { const t = T[ty] && T[ty][tx]; return t === undefined || t === 'R' || t === 'F' || t === 'w'; };
   const blocked = (x, y) => { if (y > (TH - 2.4) * 16 || solidTile(Math.floor(x / 16), Math.floor(y / 16))) return true; for (const p of props) if (!p.hidden) for (const b of p.boxes || (p.box ? [p.box] : [])) { const [bx, by, bw, bh] = b; if (x >= bx && x <= bx + bw && y >= by && y <= by + bh) return true; } return false; };
   // mist over the unbuilt places: [x, y, w, h] in tiles, and which place it hides
-  // and over the corners nobody has moved into yet: Wick's clearing, the Roost and Pell's bit of shore
-  const mist = [[39, 2, 13, 11, 'pond'], [38, 26, 14, 8, 'market'], [22, 31, 8, 3, 'road'], [31, 20, 8, 7, 'meet:wick'], [3, 24, 13, 8, 'roost'], [32, 8, 6, 5, 'meet:pell']].map(([x, y, w, h, k]) => [x * 16, y * 16, w * 16, h * 16, k]);
+  // and over the Roost until there's a second bug to sleep in it
+  const mist = [[39, 2, 13, 11, 'pond'], [38, 26, 14, 8, 'market'], [22, 31, 8, 3, 'road'], [3, 24, 13, 8, 'roost']].map(([x, y, w, h, k]) => [x * 16, y * 16, w * 16, h * 16, k]);
   return { W, H, ground, props, blocked, mist, spawn: [26 * 16, 19.6 * 16], seat: [33.5 * 16, 11.4 * 16], pondPlay: [37.6 * 16, 6.6 * 16] };
 }
 
@@ -1266,6 +1343,7 @@ const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px
 // opt.placeOpen(key): has the Market, Pond or Old Road opened. opt.news(p): does this resident or board have something new (shows a "!").
 // opt.spot(who): where a resident stands tonight ('home' unless the game says otherwise). opt.chat(): the line someone is
 // saying out loud right now, { who, text, t }, drawn as a speech bubble over their head.
+// opt.board(): what Wick has pinned up on the Records board (see records() in big.js), redrawn each time you come in.
 // opt.look(): what you're wearing, { hat, trail }. ui.lifted(key): the mist over a newly opened place has finished lifting.
 function mountHaven(root, ui, opt = {}) {
   const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({})), spotOf = opt.spot || (() => 'home');
@@ -1347,7 +1425,7 @@ function mountHaven(root, ui, opt = {}) {
     ui.prompt(near && !paused ? near : null);
     if (ui.tick) ui.tick(dt);
     // camera: follows you, or glides to whatever Glim is pointing at
-    const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH, (focus ? focus[1] : me.y - 10) - VH / 2));
+    const tx = Math.max(0, Math.min(world.W - VW, (focus ? focus[0] : me.x) - VW / 2)), ty = Math.max(0, Math.min(world.H - VH + (focus ? VH * .3 : 0), focus ? focus[1] - VH * .38 : me.y - 10 - VH / 2)); // a talk box covers the bottom of the screen, so whatever Glim points at sits higher up
     if (!cam || still) cam = [tx, ty]; else { const k = 1 - Math.exp(-dt * (focus ? 3 : 10)); cam[0] += (tx - cam[0]) * k; cam[1] += (ty - cam[1]) * k; }
     const cx = Math.round(cam[0]), cy = Math.round(cam[1]);
     bc.setTransform(1, 0, 0, 1, 0, 0); bc.fillStyle = '#06090a'; bc.fillRect(0, 0, VW, VH);
@@ -1468,8 +1546,10 @@ function mountHaven(root, ui, opt = {}) {
   const stationAt = s => world.props.find(p => p.npc === s && !p.hidden) || world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
-    enter: at => { syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
-    focusOn: s => { if (!s) { focus = null; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
+    enter: at => { if (opt.board) { const rp = world.props.find(q => q.station === 'records'); if (rp) rp.frames = [recordsArt(opt.board())]; } syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
+    moveTo: (tx, ty) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; focus = null; }, // dev only: put your bug somewhere
+    focusOn: s => { if (!s) { focus = null; return; } if (Array.isArray(s)) { focus = [s[0] * 16, s[1] * 16]; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
+    moveTo: (tx, ty, face) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; if (face) me.face = face; }, // tiles
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
     sit: () => { frog = null; frogDone = false; me.x = world.seat[0]; me.y = world.seat[1]; me.face = 1; me.sitting = .001; me.trail = []; focus = [world.pondPlay[0] - 20, world.pondPlay[1] + 30]; flies = Array.from({ length: 7 }, (_, i) => ({ p: (i >> 1) * 2.1, o: i * 1.3, s: 1.6 + (i % 3) * .5, r: 6 + (i % 2) * 6 + (i % 3) * 2, x: world.pondPlay[0], y: world.pondPlay[1], gone: 0 })); if (ui.rest) ui.rest(true); },
     get sitting() { return !!me.sitting; },
@@ -1500,6 +1580,8 @@ function hollowOverview() {
 const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: TAPER, thatch: BUGS.beetle };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
+// a picture for each place the unlock reveals can show
+const PLACE_ART = { roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
 
 // the game's own enemy sprites, for the run mock
 const pgRows = rows, pgEll = ell, pgLine = line, pgMirror = mirror;
@@ -1797,7 +1879,7 @@ function TreeView(host) {
   card(g, BIG_SHROOMS, 4, 'The Roost', 'Choose your bug.', { ms: 900 });
   card(g, MOONSTONE, 4, 'Moonstone', 'Daily run.', { ms: 900 });
   card(g, [RECORDS], 4, 'Records', 'Your best runs.');
-  card(g, [POND_GATE], 3, 'Pond gate', 'Locked: new modes.');
+  card(g, [JETTY_BROKEN], 3, 'Old jetty', 'Locked: the Pond.');
   card(g, [MARKET], 3, 'Market', 'Locked: a second shop.');
   const s = grid('scenery'); card(s, TREES, 3, 'Trees', '', { ms: 900 }); card(s, BIG_LAMP, 4, 'Lamp', '', { ms: 300 }); card(s, [FERN], 4, 'Fern', ''); card(s, [SHROOM_PATCH], 4, 'Glow mushrooms', '');
   const patch = arr => [0, 1].map(f => px(48, 48, pc => { reseed(13 + f); for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) pc.drawImage(arr === HUB_TILES.water || arr === HUB_TILES.shore ? arr[f] : arr[(rnd() * arr.length) | 0], x * 16, y * 16); }));

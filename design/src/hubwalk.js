@@ -115,12 +115,12 @@ function makeHaven() {
   // dawn lamps down the road: each night you see the dawn lights one more
   [[24.2, 24.8], [27.6, 24.8], [27.6, 26.6], [24.2, 28.6], [27.6, 28.6], [24.2, 30.4], [27.6, 30.4]].forEach(([x, y], i) => add(DAWN_LAMP[0], x, y, { show: 'road', place: 'dawn:' + i, box: [x * 16 - 2, y * 16 - 3, 4, 3], open: { frames: [DAWN_LAMP[1]], light: [x * 16, y * 16 - 17, 22, AMBERL] } }));
   // the places that aren't built yet, with their neighbours waiting outside
-  add(POND_GATE, 42.5, 13.6, { station: 'locked', label: 'The Pond', place: 'pond', box: [38 * 16, 12.6 * 16, 12 * 16, 16],
-    open: { frames: [POND_GATE_OPEN], station: null, box: null, boxes: [[38 * 16, 12.6 * 16, 42.5 * 16 - 15 - 38 * 16, 16], [42.5 * 16 + 13, 12.6 * 16, 50 * 16 - 42.5 * 16 - 13, 16]], light: [42.5 * 16, 12 * 16, 30, WARM] } });
-  // past the gate, on the shore strip: the jetty. It only shows once the Pond is open.
+  // the Pond: no gate or fence, just the shore and Pell's jetty, falling to bits until the Pond opens and fixed after.
+  // Reeds along the water's edge, none of them solid, so nothing invisible stands in your way.
+  for (const [x, y] of [[39.4, 11.2], [41.1, 10.9], [43.8, 11.3], [49.3, 11]]) add(REEDS, x, y, { solid: false });
   // (a float bobs at the end of the jetty when casts are waiting, a price tag hangs off the Market on a deal day,
   // and a fresh note gets pinned to the errand board)
-  add(JETTY, 47.2, 11.6, { place: 'pond', hidden: true, solid: false, cue: 'float', open: { hidden: false, station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
+  add(JETTY_BROKEN, 47.2, 11.6, { station: 'locked', label: 'The Pond', place: 'pond', solid: false, cue: 'float', open: { frames: [JETTY], station: 'pond', label: 'Fish for stars', light: [47.2 * 16, 9.6 * 16, 36, MINT] } });
   add(MARKET, 42, 31.6, { station: 'locked', label: 'The Market', place: 'market', cue: 'tag', open: { frames: MARKET_OPEN, ms: 600, station: 'market', label: "Shellby's Market", light: [42 * 16, 28.4 * 16, 54, WARM] } });
   add(SOON_BOARD, 25.5, 31.8, { station: 'locked', label: 'The Old Road', place: 'road', box: [24 * 16, 32 * 16, 4 * 16, 32], cue: 'note',
     open: { frames: [ERRAND_BOARD], station: 'road', label: 'Errand board', light: [25.9 * 16, 30.6 * 16, 40, WARM] } });
@@ -369,6 +369,7 @@ function mountHaven(root, ui, opt = {}) {
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
     enter: at => { if (opt.board) { const rp = world.props.find(q => q.station === 'records'); if (rp) rp.frames = [recordsArt(opt.board())]; } syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
+    moveTo: (tx, ty) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; focus = null; }, // dev only: put your bug somewhere
     focusOn: s => { if (!s) { focus = null; return; } if (Array.isArray(s)) { focus = [s[0] * 16, s[1] * 16]; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
     moveTo: (tx, ty, face) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; if (face) me.face = face; }, // tiles
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
@@ -401,3 +402,5 @@ function hollowOverview() {
 const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: TAPER, thatch: BUGS.beetle };
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
+// a picture for each place the unlock reveals can show
+const PLACE_ART = { roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
