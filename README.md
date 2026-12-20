@@ -103,7 +103,7 @@ The daily challenge works without a server. The day's bug, upgrade offers, and e
 
 For tuning balance, `window.__glow` exposes the game state and an `update(dt)` step function, which lets you run fast simulated playtests from the browser console. Those bots are useful for catching errors and big balance swings, but they aren't a substitute for real people playing.
 
-For testing by hand, type `/devmode` anywhere in the game (it's remembered in that browser only). After that, `/` or the DEV tag in the corner opens a command line: `/unlockall`, `/reveals`, `/amber`, `/nights`, `/dark`, `/bossrush`, `/speed` and `/reset yes` work anywhere, and `/levelup`, `/weapon`, `/boost`, `/evolve`, `/god`, `/heal`, `/clear`, `/boss`, `/time`, `/fireflies`, `/win` and `/die` work during a run. Typing `/devmode` again turns it off.
+For testing by hand, type `devmode` anywhere in the game outside a text box (it's remembered in that browser only). A small command line then sits in the bottom-left corner: `/` starts a command, Tab completes it and cycles through matches, the arrow keys bring back earlier commands, and Enter runs it. Keys are read by their place on the keyboard, so it works with an input method like Pinyin switched on. The commands: `/unlockall`, `/reveals`, `/amber`, `/nights`, `/dark`, `/bossrush`, `/speed` and `/reset yes` work anywhere, and `/levelup`, `/weapon`, `/boost`, `/evolve`, `/god`, `/heal`, `/clear`, `/boss`, `/time`, `/fireflies`, `/win` and `/die` work during a run. `/devmode` turns it off.
 
 ## What's next
 

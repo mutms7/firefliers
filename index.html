@@ -55,18 +55,19 @@
   @keyframes unlBlink{50%{color:var(--gold)}}
   @keyframes unlSweep{0%{translate:-100% 0}60%,100%{translate:100% 0}}
   @media (prefers-reduced-motion:reduce){.havenBtn.unlocks,.havenBtn.unlocks .hv-t,.havenBtn.unlocks::after{animation:none}.havenBtn.unlocks{box-shadow:0 4px 0 #000b,0 0 36px 4px rgba(255,184,58,.75)}}
-  /* dev mode: type /devmode anywhere to turn it on or off */
-  #devTag{position:fixed;left:8px;bottom:8px;z-index:11;padding:2px 10px;font:18px var(--px);letter-spacing:.12em;color:#0b0f0f;background:#7fd6c2;border:0;box-shadow:0 3px 0 #000;cursor:pointer}
-  #devTag.hidden,#dev.hidden{display:none}
-  #dev{position:fixed;inset:0;z-index:12;display:flex;justify-content:center;align-items:flex-start;padding-top:8vh;background:rgba(2,4,4,.55)}
-  .dev-box{width:min(620px,94vw);max-height:80vh;display:flex;flex-direction:column;background:#0d1112;border:2px solid #7fd6c2;box-shadow:0 6px 0 #000,0 0 40px -10px #7fd6c2}
-  .dev-in{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #283030}.dev-in b{color:#7fd6c2;font-weight:400;font-size:22px}
-  #devCmd{flex:1;background:transparent;border:0;outline:none;color:var(--ink);font:24px var(--px);caret-color:#7fd6c2}
-  #devOut{padding:6px 14px;font-size:20px;color:#7fd6c2;min-height:0}#devOut:empty{display:none}#devOut.bad{color:#e8604c}
-  .dev-list{overflow:auto;padding:4px 0 8px}
-  .dev-list h4{margin:8px 14px 2px;font-weight:400;font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
-  .dev-list button{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:12px;width:100%;padding:3px 14px;background:none;border:0;text-align:left;font:20px var(--px);color:var(--ink);cursor:pointer}
-  .dev-list button:hover,.dev-list button.sel{background:rgba(127,214,194,.12)}.dev-list button span{color:var(--dim)}.dev-list button.off{opacity:.4}
+  /* dev mode: type devmode anywhere to turn it on. A command line sits in the bottom-left corner while it's on. */
+  #devBar{position:fixed;left:8px;bottom:8px;z-index:12;width:min(600px,calc(100vw - 16px));display:flex;flex-direction:column;pointer-events:none;font:20px var(--px)}
+  #devBar.hidden{display:none}
+  .db-sug{pointer-events:auto;max-height:48vh;overflow:auto;background:#0b0f0f;border:2px solid #7fd6c2;border-bottom:0;padding:4px 0}.db-sug:empty{display:none}
+  .db-sug button{display:grid;grid-template-columns:minmax(170px,auto) 1fr;gap:12px;width:100%;padding:1px 12px;background:none;border:0;text-align:left;font:19px var(--px);color:var(--ink);cursor:pointer}
+  .db-sug button span{color:var(--dim)}.db-sug button.sel,.db-sug button:hover{background:rgba(127,214,194,.16)}.db-sug button.off{opacity:.4}
+  .db-line{pointer-events:auto;align-self:flex-start;display:flex;align-items:center;gap:10px;min-width:260px;max-width:100%;padding:4px 12px 4px 4px;background:#0b0f0fe8;border:2px solid #7fd6c2;box-shadow:0 3px 0 #000;cursor:text}
+  #devBar.typing .db-line{align-self:stretch}
+  .db-tag{padding:0 8px;background:#7fd6c2;color:#0b0f0f;letter-spacing:.12em}
+  .db-body{flex:1;white-space:pre;overflow:hidden;text-overflow:ellipsis;color:var(--dim)}.db-body .ok{color:#7fd6c2}.db-body .bad{color:#e8604c}
+  .db-in{color:var(--ink)}.db-ghost{color:#5d6563}
+  .db-caret{display:inline-block;width:9px;height:18px;margin:0 1px -3px;background:#7fd6c2;animation:dbBlink 1s steps(1) infinite}
+  @keyframes dbBlink{50%{opacity:0}}
   /* the unlock reveal: one big moment per new thing, in the Haven */
   #unl{position:fixed;inset:0;z-index:9;display:grid;place-items:center;overflow:hidden;cursor:pointer;touch-action:manipulation;
     background:radial-gradient(ellipse at 50% 42%,rgba(18,26,22,.86),rgba(2,4,4,.97) 72%);animation:unlFade .35s ease-out}
@@ -470,8 +471,7 @@
 </div>
 <button id="dashBtn" class="hidden" aria-label="Dash">DASH</button>
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
-<button id="devTag" class="hidden" aria-label="Open dev commands">DEV</button>
-<div id="dev" class="hidden" role="dialog" aria-label="Dev commands"><div class="dev-box"><div class="dev-in"><b>&gt;</b><input id="devCmd" autocomplete="off" spellcheck="false" aria-label="Command"></div><div id="devOut" role="status"></div><div class="dev-list" id="devList"></div></div></div>
+<div id="devBar" class="hidden" role="status" aria-live="polite"><div class="db-sug" id="devSug"></div><div class="db-line" id="devLine"><b class="db-tag">DEV</b><span class="db-body" id="devBody"></span></div></div>
 <div id="unl" class="hidden" role="dialog" aria-modal="true" aria-labelledby="unlName" aria-describedby="unlDesc">
   <canvas id="unlFx"></canvas><div class="unl-rays"></div><div class="unl-glow"></div><div class="unl-flash"></div><div class="unl-ring"></div>
   <div class="unl-card" aria-live="polite"><div class="unl-kick" id="unlKick"></div><div class="unl-art" id="unlArt"></div><h2 id="unlName"></h2><p class="unl-desc" id="unlDesc"></p><div class="unl-more" id="unlMore"></div>
@@ -7470,15 +7470,19 @@ function rushFinish(win) {
   if (win) sfx('win');
 }
 /* ---------- dev mode ----------
-   Type /devmode anywhere (outside a text box) to turn it on or off. It's remembered in this browser only, apart from the save.
-   While it's on, / or the DEV tag opens a command line with everything below. Commands marked run only work during a run. */
-let devSpeed = 1, devOn = localStorage.getItem('firefliers.dev') === '1', devBuf = '', devBufT = 0, devHeld = false;
+   Type devmode anywhere outside a text box (with or without a / in front) to turn it on. It's remembered in this browser only,
+   apart from the save. While it's on, a small command line sits in the bottom-left corner: / starts a command, Tab completes it
+   (press again to go through the matches), the up and down arrows bring back earlier commands, Enter runs it and Esc cancels.
+   Keys are read by where they are on the keyboard (e.code), like the rest of the game, so an input method such as Pinyin
+   being switched on doesn't get in the way. Commands marked as run-only work during a run, which pauses while you type. */
+let devSpeed = 1, devOn = localStorage.getItem('firefliers.dev') === '1', devHold = '', devHoldT = 0, devRoll = '', devHeld = false;
+let devLine = null, devMsg = null, devMsgT = 0, devTab = null, devHist = [], devHistI = -1, devAfter = null;
 const inRun = () => ['play', 'levelup', 'pause', 'devpause'].includes(state) && !!run;
 const findOne = (q, table) => { q = (q || '').toLowerCase().replace(/[^a-z]/g, ''); if (!q) return null; const ks = Object.keys(table);
   return ks.find(k => k === q) || ks.find(k => table[k].name.toLowerCase().replace(/[^a-z]/g, '') === q) || ks.find(k => table[k].name.toLowerCase().replace(/[^a-z]/g, '').startsWith(q)) || ks.find(k => table[k].name.toLowerCase().replace(/[^a-z]/g, '').includes(q)) || null; };
 const devRefresh = () => { if (where === 'menu' && state === 'menu') buildStart(); else if (where === 'haven' && hollow) hubRefresh(); };
 const DEV = [ // [name, args, what it does, run only, action(args) -> message]
-  ['help', '', 'List every command', false, () => 'Click a command or type it. Esc closes this.'],
+  ['help', '', 'List every command', false, () => { devAfter = () => devOpen('/'); return ''; }],
   ['unlockall', '', 'Unlock every weapon, bug, place, mode and Darkness level', false, () => {
     const w = save.wpn; for (const k of ARMORY) { if (!w.got.includes(k)) w.got.push(k); w.seen[k] = Math.max(SEEN_N, w.seen[k] || 0); } w.batch = BATCHES.length - 1;
     save.unlocked.moth = save.unlocked.beetle = true; save.stats.runs = Math.max(save.stats.runs, 5);
@@ -7511,57 +7515,100 @@ const DEV = [ // [name, args, what it does, run only, action(args) -> message]
   ['win', '', 'See the dawn right now', true, () => { if (rush) return '!Not in the boss rush.'; devAfter = () => { won = true; finish(true); }; return 'Dawn breaks.'; }],
   ['die', '', 'End the run with a death', true, () => { devAfter = () => die(); return 'Ouch.'; }],
 ];
-let devAfter = null, devSel = -1;
-function devToggle(on) {
-  devOn = on; if (on) localStorage.setItem('firefliers.dev', '1'); else localStorage.removeItem('firefliers.dev');
-  $('devTag').classList.toggle('hidden', !on); if (!on) { devClose(); devSpeed = 1; godMode = false; }
+const slug = n => n.toLowerCase().replace(/[^a-z]/g, '');
+const DEV_ARGS = { weapon: () => Object.values(WEAPONS).map(w => slug(w.name)), boost: () => Object.values(PASSIVES).map(p => slug(p.name)), reset: () => ['yes'] };
+// the character a key types, by its place on the keyboard, so an input method can't turn it into something else
+function devChar(e) {
+  const c = e.code || '';
+  if (/^Key[A-Z]$/.test(c)) return c[3].toLowerCase();
+  if (/^(Digit|Numpad)[0-9]$/.test(c)) return c.slice(-1);
+  const m = { Slash: '/', NumpadDivide: '/', IntlRo: '/', Space: ' ', Period: '.', NumpadDecimal: '.', Semicolon: ':', Minus: '-' }[c];
+  if (m) return m;
+  return e.key && e.key.length === 1 ? e.key.toLowerCase() : '';
 }
-function devList(q) {
-  q = (q || '').replace(/^\//, '').split(' ')[0].toLowerCase();
-  const rows = DEV.filter(d => d[0].startsWith(q)), run = inRun(), row = d => '<button data-c="' + d[0] + '" class="' + (d[3] && !run ? 'off' : '') + '"><b>/' + d[0] + (d[1] ? ' ' + d[1] : '') + '</b><span>' + d[2] + '</span></button>';
-  const any = rows.filter(d => !d[3]), ru = rows.filter(d => d[3]);
-  $('devList').innerHTML = (any.length ? '<h4>Anywhere</h4>' + any.map(row).join('') : '') + (ru.length ? '<h4>In a run</h4>' + ru.map(row).join('') : '');
-  devSel = -1;
-  for (const b of $('devList').querySelectorAll('[data-c]')) b.onclick = () => { const d = DEV.find(x => x[0] === b.dataset.c); const inp = $('devCmd'); if (d[1] && !/^\[/.test(d[1])) { inp.value = '/' + d[0] + ' '; inp.focus(); devList(inp.value); } else devRun('/' + d[0]); };
+// what the line could become: commands while you're typing the name, then names for /weapon and /boost
+function devCands(line) {
+  const m = /^\/(\S*)(\s+(.*))?$/.exec(line); if (!m) return [];
+  if (m[2] === undefined) return DEV.filter(d => d[0].startsWith(m[1])).map(d => '/' + d[0] + (d[1] ? ' ' : ''));
+  const args = DEV_ARGS[m[1]], rest = m[3] || ''; if (!args || /\s/.test(rest)) return [];
+  return args().filter(a => a.startsWith(rest)).map(a => '/' + m[1] + ' ' + a + ' ');
 }
-function devOpen() {
-  if (unlQ) return; const d = $('dev'); if (!d.classList.contains('hidden')) return;
-  if (state === 'play') { state = 'devpause'; devHeld = true; }
-  if (hollow && where === 'haven') hollow.pause(true);
-  d.classList.remove('hidden'); const inp = $('devCmd'); inp.value = '/'; devList(''); $('devOut').textContent = ''; inp.focus();
+function devDraw() {
+  const bar = $('devBar'); bar.classList.toggle('hidden', !devOn); if (!devOn) return;
+  bar.classList.toggle('typing', devLine !== null);
+  const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  if (devLine === null) {
+    const fresh = devMsg && performance.now() - devMsgT < 4000;
+    $('devBody').innerHTML = fresh ? '<span class="' + (devMsg.bad ? 'bad' : 'ok') + '">' + esc(devMsg.text) + '</span>' : 'Dev mode is on. Press / for commands';
+    $('devSug').innerHTML = ''; return;
+  }
+  const cs = devCands(devLine), ghost = cs[0] && cs[0].startsWith(devLine) ? cs[0].slice(devLine.length) : '';
+  $('devBody').innerHTML = '<span class="db-in">' + esc(devLine) + '</span><i class="db-caret"></i><span class="db-ghost">' + esc(ghost) + '</span>';
+  const m = /^\/(\S*)(\s|$)/.exec(devLine) || ['', ''], typed = m[2] === ' ' ? DEV.filter(d => d[0] === m[1]) : DEV.filter(d => d[0].startsWith(m[1])), live = inRun();
+  const pick = devTab ? devTab.list[devTab.i] : null;
+  $('devSug').innerHTML = typed.map(d => '<button data-c="' + d[0] + '" class="' + (d[3] && !live ? 'off' : '') + (pick && pick.trim() === '/' + d[0] ? ' sel' : '') + '"><b>/' + d[0] + (d[1] ? ' ' + d[1] : '') + '</b><span>' + d[2] + (d[3] ? ' (in a run)' : '') + '</span></button>').join('');
+  for (const b of $('devSug').querySelectorAll('[data-c]')) b.onclick = () => { const d = DEV.find(x => x[0] === b.dataset.c); if (d[1] && !/^\[/.test(d[1])) { devLine = '/' + d[0] + ' '; devTab = null; devDraw(); } else devRun('/' + d[0]); };
+  const sel = $('devSug').querySelector('.sel'); if (sel) sel.scrollIntoView({ block: 'nearest' });
+}
+function devOpen(start) {
+  if (unlQ || !devOn) return;
+  if (devLine === null) { if (state === 'play') { state = 'devpause'; devHeld = true; } if (hollow && where === 'haven') hollow.pause(true); }
+  devLine = start || '/'; devTab = null; devHistI = -1; devDraw();
 }
 function devClose() {
-  const d = $('dev'); if (d.classList.contains('hidden')) return; d.classList.add('hidden'); $('devCmd').blur();
+  if (devLine === null) return; devLine = null; devTab = null;
   if (devHeld && state === 'devpause') state = 'play'; devHeld = false;
-  if (hollow && where === 'haven' && !hubOpen && !dlg) hollow.pause(false);
-  const f = devAfter; devAfter = null; if (f) f();
+  if (hollow && where === 'haven' && !hubOpen && !dlg && !unlQ) hollow.pause(false);
+  devDraw(); const f = devAfter; devAfter = null; if (f) f();
+}
+function devToggle(on) {
+  devOn = on; if (on) localStorage.setItem('firefliers.dev', '1'); else { localStorage.removeItem('firefliers.dev'); devSpeed = 1; godMode = false; }
+  devMsg = null; devDraw();
 }
 function devRun(line) {
-  const parts = line.trim().replace(/^\//, '').split(/\s+/), name = (parts.shift() || '').toLowerCase(), d = DEV.find(x => x[0] === name), out = $('devOut');
-  let msg; if (!d) msg = '!No command called /' + name + '. /help lists them all.'; else if (d[3] && !inRun()) msg = '!/' + name + ' only works during a run.'; else { try { msg = d[4](parts); } catch (e) { msg = '!' + e.message; } }
-  const bad = msg[0] === '!'; out.textContent = bad ? msg.slice(1) : msg; out.classList.toggle('bad', bad); sfx(bad ? 'gutter' : 'select');
-  $('devCmd').value = '/'; devList('');
-  if (devAfter) devClose(); // commands that leave this screen (a new run, the dawn, a reveal) go as soon as it closes
+  line = line.trim(); if (line && line !== '/') { devHist = devHist.filter(h => h !== line); devHist.unshift(line); devHist.length = Math.min(devHist.length, 30); }
+  const parts = line.replace(/^\//, '').split(/\s+/), name = (parts.shift() || '').toLowerCase(), d = DEV.find(x => x[0] === name);
+  let msg; if (!name) msg = ''; else if (!d) msg = '!No command called /' + name + '. Press / then Tab to see them all.'; else if (d[3] && !inRun()) msg = '!/' + name + ' only works during a run.'; else { try { msg = d[4](parts) || ''; } catch (e) { msg = '!' + e.message; } }
+  devMsg = msg ? { text: msg[0] === '!' ? msg.slice(1) : msg, bad: msg[0] === '!' } : null; devMsgT = performance.now(); if (msg) sfx(msg[0] === '!' ? 'gutter' : 'select');
+  devClose(); setTimeout(devDraw, 4100);
 }
-$('devTag').onclick = devOpen; $('devTag').classList.toggle('hidden', !devOn);
-$('dev').onclick = e => { if (e.target.id === 'dev') devClose(); };
-$('devCmd').addEventListener('keydown', e => {
-  e.stopPropagation(); const bs = [...$('devList').querySelectorAll('[data-c]')];
-  if (e.key === 'Escape') { e.preventDefault(); devClose(); }
-  else if (e.key === 'Enter') { e.preventDefault(); if (devSel >= 0 && bs[devSel]) bs[devSel].click(); else devRun(e.target.value); }
-  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!bs.length) return; devSel = (devSel + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('sel', i === devSel)); bs[devSel].scrollIntoView({ block: 'nearest' }); }
-});
-$('devCmd').addEventListener('keyup', e => e.stopPropagation());
-$('devCmd').addEventListener('input', e => devList(e.target.value));
-// typing /devmode: once a / starts it, the letters that follow are held back from the game, so the m doesn't mute and the d doesn't steer
+function devTabKey(back) {
+  if (devTab && devLine === devTab.list[devTab.i]) { devTab.i = (devTab.i + (back ? -1 : 1) + devTab.list.length) % devTab.list.length; devLine = devTab.list[devTab.i]; return; }
+  const cs = devCands(devLine); if (!cs.length) return;
+  if (cs.length === 1) { devLine = cs[0]; devTab = null; return; }
+  let pre = cs[0]; for (const c of cs) while (!c.startsWith(pre)) pre = pre.slice(0, -1);
+  if (pre.length > devLine.length) { devLine = pre; devTab = null; return; }
+  devTab = { list: cs, i: back ? cs.length - 1 : 0 }; devLine = cs[devTab.i];
+}
+$('devLine').onclick = () => { if (devLine === null) devOpen(); };
+devDraw();
+// One listener ahead of the game's own, on the capture phase. It turns dev mode on when you type devmode, and while the command
+// line is open it takes every key, so nothing behind it moves.
 addEventListener('keydown', e => {
-  if (unlQ || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) return;
-  if (e.key === '/') { e.preventDefault(); e.stopImmediatePropagation(); if (devOn) devOpen(); else { devBuf = '/'; devBufT = performance.now(); } return; }
-  if (!devBuf || e.key.length !== 1) return;
-  const c = devBuf + e.key.toLowerCase();
-  if (performance.now() - devBufT > 4000 || !'/devmode'.startsWith(c)) { devBuf = ''; return; }
-  e.preventDefault(); e.stopImmediatePropagation(); devBuf = c; devBufT = performance.now();
-  if (c === '/devmode') { devBuf = ''; devToggle(true); toast('Dev mode on. Press / for commands.'); }
+  if (unlQ || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (devLine !== null) {
+    e.preventDefault(); e.stopImmediatePropagation();
+    const k = e.code;
+    if (k === 'Escape') devClose();
+    else if (k === 'Enter' || k === 'NumpadEnter') devRun(devLine);
+    else if (k === 'Tab') devTabKey(e.shiftKey);
+    else if (k === 'Backspace') { devLine = devLine.slice(0, -1); devTab = null; if (!devLine) { devClose(); return; } }
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { if (!devHist.length) return; devHistI = Math.max(-1, Math.min(devHist.length - 1, devHistI + (k === 'ArrowUp' ? 1 : -1))); devLine = devHistI < 0 ? '/' : devHist[devHistI]; devTab = null; }
+    else { const ch = devChar(e); if (ch && !(ch === '/' && devLine.length)) { devLine += ch; devTab = null; } }
+    devDraw(); return;
+  }
+  if (/^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '') || e.repeat) return;
+  const ch = devChar(e);
+  if (devOn) { if (ch === '/') { e.preventDefault(); e.stopImmediatePropagation(); devOpen(); } return; }
+  // dev mode is off: a / holds back the letters of devmode that follow it, so the m doesn't mute and the d doesn't steer
+  if (ch === '/') { devHold = '/'; devHoldT = performance.now(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+  if (!/^[a-z]$/.test(ch)) { devRoll = ''; return; }
+  // devRoll is how much of 'devmode' the last few letters spell. From 'devm' on, the rest is held back too, so the m never mutes.
+  const t = devRoll + ch; let k = Math.min(7, t.length); while (k && !t.endsWith('devmode'.slice(0, k))) k--; devRoll = 'devmode'.slice(0, k);
+  let held = k >= 4;
+  if (devHold) { const c = devHold + ch; if (performance.now() - devHoldT < 5000 && '/devmode'.startsWith(c)) { devHold = c; devHoldT = performance.now(); held = true; } else devHold = ''; }
+  if (held) { e.preventDefault(); e.stopImmediatePropagation(); }
+  if (k === 7) { devRoll = devHold = ''; devToggle(true); sfx('select'); }
 }, true);
 window.__glow = { sprite, SPRITES, openBook, openTree, get dmgDone() { return dmgDone; }, get cards() { return curChoices; }, get w2() { return { bees, suns, pills, cones, brams, flails, strikes, gb }; }, get S() { return S; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
   get kills() { return kills; }, get dk() { return dk; }, TREE_IDS: ART_TREE_IDS, set god(v) { godMode = !!v; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, storyWaiting, rollNight, cueOn, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
