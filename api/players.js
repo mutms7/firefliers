@@ -1,6 +1,6 @@
 // Counts how many different players have opened the game.
 // A player is a random browser id. For new browsers, count each onboarding milestone once.
-// Optional nicknames are visible only on the key-protected stats page.
+// Nicknames (every player's, since 2026-12-20) are visible only on the key-protected stats page.
 const nameKey = 'players:nicknames';
 const steps = ['opened', 'tutorialStarted', 'tutorialRingReached', 'tutorialRingMade', 'tutorialGuardBroken', 'tutorialFinished', 'tutorialSkipped', 'firstRunStarted', 'firstRunFinished', 'firstRunWon'];
 const stepKey = step => 'players:onboarding:' + step;

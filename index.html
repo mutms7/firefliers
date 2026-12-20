@@ -151,10 +151,7 @@
   .opt-btn{display:flex;gap:10px;align-items:center;text-align:left;font-size:20px;padding:7px 10px;background:#0c1011;border:1px solid var(--line);border-left:3px solid var(--line2);color:var(--ink)}
   .opt-btn:hover,.opt-btn:focus-visible{border-color:var(--gold);border-left-color:var(--gold);background:#1a1a12;outline:none}
   .opt-btn .k{font-size:15px;color:var(--mute);border:1px solid var(--line2);min-width:22px;height:22px;display:grid;place-items:center}
-  .shareName{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:18px;color:#b7bfbb;line-height:1.2}
-  .who .shareName{margin-left:12px}.ask .shareName{flex-basis:100%}
-  .shareName input[type=checkbox]{flex:none;width:18px;height:18px;min-width:0;accent-color:var(--gold);cursor:pointer}
-  .shareName input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .shareName{font-size:18px;color:#b7bfbb;line-height:1.2}.ask .shareName{flex-basis:100%}
   .ask{display:flex;gap:8px;flex-wrap:wrap}.ask input,.ask textarea{flex:1;min-width:180px;font:inherit;font-size:20px;color:var(--ink);background:#06090a;border:1px solid var(--line2);padding:8px 10px;outline:none}
   .ask input:focus,.ask textarea:focus{border-color:var(--gold)}.ask.fb{flex-direction:column}.ask textarea{resize:vertical;min-height:84px}
   .fb-row{display:flex;gap:8px;justify-content:flex-end}.fb-note{margin:0;max-width:none;font-size:18px;color:var(--dim)}
@@ -6330,7 +6327,6 @@ function buildStart() {
   { const r = first ? null : loadRun(); $('contBox').classList.toggle('hidden', !r);
     if (r) $('contInfo').textContent = (r.daily ? 'Daily' : r.nm ? 'Nightmare' : r.endless ? 'Endless night' : 'Night') + ' as the ' + (CHARS[r.ch] || CHARS.glow).name + (r.dk ? ' at Darkness ' + r.dk : '') + ', level ' + r.P.level + ' at ' + fmt(r.RT) + '. Starting a new run ends it.'; }
   $('whoLine').textContent = save.name ? 'Flying as ' + save.name : '';
-  if (save.name) $('whoLine').append(nameSharing(true));
 }
 // the Darkness picker. full adds the pips and the picked level's rule (the menu); the Gate lists every rule underneath instead.
 function darkHTML(full) {
@@ -7362,23 +7358,15 @@ function dlgChoices(list) {
 }
 // swap what's left of the conversation for a new branch
 function dlgGo(steps) { dlg.steps = steps; dlg.i = -1; dlgNext(); }
-// Names stay local unless the player explicitly shares their nickname.
-function nameSharing(immediate) {
-  const label = document.createElement('label'), input = document.createElement('input');
-  label.className = 'shareName'; input.type = 'checkbox'; input.checked = !!save.shareName;
-  label.append(input, "Share my nickname with the developer");
-  if (immediate) input.onchange = () => setNameSharing(input.checked);
-  return label;
-}
-function setNameSharing(share) {
-  if (share || save.shareName) save.pendingNickname = share ? save.name : '';
-  save.shareName = share; persist(); countMe();
-}
+// Every nickname is shared with the developer (since 2026-12-20; it used to be an opt-in checkbox), and the name box
+// says so. A player who turned sharing off before then keeps that choice until they enter a name again.
+function nameNotice() { const n = document.createElement('span'); n.className = 'shareName'; n.textContent = 'Your nickname is shared with the developer'; return n; }
+function shareNickname() { save.pendingNickname = save.name; save.shareName = true; persist(); countMe(); }
 function dlgAsk(s) {
   $('dlg').classList.add('choosing'); const box = $('dlgOpts');
   box.innerHTML = '<form class="ask"><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Nickname" aria-label="Nickname" value="' + esc(save.name || '') + '"><button class="btn small">That\'s me</button></form>';
-  const f = box.querySelector('form'), inp = box.querySelector('input'), sharing = nameSharing(false); f.append(sharing);
-  f.onsubmit = e => { e.preventDefault(); if (!dlg || !dlg.wait) return; const v = inp.value.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); toast('A name needs at least two letters'); return; } save.name = v; setNameSharing(sharing.firstChild.checked); dlg.wait = false; dlgNext(); };
+  const f = box.querySelector('form'), inp = box.querySelector('input'); f.append(nameNotice());
+  f.onsubmit = e => { e.preventDefault(); if (!dlg || !dlg.wait) return; const v = inp.value.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); toast('A name needs at least two letters'); return; } save.name = v; shareNickname(); dlg.wait = false; dlgNext(); };
 }
 function dlgFeedback() {
   $('dlg').classList.add('choosing'); const box = $('dlgOpts');

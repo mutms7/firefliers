@@ -54,3 +54,7 @@ The Next button lost its Enter keycap and reads Next tip, styled as a slightly b
 ## Unlocks, 2026-12-20
 
 The green unlock line on the game-over screen is gone. When a night unlocks something, the Haven button there (and on the menu) flashes and says New unlocks!, and each new thing gets a full-screen reveal the next time you walk into the Haven: what kind of thing it is, its picture, its name, and one or two lines on what it does, which is new information the player can't see anywhere else.
+
+## Nickname sharing, 2026-12-20
+
+The "Share my nickname with the developer" checkbox is gone from the name box and the menu, and every nickname entered is now shared. The name box says so in one line ("Your nickname is shared with the developer"), since that's something the player can't see anywhere else. Players who switched sharing off before this keep that choice until they enter a name again.
