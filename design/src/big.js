@@ -68,18 +68,46 @@ function moonstone(f) {
 }
 const MOONSTONE = [0, 1].map(f => bake({ S: P.mossStone, B: P.stone, o: '#2a4a40', M: f ? '#c8fff2' : '#7fd6c2', r: '#3a6a5a', d: '#121a16', c: '#e8e0c8', f: '#ffd86a', F: '#fff3a0', m: '#4a7a46' }, moonstone(f)));
 
-// the Records board: your best runs and achievements, pinned up
-function records() {
-  const g = pg(56, 46);
-  rect(g, 6, 14, 9, 45, 'P'); rect(g, 46, 14, 49, 45, 'P');
-  polyFill(g, [[0, 9], [28, 0], [55, 9], [52, 12], [28, 4], [3, 12]], 'R');
-  rect(g, 3, 12, 52, 38, 'W'); for (const y of [19, 26, 33]) rect(g, 4, y, 51, y, 'd');
-  for (const [x, y, w, h] of [[7, 15, 12, 9], [22, 14, 10, 12], [35, 16, 13, 8], [9, 27, 14, 9], [27, 28, 9, 8], [39, 27, 9, 9]]) { rect(g, x, y, x + w, y + h, 'p'); for (let yy = y + 2; yy < y + h; yy += 2) rect(g, x + 2, yy, x + w - 2 - ((yy * 3) % 4), yy, 'l'); put(g, x + (w >> 1), y, 'n'); }
-  for (const [x, y] of [[24, 18], [44, 31], [14, 30]]) { put(g, x, y, 'y'); put(g, x - 1, y, 'Y'); put(g, x + 1, y, 'Y'); put(g, x, y - 1, 'Y'); put(g, x, y + 1, 'Y'); }
-  sprinkle(g, 'm', 'R', 10, 31);
+// the Records board: Wick's board, pinned with your real nights. d (from the game, all optional): times and wins of the
+// last eight runs, oldest first; best, your longest night in seconds; dawns; badges, the share of badges earned; runs.
+// Left sheet: a bar per night, gold if it saw the dawn, the newest marked with a red tick, mint dashes at six minutes
+// (the third boss). Right sheet: the longest night in digits and a sun per dawn (up to five). Below it a disc per eighth
+// of the badges, and a tally card of every run hanging underneath (five to a gate, thirty at most).
+const DIGITS = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
+function records(d = {}) {
+  const g = pg(64, 50), times = (d.times || []).slice(-8), wins = (d.wins || []).slice(-8);
+  rect(g, 7, 13, 10, 49, 'P'); rect(g, 53, 13, 56, 49, 'P'); // posts
+  polyFill(g, [[0, 9], [32, 0], [63, 9], [60, 12], [32, 4], [3, 12]], 'R'); sprinkle(g, 'm', 'R', 12, 31); // mossy roof
+  rect(g, 3, 12, 60, 41, 'W'); for (const y of [22, 30]) rect(g, 4, y, 59, y, 'd'); // backboard planks
+  // the chart
+  rect(g, 6, 14, 34, 39, 'p'); rect(g, 35, 15, 35, 40, 'd'); rect(g, 7, 40, 35, 40, 'd'); rect(g, 19, 13, 20, 14, 'n'); put(g, 19, 13, 'o');
+  rect(g, 9, 17, 9, 36, 'k'); rect(g, 9, 36, 32, 36, 'k'); put(g, 8, 18, 'k'); put(g, 8, 27, 'k');
+  const top = Math.max(420, ...times), hOf = t => Math.max(1, Math.round(t / top * 18));
+  const dawnY = 35 - hOf(360) + 1; for (let x = 10; x <= 32; x += 2) put(g, x, dawnY, 'g');
+  times.forEach((t, i) => {
+    const x = 11 + i * 3, h = hOf(t), y0 = 35 - h + 1, last = i === times.length - 1;
+    rect(g, x, y0, x + 1, 35, wins[i] ? 'Y' : last ? 'k' : 'b'); if (wins[i]) { put(g, x, y0, 'y'); put(g, x + 1, y0, 'y'); }
+    if (last) put(g, x, Math.max(15, y0 - 2), 'n'), put(g, x + 1, Math.max(15, y0 - 2), 'n');
+  });
+  // the longest night, and a sun for each dawn
+  rect(g, 38, 14, 58, 27, 'p'); rect(g, 59, 15, 59, 28, 'd'); rect(g, 39, 28, 59, 28, 'd'); rect(g, 47, 13, 48, 14, 'n'); put(g, 47, 13, 'o');
+  const b = Math.round(d.best || 0), str = Math.floor(b / 60) + ':' + String(b % 60).padStart(2, '0'), w = [...str].reduce((a, c) => a + (c === ':' ? 2 : 4), -1);
+  let x = Math.round(48.5 - w / 2);
+  for (const c of str) { if (c === ':') { put(g, x, 18, 'k'); put(g, x, 20, 'k'); x += 2; continue; } const m = DIGITS[c]; for (let k = 0; k < 15; k++) if (m[k] === '1') put(g, x + k % 3, 17 + Math.floor(k / 3), 'k'); x += 4; }
+  for (let i = 0; i < 5; i++) { const sx = 41 + i * 4, lit = i < (d.dawns || 0); put(g, sx + 1, 24, lit ? 'Y' : 'l'); if (lit) { put(g, sx, 24, 'y'); put(g, sx + 2, 24, 'y'); put(g, sx + 1, 23, 'y'); put(g, sx + 1, 25, 'y'); } }
+  // badges: one disc per eighth earned
+  const lit = Math.round((d.badges || 0) * 8);
+  for (let i = 0; i < 8; i++) { const cx = 41.5 + (i % 4) * 5, cy = 33.5 + Math.floor(i / 4) * 4; ell(g, cx, cy, 1.7, 1.7, i < lit ? 'Y' : 'e'); if (i < lit) put(g, Math.floor(cx) - 1, Math.floor(cy) - 1, 'y'); }
+  // the tally card
+  rect(g, 18, 42, 18, 43, 'k'); rect(g, 45, 42, 45, 43, 'k'); rect(g, 14, 44, 49, 48, 'p'); rect(g, 15, 49, 50, 49, 'd');
+  const n = Math.min(30, d.runs || 0);
+  for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), k = i % 5, x0 = 16 + grp * 6; if (k < 4) rect(g, x0 + k, 45, x0 + k, 47, 'k'); else line(g, x0 - 1, 47, x0 + 4, 45, 'k'); }
+  line(g, 60, 25, 62, 35, 'k'); put(g, 62, 36, 'o'); rect(g, 62, 37, 62, 41, 'Y'); put(g, 62, 42, 'p'); put(g, 62, 43, 'k'); // Wick's pencil, on a string
   return g;
 }
-const RECORDS = bake({ P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#8a7a68', n: '#e8604c', y: '#fff3a0', Y: '#f2c14e', m: '#4a7a46' }, records());
+const REC_PAL = { P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#a89a84', k: '#4a3022', n: '#e8604c', o: '#ffb0a0', y: '#fff3a0', Y: '#f2c14e', g: '#5fb8a4', e: '#2e2018', b: '#8a7058', m: '#4a7a46' };
+const recordsArt = d => bake(REC_PAL, records(d));
+const RECORDS = recordsArt();
 
 // the bestiary: a fat old book open on a wooden lectern beside Glim, with a stub of candle whose flame flickers (two frames)
 function lectern(f) {

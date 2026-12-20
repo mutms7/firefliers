@@ -190,6 +190,9 @@
   .gate b{display:block;font-size:26px;font-weight:400}.gate span{display:block;font-size:19px;color:var(--dim)}
   .chars.roost{grid-template-columns:repeat(3,minmax(0,1fr));width:100%;margin:6px 0 0}
   .stats.rec{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .rec-panel{width:min(760px,100%)}.rec-panel .stats{margin-top:6px}.rec-graph{margin:14px 0 0;border:1px solid var(--line);background:#0c1011}.rec-graph canvas{position:static;inset:auto;display:block;width:100%;height:180px;cursor:pointer;touch-action:pan-y}.rec-graph canvas:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .rec-run{margin:8px 0 0;min-height:1.3em;font-size:18px;color:var(--dim);text-align:left;line-height:1.3}.rec-run b{color:var(--ink);font-weight:400}.rec-run .w{color:var(--gold)}.rec-build{color:var(--ink);letter-spacing:.1em}.rec-trend{margin:4px 0 0;font-size:18px;color:var(--dim);text-align:left}
+  .stats.ps b{font-size:32px}
   .amberGot{display:flex;gap:10px;align-items:center;justify-content:center;font-size:24px;color:var(--gold);min-height:0;margin-top:10px}
   .amberGot:empty{display:none}
   /* the Root Tree */
@@ -382,7 +385,7 @@
     .card .ic{width:48px;height:48px;font-size:30px}.card .k{display:none}.card .nm{font-size:21px}.card .ds{font-size:18px}
     .chars{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.char .pt{width:58px;height:58px}.char span{font-size:16px}
     .stats.rec{grid-template-columns:repeat(2,minmax(0,1fr))}.stats.rec>div:last-child{grid-column:1/-1}.gate .pt{width:72px;height:72px}.panel.tree-card{left:10px;right:10px;width:auto}
-    .stats,#statTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:32px}
+    .stats,#statTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:32px}.rec-graph canvas{height:150px}.stats.ps b{font-size:28px}
     .btn{padding:12px 26px;font-size:22px}
     .tag{letter-spacing:.16em}.tag::before,.tag::after{display:none}}
 </style>
@@ -4302,18 +4305,46 @@ function moonstone(f) {
 }
 const MOONSTONE = [0, 1].map(f => bake({ S: P.mossStone, B: P.stone, o: '#2a4a40', M: f ? '#c8fff2' : '#7fd6c2', r: '#3a6a5a', d: '#121a16', c: '#e8e0c8', f: '#ffd86a', F: '#fff3a0', m: '#4a7a46' }, moonstone(f)));
 
-// the Records board: your best runs and achievements, pinned up
-function records() {
-  const g = pg(56, 46);
-  rect(g, 6, 14, 9, 45, 'P'); rect(g, 46, 14, 49, 45, 'P');
-  polyFill(g, [[0, 9], [28, 0], [55, 9], [52, 12], [28, 4], [3, 12]], 'R');
-  rect(g, 3, 12, 52, 38, 'W'); for (const y of [19, 26, 33]) rect(g, 4, y, 51, y, 'd');
-  for (const [x, y, w, h] of [[7, 15, 12, 9], [22, 14, 10, 12], [35, 16, 13, 8], [9, 27, 14, 9], [27, 28, 9, 8], [39, 27, 9, 9]]) { rect(g, x, y, x + w, y + h, 'p'); for (let yy = y + 2; yy < y + h; yy += 2) rect(g, x + 2, yy, x + w - 2 - ((yy * 3) % 4), yy, 'l'); put(g, x + (w >> 1), y, 'n'); }
-  for (const [x, y] of [[24, 18], [44, 31], [14, 30]]) { put(g, x, y, 'y'); put(g, x - 1, y, 'Y'); put(g, x + 1, y, 'Y'); put(g, x, y - 1, 'Y'); put(g, x, y + 1, 'Y'); }
-  sprinkle(g, 'm', 'R', 10, 31);
+// the Records board: Wick's board, pinned with your real nights. d (from the game, all optional): times and wins of the
+// last eight runs, oldest first; best, your longest night in seconds; dawns; badges, the share of badges earned; runs.
+// Left sheet: a bar per night, gold if it saw the dawn, the newest marked with a red tick, mint dashes at six minutes
+// (the third boss). Right sheet: the longest night in digits and a sun per dawn (up to five). Below it a disc per eighth
+// of the badges, and a tally card of every run hanging underneath (five to a gate, thirty at most).
+const DIGITS = { 0: '111101101101111', 1: '010110010010111', 2: '111001111100111', 3: '111001011001111', 4: '101101111001001', 5: '111100111001111', 6: '111100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001111' };
+function records(d = {}) {
+  const g = pg(64, 50), times = (d.times || []).slice(-8), wins = (d.wins || []).slice(-8);
+  rect(g, 7, 13, 10, 49, 'P'); rect(g, 53, 13, 56, 49, 'P'); // posts
+  polyFill(g, [[0, 9], [32, 0], [63, 9], [60, 12], [32, 4], [3, 12]], 'R'); sprinkle(g, 'm', 'R', 12, 31); // mossy roof
+  rect(g, 3, 12, 60, 41, 'W'); for (const y of [22, 30]) rect(g, 4, y, 59, y, 'd'); // backboard planks
+  // the chart
+  rect(g, 6, 14, 34, 39, 'p'); rect(g, 35, 15, 35, 40, 'd'); rect(g, 7, 40, 35, 40, 'd'); rect(g, 19, 13, 20, 14, 'n'); put(g, 19, 13, 'o');
+  rect(g, 9, 17, 9, 36, 'k'); rect(g, 9, 36, 32, 36, 'k'); put(g, 8, 18, 'k'); put(g, 8, 27, 'k');
+  const top = Math.max(420, ...times), hOf = t => Math.max(1, Math.round(t / top * 18));
+  const dawnY = 35 - hOf(360) + 1; for (let x = 10; x <= 32; x += 2) put(g, x, dawnY, 'g');
+  times.forEach((t, i) => {
+    const x = 11 + i * 3, h = hOf(t), y0 = 35 - h + 1, last = i === times.length - 1;
+    rect(g, x, y0, x + 1, 35, wins[i] ? 'Y' : last ? 'k' : 'b'); if (wins[i]) { put(g, x, y0, 'y'); put(g, x + 1, y0, 'y'); }
+    if (last) put(g, x, Math.max(15, y0 - 2), 'n'), put(g, x + 1, Math.max(15, y0 - 2), 'n');
+  });
+  // the longest night, and a sun for each dawn
+  rect(g, 38, 14, 58, 27, 'p'); rect(g, 59, 15, 59, 28, 'd'); rect(g, 39, 28, 59, 28, 'd'); rect(g, 47, 13, 48, 14, 'n'); put(g, 47, 13, 'o');
+  const b = Math.round(d.best || 0), str = Math.floor(b / 60) + ':' + String(b % 60).padStart(2, '0'), w = [...str].reduce((a, c) => a + (c === ':' ? 2 : 4), -1);
+  let x = Math.round(48.5 - w / 2);
+  for (const c of str) { if (c === ':') { put(g, x, 18, 'k'); put(g, x, 20, 'k'); x += 2; continue; } const m = DIGITS[c]; for (let k = 0; k < 15; k++) if (m[k] === '1') put(g, x + k % 3, 17 + Math.floor(k / 3), 'k'); x += 4; }
+  for (let i = 0; i < 5; i++) { const sx = 41 + i * 4, lit = i < (d.dawns || 0); put(g, sx + 1, 24, lit ? 'Y' : 'l'); if (lit) { put(g, sx, 24, 'y'); put(g, sx + 2, 24, 'y'); put(g, sx + 1, 23, 'y'); put(g, sx + 1, 25, 'y'); } }
+  // badges: one disc per eighth earned
+  const lit = Math.round((d.badges || 0) * 8);
+  for (let i = 0; i < 8; i++) { const cx = 41.5 + (i % 4) * 5, cy = 33.5 + Math.floor(i / 4) * 4; ell(g, cx, cy, 1.7, 1.7, i < lit ? 'Y' : 'e'); if (i < lit) put(g, Math.floor(cx) - 1, Math.floor(cy) - 1, 'y'); }
+  // the tally card
+  rect(g, 18, 42, 18, 43, 'k'); rect(g, 45, 42, 45, 43, 'k'); rect(g, 14, 44, 49, 48, 'p'); rect(g, 15, 49, 50, 49, 'd');
+  const n = Math.min(30, d.runs || 0);
+  for (let i = 0; i < n; i++) { const grp = Math.floor(i / 5), k = i % 5, x0 = 16 + grp * 6; if (k < 4) rect(g, x0 + k, 45, x0 + k, 47, 'k'); else line(g, x0 - 1, 47, x0 + 4, 45, 'k'); }
+  line(g, 60, 25, 62, 35, 'k'); put(g, 62, 36, 'o'); rect(g, 62, 37, 62, 41, 'Y'); put(g, 62, 42, 'p'); put(g, 62, 43, 'k'); // Wick's pencil, on a string
   return g;
 }
-const RECORDS = bake({ P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#8a7a68', n: '#e8604c', y: '#fff3a0', Y: '#f2c14e', m: '#4a7a46' }, records());
+const REC_PAL = { P: P.wood, R: P.mossStone, W: P.bark, d: '#120b09', p: '#e8e0c8', l: '#a89a84', k: '#4a3022', n: '#e8604c', o: '#ffb0a0', y: '#fff3a0', Y: '#f2c14e', g: '#5fb8a4', e: '#2e2018', b: '#8a7058', m: '#4a7a46' };
+const recordsArt = d => bake(REC_PAL, records(d));
+const RECORDS = recordsArt();
 
 // the bestiary: a fat old book open on a wooden lectern beside Glim, with a stub of candle whose flame flickers (two frames)
 function lectern(f) {
@@ -4698,6 +4729,7 @@ const SILHOUETTE = {}; for (const k in BUGS) SILHOUETTE[k] = BUGS[k].map(f => px
 // opt.placeOpen(key): has the Market, Pond or Old Road opened. opt.news(p): does this resident or board have something new (shows a "!").
 // opt.spot(who): where a resident stands tonight ('home' unless the game says otherwise). opt.chat(): the line someone is
 // saying out loud right now, { who, text, t }, drawn as a speech bubble over their head.
+// opt.board(): what Wick has pinned up on the Records board (see records() in big.js), redrawn each time you come in.
 // opt.look(): what you're wearing, { hat, trail }. ui.lifted(key): the mist over a newly opened place has finished lifting.
 function mountHaven(root, ui, opt = {}) {
   const world = makeHaven(), lit = opt.lit || (() => true), bugOpen = opt.bugOpen || (() => true), placeOpen = opt.placeOpen || (() => false), news = opt.news || (() => false), look = opt.look || (() => ({})), spotOf = opt.spot || (() => 'home');
@@ -4900,7 +4932,7 @@ function mountHaven(root, ui, opt = {}) {
   const stationAt = s => world.props.find(p => p.npc === s && !p.hidden) || world.props.find(p => p.npc === s) || world.props.find(p => p.station === s);
   return {
     active: v => { on = v; if (!v) { for (const k in keys) keys[k] = false; joy = null; } else { resize(); } if (v && !raf) { last = performance.now(); raf = requestAnimationFrame(frame); } },
-    enter: at => { syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
+    enter: at => { if (opt.board) { const rp = world.props.find(q => q.station === 'records'); if (rp) rp.frames = [recordsArt(opt.board())]; } syncPlaces(true); for (const mi of mists) mi.a = placeOpen(mi.key) && (!opt.lifting || !opt.lifting(mi.key)) ? 0 : 1; iris = 0; irisAt = performance.now(); focus = null; cam = null; me.ghosts = []; me.trail = []; me.sitting = 0; flies = []; if (ui.rest) ui.rest(false); const p = at && stationAt(at); if (p) { me.x = p.x + p.w / 2 - 14; me.y = p.foot + 16; } else { me.x = world.spawn[0]; me.y = world.spawn[1]; } },
     focusOn: s => { if (!s) { focus = null; return; } if (Array.isArray(s)) { focus = [s[0] * 16, s[1] * 16]; return; } const p = stationAt(s); focus = p ? [p.x + p.w / 2, p.y + p.h / 2] : null; },
     moveTo: (tx, ty, face) => { me.x = tx * 16; me.y = ty * 16; me.trail = []; me.ghosts = []; if (face) me.face = face; }, // tiles
     // sit beside Pell: the UI fades out, the camera settles on the pond, and fireflies come out to play until you move
@@ -6002,7 +6034,8 @@ function toMenu() {
 function hubInit() {
   const k = document.createElement('style'); k.textContent = ART.kitCSS() + ART.bookCSS(); document.head.appendChild(k);
   hollow = ART.mountHaven($('haven'), hubUI, { keys: window, lit: stationOpen, bugOpen: b => hasBug(b === 'firefly' ? 'glow' : b),
-    placeOpen, news: p => save.met && (p.npc ? storyWaiting(p.npc) || inScene(p.npc) : p.cue ? cueOn(p.cue) : false), spot: spotOf, look: wearing, lifting: k => !save.lift[k], warmth: havenWarmth }); hollow.active(false);
+    placeOpen, news: p => save.met && (p.npc ? storyWaiting(p.npc) || inScene(p.npc) : p.cue ? cueOn(p.cue) : false), spot: spotOf, look: wearing, lifting: k => !save.lift[k], warmth: havenWarmth,
+    board: () => { const r = save.runs.slice(0, 8).reverse(); return { times: r.map(x => x.T), wins: r.map(x => !!x.win), best: best.time, dawns: save.stats.wins, badges: ACH.filter(a => save.ach[a[0]]).length / ACH.length, runs: save.stats.runs }; } }); hollow.active(false);
   $('hubGear').innerHTML = iconImg(ART.ICO.gear, 2); $('hubGear').onclick = openSettings;
   $('hubBack').onclick = toMenu; $('hubFly').onclick = () => openGate();
   $('setDone').onclick = closeSettings;
@@ -6086,8 +6119,63 @@ function openRelic(k) {
 function openRecords() {
   const st = save.stats, got = ACH.filter(a => save.ach[a[0]]).length, owed = claimTotal();
   const ov = hubPanel('records', 'Records', '<div class="stats rec"><div><b>' + num(best.score || 0) + '</b>best</div><div><b>' + fmt(best.time) + '</b>longest</div><div><b>' + num(st.runs) + '</b>runs</div><div><b>' + got + '/' + ACH.length + '</b>badges</div><div><b>' + trophyCount() + '/' + BOSSES.length * DIFFS.length + '</b>trophies</div></div>' +
-    '<div class="row"><button class="btn ' + (owed ? '' : 'ghost ') + 'small" data-go>' + (owed ? 'Claim ' + owed + ' amber' : 'All records') + '</button></div>');
+    (save.runs.length ? '<div class="rec-graph"><canvas id="recCv" tabindex="0" role="img" aria-label="How long each of your last ' + save.runs.length + ' runs lasted"></canvas></div><p class="rec-run" id="recRun" aria-live="polite"></p><p class="rec-trend">' + recTrend() + '</p>' : '') +
+    '<div class="row"><button class="btn ' + (owed ? '' : 'ghost ') + 'small" data-go>' + (owed ? 'Claim ' + owed + ' amber' : 'All records') + '</button><button class="btn ghost small" data-ps>Player stats</button></div>', 'rec-panel');
   ov.querySelector('[data-go]').onclick = () => { hubClose(); showStats(); };
+  ov.querySelector('[data-ps]').onclick = openPlayerStats;
+  recGraph(ov);
+}
+// how your recent nights compare with the ones before them
+function recTrend() {
+  const T = save.runs.map(r => r.T), n = Math.min(10, T.length), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const now = avg(T.slice(0, n)), prev = T.slice(n, n * 2), dawns = save.runs.slice(0, n).filter(r => r.win).length;
+  const vs = prev.length >= 3 ? (Math.abs(avg(prev) - now) < 1 ? ', the same as the ' + prev.length + ' before' : ', ' + fmt(Math.abs(now - avg(prev))) + (now > avg(prev) ? ' longer' : ' shorter') + ' than the ' + prev.length + ' before') : '';
+  return (n === 1 ? 'Your first night lasted ' + fmt(now) : 'Your last ' + n + ' nights lasted ' + fmt(now) + ' on average' + vs) + (dawns ? ', with ' + (dawns === 1 ? 'one dawn' : dawns + ' dawns') : '') + '.';
+}
+// the history graph: a bar for each of the last fifty runs, oldest on the left. Gold bars saw the dawn, mint dashes are your
+// average over the last ten. Point at a bar (or use the arrow keys) to read that run underneath.
+function recGraph(ov) {
+  const cv = ov.querySelector('#recCv'), info = ov.querySelector('#recRun'); if (!cv) return;
+  const runs = save.runs.slice(0, 50).reverse(), N = runs.length, first = save.stats.runs - N + 1, MODE = { normal: 'Night', daily: 'Daily', nightmare: 'Nightmare' };
+  let sel = N - 1, hover = -1, geo = null;
+  const say = i => { const r = runs[i], dt = new Date(r.d);
+    info.innerHTML = '<b>Run ' + (first + i) + '</b> · ' + (dt.getMonth() + 1) + '/' + dt.getDate() + (r.bug ? ' · ' + r.bug : '') + ' · ' + (MODE[r.mode] || 'Night') + (r.dk ? ' at Darkness ' + r.dk : '') + ' · <span class="' + (r.win ? 'w' : '') + '">' + fmt(r.T) + (r.win ? ', saw the dawn' : '') + '</span>' + (r.level ? ' · level ' + r.level : '') + ' · ' + num(r.kills || 0) + ' squashed' + (r.score ? ' · ' + num(r.score) + ' pts' : '') + (r.build ? ' <span class="rec-build">' + r.build + '</span>' : ''); };
+  const draw = () => {
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W) return; const dpr = Math.max(1, Math.round(window.devicePixelRatio || 1));
+    cv.width = W * dpr; cv.height = H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const L = 44, R = 8, T0 = 12, B = 24, gw = W - L - R, gh = H - T0 - B, top = Math.max(360, ...runs.map(r => r.T)) * 1.1, step = top > 1200 ? 300 : top > 540 ? 120 : 60;
+    c.font = '18px "Jersey 20", monospace'; c.textBaseline = 'middle';
+    c.textAlign = 'right'; for (let t = 0; t <= top; t += step) { const y = Math.round(T0 + gh - t / top * gh); c.fillStyle = '#182020'; c.fillRect(L, y, gw, 1); c.fillStyle = '#5d6563'; c.fillText(fmt(t), L - 6, y); }
+    const slot = gw / N, bw = Math.max(2, Math.min(18, Math.floor(slot * .72))); geo = { L, slot };
+    runs.forEach((r, i) => {
+      const x = Math.round(L + i * slot + (slot - bw) / 2), h = Math.max(2, Math.round(r.T / top * gh)), y = T0 + gh - h, on = i === sel || i === hover;
+      c.fillStyle = r.win ? (on ? '#ffe7a0' : '#f2c14e') : on ? '#e9e4d6' : '#4f5957'; c.fillRect(x, y, bw, h);
+      if (r.win) { c.fillStyle = on ? '#ffe7a0' : '#f2c14e'; c.fillRect(x + Math.floor(bw / 2) - 1, y - 6, 3, 3); }
+      if (i === sel) { c.fillStyle = '#e9e4d6'; c.fillRect(x, T0 + gh + 3, bw, 2); }
+    });
+    const last = runs.slice(-10), avg = last.reduce((a, r) => a + r.T, 0) / last.length, ay = Math.round(T0 + gh - avg / top * gh);
+    if (N > 1) { c.fillStyle = '#7fd6c2'; for (let x = Math.round(L + (N - last.length) * slot); x < L + gw; x += 8) c.fillRect(x, ay, 4, 2); }
+    c.fillStyle = '#5d6563'; c.textAlign = 'left'; c.fillText('Run ' + first, L, H - 9); if (N > 1) { c.textAlign = 'right'; c.fillText('Run ' + (first + N - 1), L + gw, H - 9); }
+  };
+  const at = e => { if (!geo) return -1; const b = cv.getBoundingClientRect(), i = Math.floor((e.clientX - b.left - geo.L) / geo.slot); return i >= 0 && i < N ? i : -1; };
+  cv.onpointermove = e => { const i = at(e); if (i === hover) return; hover = i; say(i >= 0 ? i : sel); draw(); };
+  cv.onpointerleave = () => { hover = -1; say(sel); draw(); };
+  cv.onpointerdown = e => { const i = at(e); if (i >= 0) { sel = i; say(sel); draw(); } };
+  cv.onkeydown = e => { const d = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0; if (!d) return; e.preventDefault(); e.stopPropagation(); sel = Math.max(0, Math.min(N - 1, sel + d)); hover = -1; say(sel); draw(); };
+  if (window.ResizeObserver) new ResizeObserver(draw).observe(cv);
+  say(sel); draw(); if (document.fonts) document.fonts.ready.then(draw);
+}
+// everything you've done, added up
+function openPlayerStats() {
+  const st = save.stats, bugs = {}, D = save.dark; for (const r of save.runs) bugs[r.bug] = (bugs[r.bug] || 0) + 1;
+  const fav = Object.keys(bugs).sort((a, b) => bugs[b] - bugs[a])[0] || CHARS[save.char].name, mins = st.time / 60;
+  const hm = t => { const m = Math.round(t / 60); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; };
+  const tiles = [[num(st.runs), 'runs'], [num(st.wins), 'dawns seen'], [(st.runs ? Math.round(st.wins / st.runs * 100) : 0) + '%', 'win rate'], [hm(st.time), 'time flown'],
+    [fmt(st.runs ? st.time / st.runs : 0), 'average night'], [fmt(best.time), 'longest night'], [num(best.score || 0), 'best score'], [num(Object.values(st.bossKills || {}).reduce((a, b) => a + b, 0)), 'bosses beaten'],
+    [num(st.kills), 'squashed'], [mins >= 1 ? num(Math.round(st.kills / mins)) : '0', 'squashed/min'], [num(st.rings), 'rings landed'], [num(st.rescued), 'rescued'],
+    [st.bestFlight, 'biggest flight'], [fav, 'favourite bug'], [save.daily.streak || 0, 'daily streak'], D && D.max ? [Math.max(0, D.won), 'best darkness'] : [ACH.filter(a => save.ach[a[0]]).length + '/' + ACH.length, 'badges']];
+  const ov = hubPanel('pstats', 'Player stats', '<div class="stats ps">' + tiles.map(t => '<div><b>' + t[0] + '</b>' + t[1] + '</div>').join('') + '</div><div class="row"><button class="btn ghost small" data-go>Records</button></div>');
+  ov.querySelector('[data-go]').onclick = openRecords;
 }
 // ---- Shellby's Market: looks only, paid in amber ----
 let mkKind = 'hat';
