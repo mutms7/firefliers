@@ -828,7 +828,6 @@ function bookCSS() {
   .bk-rule{display:block;margin:6px auto;width:${38 * 2}px;height:${3 * 2}px;background:url(${uri(BOOK.rule)}) 0 0/100% 100%;image-rendering:pixelated}
   .bk-plate{position:relative;margin:0 auto;width:250px;height:178px;border-style:solid;border-image:url(${uri(BOOK.plate)}) 4 / 12px stretch;image-rendering:pixelated;cursor:pointer}
   .bk canvas{position:static;inset:auto;touch-action:auto}.bk-plate canvas{display:block;width:100%;height:100%;image-rendering:pixelated}.bk-glim{width:120px;height:120px;image-rendering:pixelated}
-  .bk-wpn{display:flex;align-items:center;justify-content:center;cursor:default}.bk-wpn img{image-rendering:pixelated}
   .bk-fig{position:absolute;left:12px;bottom:6px;font-size:15px;color:var(--bk-sep)}
   .bk-acts{display:flex;justify-content:center;gap:4px;margin:6px 0 2px}
   .bk-acts button{background:none;border:0;border-bottom:2px solid transparent;font:inherit;font-size:17px;color:var(--bk-sep);padding:0 6px;cursor:pointer}
@@ -985,6 +984,35 @@ function lectern(f) {
   return g;
 }
 const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
+
+// the Glowworks: the old workbench where every light you fly with gets tinkered on. A pegboard behind it holds a
+// moonlance, an acorn, a spark and a pinecone, a lantern hangs off the beam, and three jars of light on the bench
+// glow in turn (three frames).
+function glowworks(f) {
+  const g = pg(54, 50);
+  rect(g, 4, 6, 6, 49, 'W'); rect(g, 47, 6, 49, 49, 'W'); rect(g, 1, 3, 52, 6, 'W'); rect(g, 1, 7, 52, 7, 'd'); // posts and the beam
+  rect(g, 7, 8, 46, 30, 'B'); for (let y = 10; y < 30; y += 4) for (let x = 9; x < 46; x += 4) put(g, x, y, 'h'); // the pegboard
+  // hung on pegs: a crescent moonlance, an acorn on a string, a spark and a pinecone
+  ell(g, 13, 17, 4.2, 5.6, 'm'); ell(g, 15.4, 16, 3.6, 5, 'B'); put(g, 13, 10, 'i'); put(g, 13, 11, 'i');
+  line(g, 22, 10, 22, 13, 'l'); rect(g, 19, 14, 25, 15, 'k'); put(g, 22, 13, 'k'); ell(g, 22, 19, 3, 3.4, 'a'); put(g, 21, 18, 'w');
+  polyFill(g, [[31, 11], [34, 16], [31, 23], [28, 16]], 'y'); rect(g, 31, 14, 31, 18, 'w'); put(g, 31, 10, 'i');
+  ell(g, 40, 18, 3.4, 5, 'c'); for (const [x, y] of [[39, 15], [41, 17], [39, 19], [41, 21], [40, 13]]) put(g, x, y, 'k'); put(g, 40, 11, 'l'); put(g, 40, 12, 'l');
+  // the lantern off the right end of the beam
+  line(g, 51, 8, 51, 10, 'i'); rect(g, 49, 11, 53, 11, 'L'); rect(g, 49, 12, 53, 16, f === 1 ? 'y' : 'Y'); rect(g, 50, 13, 52, 15, 'w'); rect(g, 49, 17, 53, 17, 'L');
+  // the bench: top, legs, a stretcher, and a hammer lying on it
+  rect(g, 0, 33, 53, 36, 'W'); rect(g, 0, 37, 53, 37, 'd'); rect(g, 3, 38, 6, 49, 'W'); rect(g, 47, 38, 50, 49, 'W'); rect(g, 7, 44, 46, 45, 'W'); rect(g, 7, 46, 46, 46, 'd');
+  rect(g, 30, 31, 41, 32, 'l'); rect(g, 41, 29, 44, 32, 'S');
+  // three jars of light, each brighter on its own frame
+  for (const [i, x] of [[0, 8], [1, 19]]) {
+    const on = f === i, ins = i ? (on ? 'g' : 'q') : (on ? 'y' : 'o');
+    rect(g, x, 23, x + 7, 32, 'v'); rect(g, x + 1, 24, x + 6, 31, ins); rect(g, x + 1, 22, x + 6, 22, 'L'); rect(g, x + 2, 21, x + 5, 21, 'L');
+    put(g, x + 2, 25, 'w'); if (on) { put(g, x + 4, 27, 'w'); put(g, x + 3, 29, 'w'); }
+  }
+  { const on = f === 2; rect(g, 47, 27, 52, 32, 'v'); rect(g, 48, 28, 51, 31, on ? 'r' : 'e'); rect(g, 48, 26, 51, 26, 'L'); put(g, 49, 29, 'w'); if (on) put(g, 50, 30, 'w'); }
+  return g;
+}
+const GLOWWORKS = [0, 1, 2].map(f => bake({ W: P.wood, B: P.bark, d: '#1a0e08', h: '#0a0605', i: '#7e848c', S: P.stone, L: P.brass, l: '#6a4026', m: '#cfe4ff', a: '#e8b06a', k: '#6a3a18', c: '#b86a34',
+  y: '#fff3a0', Y: '#f2c14e', w: '#ffffff', o: '#8a6420', g: '#9ff0e0', q: '#2e6a5e', r: '#ff9ec8', e: '#6a2e4a', v: '#bfe2f4' }, glowworks(f)));
 
 // a short jetty out over the pond, with Pell's spare rod leaning on a post
 function jetty() {
@@ -1245,9 +1273,9 @@ function makeHaven() {
   const disc = (cx, cy, r, t) => { for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if ((x + .5 - cx) ** 2 + ((y + .5 - cy) * 1.15) ** 2 < r * r) T[y][x] = t; };
   // paths are dirt with a stepping stone every other tile; the plaza is dirt ringed with stones
   const path = (x0, y0, x1, y1) => { fill(x0, y0, x1, y1, 'd'); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + y) % 2 === 0 && (x0 === x1 || y0 === y1 || (x - x0 + y - y0) % 3 === 0)) T[y][x] = 's'; };
-  path(12, 18, 20, 19); path(31, 18, 39, 19); path(25, 24, 26, 33); path(9, 26, 26, 27); path(9, 20, 10, 26); path(32, 22, 35, 23); path(38, 13, 39, 18); path(38, 24, 39, 29);
+  path(12, 18, 20, 19); path(31, 18, 39, 19); path(25, 24, 26, 33); path(9, 26, 26, 27); path(9, 20, 10, 26); path(32, 22, 35, 23); path(38, 13, 39, 18); path(38, 24, 39, 29); path(40, 18, 43, 19);
   disc(26, 19, 6.2, 'd'); for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const d = Math.hypot(x + .5 - 26, (y + .5 - 19) * 1.15); if (d > 4.2 && d < 5.2) T[y][x] = 's'; }
-  disc(9, 16.5, 5, 'd'); disc(10, 28.5, 6.4, 'd'); disc(40, 15.5, 3.6, 'd'); disc(41, 28, 5, 'd'); disc(35, 24, 3.4, 'd');
+  disc(9, 16.5, 5, 'd'); disc(10, 28.5, 6.4, 'd'); disc(40, 15.5, 3.6, 'd'); disc(45.4, 19.8, 3, 'd'); disc(41, 28, 5, 'd'); disc(35, 24, 3.4, 'd');
   fill(36, 3, 49, 9, 'w'); fill(36, 10, 49, 10, 'S');
   fill(0, 0, TW - 1, 1, 'R'); fill(0, 2, TW - 1, 2, 'F'); fill(0, 0, 1, TH - 1, 'R'); fill(TW - 2, 0, TW - 1, TH - 1, 'R'); fill(0, TH - 2, 23, TH - 1, 'R'); fill(28, TH - 2, TW - 1, TH - 1, 'R');
   const tiles = { g: HUB_TILES.grass, d: HUB_TILES.dirt, s: HUB_TILES.slab, w: HUB_TILES.water, S: HUB_TILES.shore, R: HUB_TILES.rootTop, F: HUB_TILES.rootFace };
@@ -1282,6 +1310,8 @@ function makeHaven() {
   };
   for (const who in SPOTS) for (const spot in SPOTS[who]) { const [fx, fy] = SPOTS[who][spot]; resident(who, spot, fx, fy, who === 'pell' && spot === 'asleep' ? { frames: PELL_SLEEP, ms: 900, label: 'Wake Pell' } : who === 'wick' && spot === 'gate' ? { ms: 200 } : {}); }
   add(LECTERN, 16.4, 17.4, { ms: 420, station: 'book', label: 'The Bestiary', light: [16.4 * 16, 17.4 * 16 - 26, 26, WARM] });
+  // the Glowworks: the weapon bench on its own clearing east of the plaza, lit a pale gold by its jars
+  add(GLOWWORKS, 45.4, 20.8, { ms: 700, station: 'armory', label: 'The Glowworks', box: [45.4 * 16 - 26, 20.8 * 16 - 7, 52, 7], light: [45.4 * 16, 19 * 16, 44, [255, 214, 140]] });
   // the Roost: one mushroom per bug, each with its bug perched on top
   for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick
@@ -1305,7 +1335,7 @@ function makeHaven() {
   // the lamp by the bench has flickered for a hundred nights, until somebody finally fixes it ('lamp:fixed')
   for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4], flicker: x === 30 ? 'lamp:fixed' : null });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
-  for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
+  for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [47.9, 22.6], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
   add(BENCH, 29.5, 24.4);
   const solidTile = (tx, ty) => { const t = T[ty] && T[ty][tx]; return t === undefined || t === 'R' || t === 'F' || t === 'w'; };
@@ -1581,7 +1611,7 @@ const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: T
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 // a picture for each place the unlock reveals can show
-const PLACE_ART = { roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
+const PLACE_ART = { armory: GLOWWORKS[0], roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
 
 // the game's own enemy sprites, for the run mock
 const pgRows = rows, pgEll = ell, pgLine = line, pgMirror = mirror;
@@ -1879,6 +1909,7 @@ function TreeView(host) {
   card(g, BIG_SHROOMS, 4, 'The Roost', 'Choose your bug.', { ms: 900 });
   card(g, MOONSTONE, 4, 'Moonstone', 'Daily run.', { ms: 900 });
   card(g, [RECORDS], 4, 'Records', 'Your best runs.');
+  card(g, GLOWWORKS, 3, 'Glowworks', 'Every weapon, working.', { ms: 700 });
   card(g, [JETTY_BROKEN], 3, 'Old jetty', 'Locked: the Pond.');
   card(g, [MARKET], 3, 'Market', 'Locked: a second shop.');
   const s = grid('scenery'); card(s, TREES, 3, 'Trees', '', { ms: 900 }); card(s, BIG_LAMP, 4, 'Lamp', '', { ms: 300 }); card(s, [FERN], 4, 'Fern', ''); card(s, [SHROOM_PATCH], 4, 'Glow mushrooms', '');

@@ -67,9 +67,9 @@ function makeHaven() {
   const disc = (cx, cy, r, t) => { for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if ((x + .5 - cx) ** 2 + ((y + .5 - cy) * 1.15) ** 2 < r * r) T[y][x] = t; };
   // paths are dirt with a stepping stone every other tile; the plaza is dirt ringed with stones
   const path = (x0, y0, x1, y1) => { fill(x0, y0, x1, y1, 'd'); for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if ((x + y) % 2 === 0 && (x0 === x1 || y0 === y1 || (x - x0 + y - y0) % 3 === 0)) T[y][x] = 's'; };
-  path(12, 18, 20, 19); path(31, 18, 39, 19); path(25, 24, 26, 33); path(9, 26, 26, 27); path(9, 20, 10, 26); path(32, 22, 35, 23); path(38, 13, 39, 18); path(38, 24, 39, 29);
+  path(12, 18, 20, 19); path(31, 18, 39, 19); path(25, 24, 26, 33); path(9, 26, 26, 27); path(9, 20, 10, 26); path(32, 22, 35, 23); path(38, 13, 39, 18); path(38, 24, 39, 29); path(40, 18, 43, 19);
   disc(26, 19, 6.2, 'd'); for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const d = Math.hypot(x + .5 - 26, (y + .5 - 19) * 1.15); if (d > 4.2 && d < 5.2) T[y][x] = 's'; }
-  disc(9, 16.5, 5, 'd'); disc(10, 28.5, 6.4, 'd'); disc(40, 15.5, 3.6, 'd'); disc(41, 28, 5, 'd'); disc(35, 24, 3.4, 'd');
+  disc(9, 16.5, 5, 'd'); disc(10, 28.5, 6.4, 'd'); disc(40, 15.5, 3.6, 'd'); disc(45.4, 19.8, 3, 'd'); disc(41, 28, 5, 'd'); disc(35, 24, 3.4, 'd');
   fill(36, 3, 49, 9, 'w'); fill(36, 10, 49, 10, 'S');
   fill(0, 0, TW - 1, 1, 'R'); fill(0, 2, TW - 1, 2, 'F'); fill(0, 0, 1, TH - 1, 'R'); fill(TW - 2, 0, TW - 1, TH - 1, 'R'); fill(0, TH - 2, 23, TH - 1, 'R'); fill(28, TH - 2, TW - 1, TH - 1, 'R');
   const tiles = { g: HUB_TILES.grass, d: HUB_TILES.dirt, s: HUB_TILES.slab, w: HUB_TILES.water, S: HUB_TILES.shore, R: HUB_TILES.rootTop, F: HUB_TILES.rootFace };
@@ -104,6 +104,8 @@ function makeHaven() {
   };
   for (const who in SPOTS) for (const spot in SPOTS[who]) { const [fx, fy] = SPOTS[who][spot]; resident(who, spot, fx, fy, who === 'pell' && spot === 'asleep' ? { frames: PELL_SLEEP, ms: 900, label: 'Wake Pell' } : who === 'wick' && spot === 'gate' ? { ms: 200 } : {}); }
   add(LECTERN, 16.4, 17.4, { ms: 420, station: 'book', label: 'The Bestiary', light: [16.4 * 16, 17.4 * 16 - 26, 26, WARM] });
+  // the Glowworks: the weapon bench on its own clearing east of the plaza, lit a pale gold by its jars
+  add(GLOWWORKS, 45.4, 20.8, { ms: 700, station: 'armory', label: 'The Glowworks', box: [45.4 * 16 - 26, 20.8 * 16 - 7, 52, 7], light: [45.4 * 16, 19 * 16, 44, [255, 214, 140]] });
   // the Roost: one mushroom per bug, each with its bug perched on top
   for (const [i, x, bug] of [[0, 6.4, 'firefly'], [1, 10.4, 'moth'], [2, 14.4, 'beetle']]) add(BIG_SHROOMS[i], x, 29.4, { station: 'roost', label: 'Choose your bug', perch: bug, light: [x * 16, 28.2 * 16, 30, ROSE], show: 'roost' });
   // the Records board and Wick
@@ -127,7 +129,7 @@ function makeHaven() {
   // the lamp by the bench has flickered for a hundred nights, until somebody finally fixes it ('lamp:fixed')
   for (const [x, y] of [[21, 21.8], [31, 21.8], [21, 15.6], [31, 15.6], [16, 25.6], [30, 26.6], [12.5, 21.2]]) add(BIG_LAMP, x, y, { ms: 300, light: [x * 16, y * 16 - 34, 38, WARM], box: [x * 16 - 3, y * 16 - 4, 6, 4], flicker: x === 30 ? 'lamp:fixed' : null });
   for (const [i, x, y] of [[0, 4.6, 8.4], [1, 17, 7.6], [2, 31.5, 8], [0, 48.8, 15.6], [1, 48.6, 24], [2, 3.8, 22.6], [0, 20.6, 32.4], [1, 31.8, 32.6], [2, 48.6, 32]]) add(TREES[i], x, y, { box: [x * 16 - 9, y * 16 - 8, 18, 8] });
-  for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [46.6, 20.4], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
+  for (const [x, y] of [[19.2, 9.4], [34, 9.6], [3.6, 12.4], [21.8, 30.4], [47.9, 22.6], [15, 22.5], [44, 22]]) add(FERN, x, y, { solid: false });
   for (const [x, y] of [[18, 29], [36.8, 16.2], [6, 20.6]]) add(SHROOM_PATCH, x, y, { solid: false });
   add(BENCH, 29.5, 24.4);
   const solidTile = (tx, ty) => { const t = T[ty] && T[ty][tx]; return t === undefined || t === 'R' || t === 'F' || t === 'w'; };
@@ -403,4 +405,4 @@ const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: T
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 // a picture for each place the unlock reveals can show
-const PLACE_ART = { roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
+const PLACE_ART = { armory: GLOWWORKS[0], roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };

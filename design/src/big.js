@@ -126,6 +126,35 @@ function lectern(f) {
 }
 const LECTERN = [0, 1].map(f => bake({ W: P.wood, C: P.cloth, d: '#1a0e08', p: '#ecd6a8', l: '#8a7050', n: '#c8283c', c: '#e8e0c8', w: '#fff4d8', y: '#fff3a0', Y: '#f2c14e' }, lectern(f)));
 
+// the Glowworks: the old workbench where every light you fly with gets tinkered on. A pegboard behind it holds a
+// moonlance, an acorn, a spark and a pinecone, a lantern hangs off the beam, and three jars of light on the bench
+// glow in turn (three frames).
+function glowworks(f) {
+  const g = pg(54, 50);
+  rect(g, 4, 6, 6, 49, 'W'); rect(g, 47, 6, 49, 49, 'W'); rect(g, 1, 3, 52, 6, 'W'); rect(g, 1, 7, 52, 7, 'd'); // posts and the beam
+  rect(g, 7, 8, 46, 30, 'B'); for (let y = 10; y < 30; y += 4) for (let x = 9; x < 46; x += 4) put(g, x, y, 'h'); // the pegboard
+  // hung on pegs: a crescent moonlance, an acorn on a string, a spark and a pinecone
+  ell(g, 13, 17, 4.2, 5.6, 'm'); ell(g, 15.4, 16, 3.6, 5, 'B'); put(g, 13, 10, 'i'); put(g, 13, 11, 'i');
+  line(g, 22, 10, 22, 13, 'l'); rect(g, 19, 14, 25, 15, 'k'); put(g, 22, 13, 'k'); ell(g, 22, 19, 3, 3.4, 'a'); put(g, 21, 18, 'w');
+  polyFill(g, [[31, 11], [34, 16], [31, 23], [28, 16]], 'y'); rect(g, 31, 14, 31, 18, 'w'); put(g, 31, 10, 'i');
+  ell(g, 40, 18, 3.4, 5, 'c'); for (const [x, y] of [[39, 15], [41, 17], [39, 19], [41, 21], [40, 13]]) put(g, x, y, 'k'); put(g, 40, 11, 'l'); put(g, 40, 12, 'l');
+  // the lantern off the right end of the beam
+  line(g, 51, 8, 51, 10, 'i'); rect(g, 49, 11, 53, 11, 'L'); rect(g, 49, 12, 53, 16, f === 1 ? 'y' : 'Y'); rect(g, 50, 13, 52, 15, 'w'); rect(g, 49, 17, 53, 17, 'L');
+  // the bench: top, legs, a stretcher, and a hammer lying on it
+  rect(g, 0, 33, 53, 36, 'W'); rect(g, 0, 37, 53, 37, 'd'); rect(g, 3, 38, 6, 49, 'W'); rect(g, 47, 38, 50, 49, 'W'); rect(g, 7, 44, 46, 45, 'W'); rect(g, 7, 46, 46, 46, 'd');
+  rect(g, 30, 31, 41, 32, 'l'); rect(g, 41, 29, 44, 32, 'S');
+  // three jars of light, each brighter on its own frame
+  for (const [i, x] of [[0, 8], [1, 19]]) {
+    const on = f === i, ins = i ? (on ? 'g' : 'q') : (on ? 'y' : 'o');
+    rect(g, x, 23, x + 7, 32, 'v'); rect(g, x + 1, 24, x + 6, 31, ins); rect(g, x + 1, 22, x + 6, 22, 'L'); rect(g, x + 2, 21, x + 5, 21, 'L');
+    put(g, x + 2, 25, 'w'); if (on) { put(g, x + 4, 27, 'w'); put(g, x + 3, 29, 'w'); }
+  }
+  { const on = f === 2; rect(g, 47, 27, 52, 32, 'v'); rect(g, 48, 28, 51, 31, on ? 'r' : 'e'); rect(g, 48, 26, 51, 26, 'L'); put(g, 49, 29, 'w'); if (on) put(g, 50, 30, 'w'); }
+  return g;
+}
+const GLOWWORKS = [0, 1, 2].map(f => bake({ W: P.wood, B: P.bark, d: '#1a0e08', h: '#0a0605', i: '#7e848c', S: P.stone, L: P.brass, l: '#6a4026', m: '#cfe4ff', a: '#e8b06a', k: '#6a3a18', c: '#b86a34',
+  y: '#fff3a0', Y: '#f2c14e', w: '#ffffff', o: '#8a6420', g: '#9ff0e0', q: '#2e6a5e', r: '#ff9ec8', e: '#6a2e4a', v: '#bfe2f4' }, glowworks(f)));
+
 // a short jetty out over the pond, with Pell's spare rod leaning on a post
 function jetty() {
   const g = pg(34, 46);

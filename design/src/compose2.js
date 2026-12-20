@@ -107,6 +107,7 @@ function TreeView(host) {
   card(g, BIG_SHROOMS, 4, 'The Roost', 'Choose your bug.', { ms: 900 });
   card(g, MOONSTONE, 4, 'Moonstone', 'Daily run.', { ms: 900 });
   card(g, [RECORDS], 4, 'Records', 'Your best runs.');
+  card(g, GLOWWORKS, 3, 'Glowworks', 'Every weapon, working.', { ms: 700 });
   card(g, [JETTY_BROKEN], 3, 'Old jetty', 'Locked: the Pond.');
   card(g, [MARKET], 3, 'Market', 'Locked: a second shop.');
   const s = grid('scenery'); card(s, TREES, 3, 'Trees', '', { ms: 900 }); card(s, BIG_LAMP, 4, 'Lamp', '', { ms: 300 }); card(s, [FERN], 4, 'Fern', ''); card(s, [SHROOM_PATCH], 4, 'Glow mushrooms', '');

@@ -43,6 +43,14 @@ Every screen in `index.html` was read for this. Removed:
 
 Looked at and kept, because each tells the player something new: the menu's lesson and Nightmare notes, the daily line, the continue line ("Starting a new run ends it"), locked bug cards, the shrine rules line, the game-over tips and score breakdown, "half again for the dawn", the Root Tree's Nightmare note, the Old Road footer, "Saved in this browser", the feedback note, the achievement and trophy toasts, and the Second Wind, shrine and blue-firefly banners.
 
+## Upgrade text, 2026-12-20
+
+Weapon cards used to mix a plain sentence at level 1 with stacks of figures afterwards (Spark Shot level 2 read "1 spark × 15 damage every 0.56s"). Now every card says, in words, the one or two things that get better at that level: "+1 spark · pierces 1 more enemy", "Bigger blast · more damage", "Regrows sooner · +1 splinter". A count stays a number when there's one more of something. Level 1 says what the weapon does in plain words, with a count at most ("2 scythes circle around you"). Boosts keep their single number (that number is the whole boost), and evolutions say how the weapon changes ("Fires 5 piercing sparks, much faster"). The exact numbers for every level live on the Glowworks chalkboard, for anyone who wants them. The table is `WLV` in `index.html`.
+
+## Tutorial, 2026-12-20
+
+The Next button lost its Enter keycap and reads Next tip, styled as a slightly brighter version of Skip tutorial. It only appears once a tip has been on screen long enough to read, or after fifteen seconds stuck on a step. The guard step uses a real boss (the Gloom) and the partner-boost step names the pairing outright ("the partner boost for Spark Shot is Haste").
+
 ## Unlocks, 2026-12-20
 
 The green unlock line on the game-over screen is gone. When a night unlocks something, the Haven button there (and on the menu) flashes and says New unlocks!, and each new thing gets a full-screen reveal the next time you walk into the Haven: what kind of thing it is, its picture, its name, and one or two lines on what it does, which is new information the player can't see anywhere else.
