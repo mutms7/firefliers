@@ -3,6 +3,62 @@
 // (the Lantern Gate and the Moonstone) shares the plaza, so there's one obvious place to go to fly out.
 // Places that aren't built yet are paths fading into soft mist at the edges of the map.
 const WARM = [255, 200, 110], AMBERL = [255, 170, 60], MINT = [127, 214, 194], ROSE = [255, 150, 170];
+// Overlapping crowns with a cool shadow layer, lit leaf tips and hanging vines.
+// Bake the whole fringe once onto the ground so it stays behind the player.
+function paintWoods(c, w, h) {
+  reseed(641);
+  const deep = ['#040e10', '#071918', '#0b2420', '#12352c', '#215040'];
+  const moss = ['#071812', '#10291a', '#1d432a', '#35623a', '#558650'];
+  const crown = i => {
+    const g = pg(52, 40);
+    ell(g, 26, 16, 20, 10, 'L');
+    for (let j = 0; j < 14; j++) {
+      const a = TAU * j / 14, r = 5 + rnd() * 6;
+      ell(g, 26 + Math.cos(a) * 16, 16 + Math.sin(a) * 8, r, r * .76, j < 7 ? 'L' : 'M');
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = 6 + (rnd() * 39 | 0), end = 25 + (rnd() * 14 | 0);
+      for (let y = 21; y < end; y++) if (g[y][x] === '.') {
+        put(g, x, y, 'v');
+        if (y % 3 === 0) put(g, x + (y % 2 ? 1 : -1), y, 'l');
+      }
+    }
+    for (let j = 0; j < 80; j++) {
+      const x = rnd() * 52 | 0, y = rnd() * 30 | 0;
+      if ('LM'.includes(g[y][x])) { put(g, x, y, 'd'); if (j % 3 === 0) put(g, x + 1, y - 1, 'l'); }
+    }
+    const leaves = i % 2 ? moss : deep;
+    return bake({ L: deep, M: leaves, v: '#16412c', l: leaves[4], d: leaves[1] }, g, '#050d0c');
+  };
+  const crowns = Array.from({ length: 8 }, (_, i) => crown(i));
+  // Keep the stone path through the south edge open.
+  c.fillStyle = '#061411';
+  c.fillRect(0, 0, w, 20);
+  c.fillRect(0, h - 16, 382, 16);
+  c.fillRect(450, h - 16, w - 450, 16);
+  const draw = (img, x, y) => c.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+  const foliage = (x, y) => draw(crowns[rnd() * crowns.length | 0], x, y);
+  const floor = (x, y) => draw(rnd() < .72 ? FERN : GLOW_SHROOMS[rnd() * 3 | 0], x, y);
+  for (let x = 0; x < w + 25; x += 24 + rnd() * 22) {
+    draw(TREES[rnd() * 3 | 0], x, 5 + rnd() * 12);
+    if (x < 570) floor(x + 8, 42 + rnd() * 9);
+  }
+  for (let x = 0; x < w + 20; x += 15 + rnd() * 14) {
+    foliage(x, 14 + 6 * Math.sin(x / 32) + rnd() * 8);
+    if (x < 365 || x > 466) foliage(x, h - 10 - rnd() * 9);
+  }
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? w : 0;
+    for (let y = 20; y < h + 30; y += 31 + rnd() * 26) {
+      draw(TREES[rnd() * 3 | 0], edge + side * (9 + rnd() * 9), y);
+      if (side > 0 || y > 180) floor(edge + side * 32, y + 18);
+    }
+    for (let y = 0; y < h + 30; y += 12 + rnd() * 12) {
+      foliage(edge + side * (9 + 8 * Math.sin(y / 41) + rnd() * 9), y);
+    }
+  }
+  for (let x = 26; x < w; x += 20 + rnd() * 32) if (x < 366 || x > 466) floor(x, h - 34 + rnd() * 9);
+}
 function makeHaven() {
   const TW = 52, TH = 34, W = TW * 16, H = TH * 16;
   reseed(4242);
@@ -21,6 +77,7 @@ function makeHaven() {
   const gc = ground.getContext('2d');
   for (let i = 0; i < 70; i++) { const x = 40 + rnd() * (W - 80), y = 56 + rnd() * (H - 100), t = T[(y / 16) | 0][(x / 16) | 0]; if (t === 'g') gc.drawImage(rnd() < .75 ? FLOWERS[(rnd() * 3) | 0] : GLOW_SHROOMS[(rnd() * 3) | 0], x | 0, y | 0); }
   for (const [x, y] of [[38, 5], [41, 7], [45, 4], [47, 8], [43, 9]]) gc.drawImage(LILY, x * 16, y * 16);
+  paintWoods(gc, W, H);
   // things that stand up: a picture, a position (its feet), an optional solid footprint, station and light
   const props = [];
   const add = (frames, fx, fy, o = {}) => { frames = Array.isArray(frames) ? frames : [frames]; const w = frames[0].width, h = frames[0].height; const p = { frames, x: Math.round(fx * 16 - w / 2), y: Math.round(fy * 16 - h), w, h, foot: fy * 16, ms: o.ms || 400, ...o }; if (o.solid !== false) p.box = o.box || [p.x + w * .2, p.foot - 7, w * .6, 7]; props.push(p); return p; };

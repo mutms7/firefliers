@@ -41,7 +41,7 @@ const TREE = [
   ['wings', 'wing', 'wings', 'Quick Wings', 'Dash recharges in 1.35s, not 1.6s', 50, 0, -1.3, ['first']],
   ['ember', 'wing', 'ember', 'Ember Dash', 'Dashes leave fire for 2.2s', 145, -.6, -2.5, ['wings']],
   ['trail', 'wing', 'trail', 'Long Trail', 'Start with 5 fireflies, not 3', 85, .7, -2.5, ['wings']],
-  ['kindle', 'wing', 'kindle', 'Kindling', 'A flare that catches 5+ enemies reloads your weapons', 180, .1, -3.6, ['ember', 'trail']],
+  ['kindle', 'wing', 'kindle', 'Kindling', 'Catch 5+ enemies in a ring to reload your weapons', 180, .1, -3.6, ['ember', 'trail']],
   ['double', 'wing', 'double', 'Double Dash', '2 dash charges', 240, -.8, -4.6, ['kindle']],
   ['swarm', 'wing', 'swarm', 'Trail Shots', 'Up to 5 fireflies shoot every 1.6s', 380, .8, -4.8, ['kindle']],
   ['bearers', 'wing', 'bearers', 'Lantern Bearers', '+1% damage per firefly paid to a shrine', 95, 1, -1.6, ['wings', 'shell']],

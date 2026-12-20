@@ -70,6 +70,10 @@
   .opt-btn{display:flex;gap:10px;align-items:center;text-align:left;font-size:20px;padding:7px 10px;background:#0c1011;border:1px solid var(--line);border-left:3px solid var(--line2);color:var(--ink)}
   .opt-btn:hover,.opt-btn:focus-visible{border-color:var(--gold);border-left-color:var(--gold);background:#1a1a12;outline:none}
   .opt-btn .k{font-size:15px;color:var(--mute);border:1px solid var(--line2);min-width:22px;height:22px;display:grid;place-items:center}
+  .shareName{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:18px;color:#b7bfbb;line-height:1.2}
+  .who .shareName{margin-left:12px}.ask .shareName{flex-basis:100%}
+  .shareName input[type=checkbox]{flex:none;width:18px;height:18px;min-width:0;accent-color:var(--gold);cursor:pointer}
+  .shareName input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
   .ask{display:flex;gap:8px;flex-wrap:wrap}.ask input,.ask textarea{flex:1;min-width:180px;font:inherit;font-size:20px;color:var(--ink);background:#06090a;border:1px solid var(--line2);padding:8px 10px;outline:none}
   .ask input:focus,.ask textarea:focus{border-color:var(--gold)}.ask.fb{flex-direction:column}.ask textarea{resize:vertical;min-height:84px}
   .fb-row{display:flex;gap:8px;justify-content:flex-end}.fb-note{margin:0;max-width:none;font-size:18px;color:var(--dim)}
@@ -341,12 +345,21 @@
 
   #toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:7;background:rgba(14,18,19,.96);border:1px solid #7c6630;border-left:3px solid var(--gold);border-radius:2px;
     padding:9px 16px;font-size:18px;color:var(--ink);pointer-events:none;transition:opacity .3s;max-width:calc(100% - 24px);text-align:center;box-shadow:0 10px 30px -10px #000}
+  body:has(#dlg:not(.hidden)) #toast{top:68px;bottom:auto;width:max-content}
+  @media(max-height:500px){body:has(#tutBox:not(.hidden)) #toast{top:82px;bottom:auto;width:max-content}}
   /* the tutorial box stays small and see-through so the meadow and your bug are never hidden behind it */
-  #tutBox{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:4;width:min(470px,calc(100% - 32px));padding:7px 14px 8px;text-align:center;pointer-events:none;background:rgba(8,11,12,.5);border:1px solid rgba(70,81,80,.45);border-radius:2px;text-shadow:0 2px 0 #000}
-  #tutStep{font-size:18px;opacity:.8;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:400}
-  #tutText{font-size:18px;line-height:1.3;margin:2px 0 6px;min-height:calc(3 * 1.3em)}#tutText b{color:var(--gold);font-weight:400}#tutText .u{visibility:hidden}
-  #tutRow{display:flex;gap:10px;justify-content:center;align-items:center}#tutGo{pointer-events:auto;display:none;align-items:center;gap:8px}#tutGo.on{display:inline-flex}#tutGo .keycap{min-width:0;height:22px;font-size:18px;padding:0 5px 3px}#tutRow .btn{font-size:18px;padding:4px 10px 6px}
-  #tutSkip{pointer-events:auto}
+  #tutBox{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:4;width:min(610px,calc(100% - 20px));padding:8px 12px;text-align:center;pointer-events:none;background:rgba(8,11,12,.5);border:1px solid rgba(70,81,80,.45);border-radius:2px;text-shadow:0 2px 0 #000}
+  #tutStep{font-size:clamp(18px,1.6vw,22px);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:400}
+  #tutText{font-size:clamp(22px,2.3vw,30px);line-height:1.12;margin-top:3px;text-wrap:balance}#tutText b{color:var(--gold);font-weight:400}
+  #tutBox:not(.hidden) ~ #levelup .card .ds{font-size:clamp(20px,1.7vw,23px);line-height:1.15;color:#b7bfbb}
+  #tutRow{display:flex;gap:12px;justify-content:center;align-items:center}
+  #tutRow .btn{pointer-events:auto;margin-top:5px;font-size:18px;letter-spacing:0;text-transform:none;padding:2px 8px;min-height:30px;box-shadow:none}
+  #tutGo{display:none;align-items:center;gap:6px;color:var(--gold)}#tutGo.on{display:inline-flex}
+  #tutGo .keycap{min-width:0;height:20px;font-size:18px;padding:0 4px 2px}
+  #tutSkip:not(:hover):not(:focus-visible){border-color:transparent;background:transparent;color:#bebfb6}
+  @media(pointer:coarse){#tutRow .btn{min-height:42px}#tutGo .keycap{display:none}}
+  @media(max-width:960px) and (min-height:501px){#tutBox{top:110px}}
+  @media(max-height:500px){#tutBox{top:auto;bottom:6px;width:min(560px,max(65%,calc(100% - 220px)));padding:3px 6px}#tutText{font-size:20px}#tutStep{float:left;margin-right:6px}}
   #topbtns{position:fixed;top:24px;right:10px;display:flex;gap:6px;z-index:4}
   #topbtns button{display:grid;place-items:center;width:36px;height:36px;border-radius:2px;background:rgba(13,17,18,.85);border:1px solid var(--line2);font-size:18px;color:var(--ink)}
   #topbtns button:hover,#topbtns button:focus-visible{border-color:var(--hi);outline:none}
@@ -384,7 +397,7 @@
   <p style="font-size:18px" id="statNote">Saved in this browser.</p>
   <div class="row" style="margin-top:6px"><button class="btn" id="statsBack">Back</button></div>
 </div></div>
-<div id="tutBox" class="hidden" role="status" aria-live="polite"><div id="tutStep"></div><div id="tutText"></div><div id="tutRow"><button class="btn small" id="tutGo" aria-label="Next step"><span class="keycap">Enter</span>Next</button><button class="btn ghost small" id="tutSkip">Skip tutorial</button></div></div>
+<div id="tutBox" class="hidden" role="status" aria-live="polite"><div id="tutStep"></div><div id="tutText"></div><div id="tutRow"><button class="btn ghost small" id="tutGo" aria-label="Next step"><span class="keycap">Enter</span>Next</button><button class="btn ghost small" id="tutSkip">Skip tutorial</button></div></div>
 
 <div id="start" class="screen">
   <div class="flies" id="flies" aria-hidden="true"></div>
@@ -788,28 +801,32 @@ function synthMusic() {
 }
 
 /* ---------- data ---------- */
+const SPARK_COUNT = [0, 1, 1, 2, 2, 3, 3, 5];
+const SPARK_DAMAGE = [0, 13, 15, 16, 17, 18, 19, 18];
+const SPARK_DELAY = [0, .68, .56, .5, .47, .45, .42, .3];
+const FLY_COUNT = [0, 2, 2, 3, 3, 4, 5, 7];
 const WEAPONS = {
-  bolt:  { name: 'Spark Shot', icon: '➤', col: '#ffe066', max: 6, desc: l => ['', 'Fires sparks at the nearest enemy', 'More damage, faster fire', 'Fires 2 sparks that pierce twice', 'More damage, faster fire', 'Fires 3 sparks', 'More damage, faster fire'][l] },
-  orbit: { name: 'Moon Guard', icon: '◉', col: '#7ad7ff', max: 6, desc: l => l === 1 ? '2 moon scythes sweep around you and cut whatever they pass' : (l % 2 ? '+1 scythe, ' : '') + 'more damage, longer blades' },
-  nova:  { name: 'Pulse', icon: '✺', col: '#ff7ad9', max: 6, desc: l => l === 1 ? 'A shockwave bursts out of you and shoves enemies back' : 'Bigger blasts, more often' },
-  zap:   { name: 'Chain Zap', icon: '⚡', col: '#b69cff', max: 6, desc: l => l === 1 ? 'Lightning jumps between 3 enemies' : '+1 jump, more damage' },
-  fly:   { name: 'Fireflies', icon: '✦', col: '#9dff8a', max: 6, desc: l => l === 1 ? 'Two homing fireflies hunt enemies down for you' : l === 2 ? 'Fireflies now explode on impact' : 'More fireflies, more damage' },
-  frost: { name: 'Chill Aura', icon: '❄', col: '#9ff0ff', max: 6, desc: l => l === 1 ? 'Enemies near you slow down and take damage' : 'Wider aura, more damage' },
+  bolt:  { name: 'Spark Shot', icon: '➤', col: '#ffe066', max: 6, desc: l => l === 1 ? 'Fire a piercing spark for 13 damage at the nearest enemy' : `${SPARK_COUNT[l]} spark${l >= 3 ? 's' : ''} × ${SPARK_DAMAGE[l]} damage every ${SPARK_DELAY[l]}s${l === 3 ? ' · +1 pierce' : ''}` },
+  orbit: { name: 'Moon Guard', icon: '◉', col: '#7ad7ff', max: 6, desc: l => l === 1 ? '2 scythes circle you' : `${2 + Math.floor((l - 1) / 2)} scythes · +6 damage each · longer reach` },
+  nova:  { name: 'Pulse', icon: '✺', col: '#ff7ad9', max: 6, desc: l => l === 1 ? 'Blast nearby enemies back every 3s' : `+9 damage · 0.3s faster · wider blast` },
+  zap:   { name: 'Chain Zap', icon: '⚡', col: '#b69cff', max: 6, desc: l => l === 1 ? 'Lightning hits up to 4 enemies' : `+1 target · +7 damage per hit` },
+  fly:   { name: 'Fireflies', icon: '✦', col: '#9dff8a', max: 6, desc: l => l === 1 ? 'Launch 2 homing fireflies' : `${FLY_COUNT[l]} fireflies · +4.5 damage each${l === 2 ? ' · explode on hit' : ''}` },
+  frost: { name: 'Chill Aura', icon: '❄', col: '#9ff0ff', max: 6, desc: l => l === 1 ? 'Slow nearby enemies by 30% (bosses 15%)' : `${25 + 5 * l}% slow (bosses 15%) · +6 damage/s` },
 };
 Object.assign(WEAPONS, {
-  thorn: { name: 'Boomerang Thorn', icon: '✢', col: '#ffb36b', max: 6, desc: l => l === 1 ? 'A spinning thorn flies out and comes back, cutting through everything both ways' : l === 4 ? 'Throws 2 thorns' : 'Bigger thorn, more damage' },
-  spore: { name: 'Spore Trail', icon: '☁', col: '#d6ff5c', max: 6, desc: l => l === 1 ? 'You leave toxic clouds behind you as you move' : 'Bigger clouds that last longer and hurt more' },
+  thorn: { name: 'Boomerang Thorn', icon: '✢', col: '#ffb36b', max: 6, desc: l => l === 1 ? 'Throw 1 thorn that hits both ways' : `${l >= 4 ? 2 : 1} larger thorn${l >= 4 ? 's' : ''} · +5.5 damage per hit` },
+  spore: { name: 'Spore Trail', icon: '☁', col: '#d6ff5c', max: 6, desc: l => l === 1 ? 'Leave poison clouds for 2.8s' : `Larger clouds · +0.2s duration · +4.5 damage/s` },
   // the second wave (2026-12-18). Each one does one thing no other weapon is best at.
-  halo:  { name: 'Halo', icon: '◌', col: '#ffb83a', max: 6, desc: l => l === 1 ? 'A burning ring hangs around you and scorches whatever stands on it' : 'Wider ring, hotter burn' },
-  beam:  { name: 'Glowbeam', icon: '☼', col: '#fff1a8', max: 6, desc: l => l === 1 ? 'A slow-turning beam locks onto enemies and burns everything along it' : 'Longer, hotter beam that turns faster' },
-  flail: { name: 'Acorn Flail', icon: '♁', col: '#e8b06a', max: 6, desc: l => l === 1 ? 'A heavy acorn on a line swings out and slams down on the nearest enemy' : 'Heavier slams, swung more often' },
-  bee:   { name: 'Honeybees', icon: '✱', col: '#ffd84a', max: 6, desc: l => l === 1 ? 'Bees latch onto enemies and sting until they drop' : (BEE_N[l] > BEE_N[l - 1] ? '+1 bee, ' : '') + 'sharper stings' },
-  sun:   { name: 'Sunflower', icon: '✿', col: '#ffb627', max: 6, desc: l => l === 1 ? 'Plants a sunflower that shoots seeds at anything nearby' : l === 3 ? 'Two sunflowers at once' : 'Fires faster and lasts longer' },
-  pill:  { name: 'Pillbug', icon: '◍', col: '#a7b4c8', max: 6, desc: l => l === 1 ? 'A pillbug rolls around the screen, growing with every squash until it pops' : l === 3 ? 'Two pillbugs at once' : 'Hits harder and grows bigger before it pops' },
-  cone:  { name: 'Pinecone', icon: '♠', col: '#d08a4c', max: 6, desc: l => l === 1 ? 'Lobs a pinecone at the biggest crowd, where it bursts into flying scales' : 'Bigger blast, more scales' },
-  lance: { name: 'Moonlance', icon: '☾', col: '#cfe4ff', max: 6, desc: l => l === 1 ? 'Moonlight strikes the toughest enemy, harder each time it hits the same one' : 'More damage, and it strikes more often' },
-  bram:  { name: 'Bramble', icon: '♆', col: '#9be06a', max: 6, desc: l => l === 1 ? 'Grows a line of brambles that snares enemies and leaves them open to every hit' : 'Longer line, and snared enemies take even more' },
-  ward:  { name: 'Bark Ward', icon: '⬢', col: '#b88452', max: 6, desc: l => l === 1 ? 'A bark shell soaks up one hit, then shatters into splinters' : 'Regrows faster, more splinters' },
+  halo:  { name: 'Halo', icon: '◌', col: '#ffb83a', max: 6, desc: l => l === 1 ? 'A ring slows enemies and burns hotter over time (up to 60 damage/s)' : `Wider ring · +8 base damage/s` },
+  beam:  { name: 'Glowbeam', icon: '☼', col: '#fff1a8', max: 6, desc: l => l === 1 ? 'A tracking beam deals 31 damage/s' : `Longer, faster-turning beam · +9 damage/s` },
+  flail: { name: 'Acorn Flail', icon: '♁', col: '#e8b06a', max: 6, desc: l => l === 1 ? 'Slam the nearest enemy for 41 damage' : `+11 slam damage · 0.1s faster` },
+  bee:   { name: 'Honeybees', icon: '✱', col: '#ffd84a', max: 6, desc: l => l === 1 ? '2 bees latch on and sting every 0.5s' : `${BEE_N[l]} bees · +2.5 damage per sting` },
+  sun:   { name: 'Sunflower', icon: '✿', col: '#ffb627', max: 6, desc: l => l === 1 ? 'Plant a sunflower that fires 16-damage seeds' : `${l >= 3 ? 2 : 1} flower${l >= 3 ? 's' : ''} · +4 damage per seed · 0.03s faster` },
+  pill:  { name: 'Pillbug', icon: '◍', col: '#a7b4c8', max: 6, desc: l => l === 1 ? '1 pillbug rolls for 24 base damage, grows on hit, then bursts' : `${l >= 3 ? 2 : 1} pillbug${l >= 3 ? 's' : ''} · +6 base damage · +8 burst damage` },
+  cone:  { name: 'Pinecone', icon: '♠', col: '#d08a4c', max: 6, desc: l => l === 1 ? 'Hit a crowd for 40 damage and scatter 5 scales' : `+12 blast damage · +1 scale · +2 damage per scale` },
+  lance: { name: 'Moonlance', icon: '☾', col: '#cfe4ff', max: 6, desc: l => l === 1 ? 'Strike the toughest enemy for 56 damage, +20% per repeat' : `+16 base damage · 0.08s faster` },
+  bram:  { name: 'Bramble', icon: '♆', col: '#9be06a', max: 6, desc: l => l === 1 ? 'Snare enemies so they take 24% more damage (bosses 12%)' : `Snared enemies take +${20 + 4 * l}% damage (bosses +${10 + 2 * l}%)` },
+  ward:  { name: 'Bark Ward', icon: '⬢', col: '#b88452', max: 6, desc: l => l === 1 ? 'Block 1 hit, then fire 7 splinters' : `Regrow 0.45s sooner · +1 splinter · +6 damage each` },
 });
 const BEE_N = [0, 2, 3, 4, 4, 5, 6, 10];
 // every weapon belongs to one family, and the Root Tree's Light branch boosts whole families
@@ -817,24 +834,24 @@ const TAG = { bolt: 'Shot', thorn: 'Shot', fly: 'Companion', bee: 'Companion', s
   frost: 'Field', spore: 'Field', halo: 'Field', bram: 'Field', zap: 'Strike', beam: 'Strike', cone: 'Strike', lance: 'Strike' };
 const tagged = (k, t) => TAG[k] === t;
 const EVO = {
-  bolt:  { name: 'Starstorm', req: 'haste', desc: 'Five piercing sparks at a quick pace' },
-  orbit: { name: 'Harvest Moon', req: 'reach', desc: 'Five huge scythes sweep a giant circle and hit far harder' },
-  nova:  { name: 'Supernova', req: 'power', desc: 'A huge blast every second and a half' },
-  zap:   { name: 'Thunderhead', req: 'crit', desc: 'Lightning jumps 12 times and bursts on every strike' },
-  fly:   { name: 'The Swarm', req: 'swift', desc: 'Seven explosive fireflies at a time' },
-  frost: { name: 'Deep Freeze', req: 'regen', desc: 'A huge aura that freezes everything solid every few seconds' },
-  thorn: { name: 'Razor Wind', req: 'magnet', desc: 'Three giant thorns that shred everything both ways' },
-  spore: { name: 'Full Bloom', req: 'vigor', desc: 'Huge, long-lasting clouds that melt whatever walks in' },
-  halo:  { name: 'Corona', req: 'reach', desc: 'The ring swells into one wide band of fire' },
-  beam:  { name: 'Sunbeam', req: 'wise', desc: 'A second beam out of your back, and both burn wider and hotter' },
-  flail: { name: 'Mighty Oak', req: 'power', desc: 'Two acorns, and every slam sends out a shockwave' },
-  bee:   { name: "Queen's Court", req: 'plenty', desc: 'Twice the bees, and their stings leave poison behind' },
-  sun:   { name: 'Sun Garden', req: 'long', desc: 'Three sunflowers that fire spreads of seeds' },
-  pill:  { name: 'Roly-Poly King', req: 'haste', desc: 'It never pops, and splits into four at full size' },
-  cone:  { name: 'Cone Storm', req: 'plenty', desc: 'Three pinecones at once, and every scale bursts again' },
-  lance: { name: 'Moonfall', req: 'crit', desc: 'Strikes the three toughest at once, and keeps climbing' },
-  bram:  { name: 'Briar Patch', req: 'long', desc: 'Every line forks into three, and snares bite twice as hard' },
-  ward:  { name: 'Heartwood', req: 'vigor', desc: 'Two layers of bark, and every shatter heals you' },
+  bolt:  { name: 'Starstorm', req: 'haste', desc: '5 piercing sparks every 0.3s' },
+  orbit: { name: 'Harvest Moon', req: 'reach', desc: '5 scythes deal 58 damage each' },
+  nova:  { name: 'Supernova', req: 'power', desc: '88 damage every 1.5s' },
+  zap:   { name: 'Thunderhead', req: 'crit', desc: 'Hit up to 12 enemies with bursting lightning' },
+  fly:   { name: 'The Swarm', req: 'swift', desc: 'Launch 7 explosive fireflies' },
+  frost: { name: 'Deep Freeze', req: 'regen', desc: 'Freeze nearby non-bosses for 1.2s every 4s' },
+  thorn: { name: 'Razor Wind', req: 'magnet', desc: '3 returning thorns deal 48 damage per hit' },
+  spore: { name: 'Full Bloom', req: 'vigor', desc: 'Moving clouds deal 44 damage/s for 4.5s' },
+  halo:  { name: 'Corona', req: 'reach', desc: 'A wider ring burns for 80 base damage/s' },
+  beam:  { name: 'Sunbeam', req: 'wise', desc: '2 opposite beams deal 100 damage/s each' },
+  flail: { name: 'Mighty Oak', req: 'power', desc: '2 acorns · 130 slam damage, 52 shockwave damage' },
+  bee:   { name: "Queen's Court", req: 'plenty', desc: '10 bees sting every 0.4s and poison for 3s' },
+  sun:   { name: 'Sun Garden', req: 'long', desc: '3 flowers fire 3 seeds each every 0.5s' },
+  pill:  { name: 'Roly-Poly King', req: 'haste', desc: 'Each full-grown pillbug spawns up to 3 more' },
+  cone:  { name: 'Cone Storm', req: 'plenty', desc: '3 cones scatter 9 explosive scales each' },
+  lance: { name: 'Moonfall', req: 'crit', desc: 'Strike up to 3 enemies for 110 each, +20% per repeat' },
+  bram:  { name: 'Briar Patch', req: 'long', desc: '3 snares · +50% damage to trapped enemies (bosses +25%)' },
+  ward:  { name: 'Heartwood', req: 'vigor', desc: 'Block 2 hits and heal 8 per broken layer' },
 };
 const MAX_WEAPONS = 5;
 // Lantern boons: what three alike at a Lantern Shrine does. Each weapon gets a twist of its own that only the shrine can give,
@@ -857,7 +874,7 @@ const LIT = {
   cone:  { name: 'Lantern Pinecone', desc: 'The blast shoves everything outward' },
   lance: { name: 'Lantern Lance', desc: 'Anything it finishes off drops a lost firefly' },
   bram:  { name: 'Lantern Bramble', desc: "Snared creatures can't fire" },
-  ward:  { name: 'Lantern Ward', desc: 'A dash flare regrows a layer of bark at once' },
+  ward:  { name: 'Lantern Ward', desc: 'Land a ring to regrow 1 layer of bark' },
 };
 const LIT_BOOST = 'Two extra levels, even past its usual max';
 const isLit = k => !!(run && run.lit && run.lit[k]);
@@ -904,10 +921,10 @@ const ET = {
 const BOSSES = [
   { name: 'The Gloom', col: '#9a4dff', tip: 'Dash through its shockwaves', r: 50, sp: 44, dmg: 22, dark: .32 },
   { name: 'The Maw', col: '#ff3b5c', tip: 'Stay out of its breath. It eats fireflies', r: 46, sp: 64, dmg: 20, dark: 0 },
-  { name: 'The Eclipse', col: '#ffb347', tip: 'Catch it in a dash flare to break its corona', r: 54, sp: 40, dmg: 26, dark: .6 },
+  { name: 'The Eclipse', col: '#ffb347', tip: 'Catch it in a ring to break its corona', r: 54, sp: 40, dmg: 26, dark: .6 },
   { name: 'The Weaver', col: '#7de0c0', tip: 'Its webs slow you to a crawl. Dash to break free', r: 44, sp: 50, dmg: 22, dark: 0 },
   { name: 'The Shade', col: '#8a8cff', tip: 'It walks the trail you leave. Never double back', r: 34, sp: 0, dmg: 22, dark: .25 },
-  { name: 'The Hive', col: '#ffc93b', tip: 'Flare its drones away to strip its shield', r: 52, sp: 54, dmg: 22, dark: 0 },
+  { name: 'The Hive', col: '#ffc93b', tip: 'Destroy its drones to drop its shield', r: 52, sp: 54, dmg: 22, dark: 0 },
 ];
 const BOSS_HP = [8700, 9700, 25400]; // the first boss is a real fight now; the others stay a step above it
 const WIN_TIER = 2;
@@ -1093,7 +1110,7 @@ function reset() {
   S = {}; wl = { [ch.w]: 1 }; pl = {}; cds = CDS0();
   bees = []; suns = []; pills = []; cones = []; brams = []; flails = []; strikes = []; lances = []; gb = { a: 0, on: 0, L: 0, w: 0 };
   recompute(); P.hp = P.maxhp;
-  zones = []; embers = []; rerolls = (TR.rerolls ? 4 : 2) - (dk >= 3 ? 1 : 0); emberT = swarmT = 0;
+  zones = []; embers = []; rerolls = tut ? 0 : (TR.rerolls ? 4 : 2) - (dk >= 3 ? 1 : 0); emberT = swarmT = 0;
   flight = Array.from({ length: TR.trail ? 5 : 3 }, () => ({ x: 0, y: 0, fl: 0 })); strays = []; path = [{ x: 0, y: 0, s: 0 }]; ringFx = [];
   run = { rescued: 0, maxFlight: flight.length, bosses: [], bossHurt: false, wind: false, amber: 0, bossPts: 0, baseAtWin: 0, endPts: 0, spent: 0, lit: {}, ev: newEv() }; run.dailyW = daily ? dailyWeapons() : null; recompute(); boltVol = 0; webs = []; frameMove = 0; frenzyT = 0; quietT = 0; wonW = 0;
   { const rnd = daily ? mkRng(4, 0) : Math.random; bossOrder = BOSSES.map((b, i) => i); for (let i = bossOrder.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0, t = bossOrder[i]; bossOrder[i] = bossOrder[j]; bossOrder[j] = t; } }
@@ -1347,11 +1364,11 @@ function director(dt) {
 /* ---------- guards ----------
    A guarded foe takes no damage until you do what its crosshair asks. Every guard uses the same gold crosshair,
    a pale shell with a gold bar filling round it, and a line under the boss bar saying what to do.
-   Breaking it stuns the foe and leaves it exposed (half again as much damage) for a few seconds. */
+   Breaking it briefly stuns the foe. */
 const GUARD_AT = [.7, .35];
 const GUARD_OF = ['side', 'back', 'flare', 'dash', 'close', 'drones']; // Gloom, Maw, Eclipse, Weaver, Shade, Hive
-const GUARD_TIP = { side: 'Hit it while you stand on the marked side', back: 'It sits still and turns slowly. Get behind it and hit its back', flare: 'Catch it inside a dash flare 3 times',
-  dash: 'Dash straight through its cocoon 3 times', close: 'Stand still and let it come. It only feels hits inside the ring', drones: 'Hunt down its marked drones out in the field' };
+const GUARD_TIP = { side: 'Attack from the marked side', back: 'Attack from behind', flare: 'Catch it in 3 rings',
+  dash: 'Dash through the cocoon 3 times', close: 'Attack from inside the ring', drones: 'Destroy the marked drones' };
 const GUARD_NAME = { side: 'Shadow shell', back: 'Clamped shut', flare: 'Total eclipse', dash: 'Silk cocoon', close: 'Faded out', drones: 'Swarm wall' };
 const GUARD_CLOSE = 150, GUARD_ARC = 1.05;
 // boss guards take three times what they used to (the Weaver's three dashes excepted). Health-based ones are a share of the
@@ -1391,7 +1408,7 @@ function guardProgress(e, v) {
 function guardBreak(e, earned) {
   e.guard = null; if (!earned) { rings.push({ x: e.x, y: e.y, r0: e.r * 2, r1: e.r, life: .4, max: .4, col: '#8d9491', w: 4 }); return; }
   if (e.boss) { e.stun = 2.2; e.q = []; e.mode = e.mode === 'warp' ? 'warp' : 'walk'; } else e.frz = 2.2; // the stun cancels whatever it had queued up
-  e.exposed = 5; hitstop = Math.max(hitstop, .12); shake(10); sfx('ring'); burst(e.x, e.y, '#f2c14e', 40, 320);
+  hitstop = Math.max(hitstop, .12); shake(10); sfx('ring'); burst(e.x, e.y, '#f2c14e', 40, 320);
   rings.push({ x: e.x, y: e.y, r0: e.r, r1: e.r * 3.2, life: .5, max: .5, col: '#f2c14e', w: 8 });
   if (texts.length < 80) texts.push({ x: e.x, y: e.y - e.r - 26, t: 'GUARD BROKEN', life: 1.6, max: 1.6, crit: true });
   if (tut) tut.broke = true;
@@ -1665,7 +1682,6 @@ function hit(e, base, kx, ky, quiet) {
   let d = base * S.dmg; const crit = !e.starSplash && luck(9, 'hit') < S.crit; if (crit) d *= CRIT_X;
   const warded = e.ward && e.ward === src; if (warded) d *= WARD;
   if (e.boss && e.mode === 'inhale') d *= 1.5;
-  if (e.exposed > 0) d *= 1.5; // just had its guard broken
   if (e.snare > 0 && wl.bram) d *= 1 + snareK() * (e.boss ? .5 : 1); // caught in a Bramble
   if (e.type === 'shield' && kx !== undefined && (kx || ky)) { const kl = Math.hypot(kx, ky); if ((kx * Math.cos(e.hd) + ky * Math.sin(e.hd)) / kl < -.35) { d *= .3; kx *= .15; ky *= .15; if (!quiet && Math.random() < .3) burst(e.x + Math.cos(e.hd) * e.r, e.y + Math.sin(e.hd) * e.r, '#e4eef2', 3, 120); } }
   if (e.boss && e.shield) d *= .8; // the Hive behind its drones // the Maw is soft while its mouth is open
@@ -1880,12 +1896,12 @@ const deadTint = (() => { const c = document.createElement('canvas'); c.width = 
 /* ---------- weapons ---------- */
 function fireBolt() {
   const l = wl.bolt, t = nearest(P.x, P.y, 540 * S.area); if (!t) return false;
-  const n = [1, 1, 2, 2, 3, 3, 5][l - 1] + S.more, a0 = Math.atan2(t.y - P.y, t.x - P.x);
+  const n = SPARK_COUNT[l] + S.more, a0 = Math.atan2(t.y - P.y, t.x - P.x);
   for (let i = 0; i < n; i++) {
     const a = a0 + (i - (n - 1) / 2) * .13;
-    bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 5, dmg: [13, 15, 16, 17, 18, 19, 18][l - 1], pierce: [1, 1, 2, 2, 2, 2, 2][l - 1], life: .95, hit: [] });
+    bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, r: 5, dmg: SPARK_DAMAGE[l], pierce: [1, 1, 2, 2, 2, 2, 2][l - 1], life: .95, hit: [] });
   }
-  if (isLit('bolt') && ++boltVol % 4 === 0) for (let i = 0; i < 10; i++) { const a = a0 + i / 10 * TAU; bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 5, dmg: [13, 15, 16, 17, 18, 19, 18][l - 1], pierce: 1, life: .8, hit: [] }); }
+  if (isLit('bolt') && ++boltVol % 4 === 0) for (let i = 0; i < 10; i++) { const a = a0 + i / 10 * TAU; bullets.push({ k: 'bolt', x: P.x, y: P.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, r: 5, dmg: SPARK_DAMAGE[l], pierce: 1, life: .8, hit: [] }); }
   sfx('shoot'); return true;
 }
 function fireNova() {
@@ -1906,7 +1922,7 @@ function fireZap() {
   sfx('zap'); return true;
 }
 function fireFly() {
-  const l = wl.fly, n = [2, 2, 3, 3, 4, 5, 7][l - 1] + packN() + S.more; if (!enemies.length) return false;
+  const l = wl.fly, n = FLY_COUNT[l] + packN() + S.more; if (!enemies.length) return false;
   for (let i = 0; i < n; i++) {
     const a = rand(0, TAU);
     bullets.push({ k: 'fly', x: P.x, y: P.y, a, sp: 340, vx: 0, vy: 0, r: 6, dmg: l >= 7 ? 44 : 16 + 4.5 * l, boom: l >= 2, pierce: 0, life: 3, hit: [], tg: null });
@@ -2162,7 +2178,7 @@ function weapons2(dt, hs) {
 }
 function weapons(dt) {
   quietT -= dt; const hs = frenzyT > 0 ? 2 : 1; for (const k in cds) cds[k] -= dt * hs;
-  if (wl.bolt && cds.bolt <= 0) cds.bolt = fireBolt() ? [.68, .56, .5, .47, .45, .42, .3][wl.bolt - 1] * S.cd : .1;
+  if (wl.bolt && cds.bolt <= 0) cds.bolt = fireBolt() ? SPARK_DELAY[wl.bolt] * S.cd : .1;
   if (wl.nova && cds.nova <= 0) { fireNova(); cds.nova = (wl.nova >= 7 ? 1.5 : 3.3 - .3 * wl.nova) * S.cd; }
   if (wl.thorn && cds.thorn <= 0) cds.thorn = fireThorn() ? (wl.thorn >= 7 ? 1.1 : 1.6) * S.cd : .15;
   if (wl.spore && cds.spore <= 0) { dropSpore(); cds.spore = (wl.spore >= 7 ? 1.6 : .6) * S.cd; } // Full Bloom's clouds roam, so fewer of them at once
@@ -2237,7 +2253,7 @@ function ringOfLight(poly) {
   if (isLit('ward') && wl.ward && P.ward < wardMax()) { P.ward++; P.wardT = wardRegrow(); }
   for (const f of flight) f.fl = .4;
   sfx('ring'); shake(3 + Math.min(9, c));
-  if (c && texts.length < 80) texts.push({ x: P.x, y: P.y - 34, t: 'FLARE ×' + c, life: 1, max: 1, crit: true });
+  if (c && texts.length < 80) texts.push({ x: P.x, y: P.y - 34, t: 'RING ×' + c, life: 1, max: 1, crit: true });
 }
 function flightUpdate(dt) {
   ringCd -= dt;
@@ -2275,7 +2291,7 @@ function flightUpdate(dt) {
       strays.splice(i, 1); flight.push({ x: st.x, y: st.y, fl: .5, taper: !!st.taper }); sfx('pick');
       if (st.taper) { if (run.taper !== 'trail') say('A blue-tailed firefly', 'Keep her in your trail until the night ends', 3.2); run.taper = 'trail'; } if (!st.back) { run.rescued++; if (RT < dawnAt()) run.caught = (run.caught || 0) + 1; } // one you dropped when hit only counts the first time if (flight.length > run.maxFlight) run.maxFlight = flight.length; if (run.rescued >= 40) award('flight30'); burst(st.x, st.y, '#ffe9a0', 10, 140);
       if (texts.length < 80) texts.push({ x: P.x, y: P.y - 26, t: '+1 firefly', life: .9, max: .9, heal: true });
-    } else if (d2 > (viewR() * 3) ** 2) { if (st.taper) { const a = rand(0, TAU), R = viewR() * 1.1; st.x = P.x + Math.cos(a) * R; st.y = P.y + Math.sin(a) * R; } else strays.splice(i, 1); }
+    } else if (!tut && d2 > (viewR() * 3) ** 2) { if (st.taper) { const a = rand(0, TAU), R = viewR() * 1.1; st.x = P.x + Math.cos(a) * R; st.y = P.y + Math.sin(a) * R; } else strays.splice(i, 1); }
   }
   // once you're looking for her, Taper turns up out in the dark after the first boss falls (never in the daily, so it stays fair)
   if (taperCan() && !run.taper && run.bosses.length && !boss && flight.length + strays.length < MAX_FLIGHT) { const a = rand(0, TAU), R = viewR() * 1.05; strays.push({ x: P.x + Math.cos(a) * R, y: P.y + Math.sin(a) * R, ph: rand(0, TAU), taper: true }); run.taper = 'out'; }
@@ -2293,6 +2309,13 @@ function gainXP(v) {
   while (P.xp >= P.next) { P.xp -= P.next; P.level++; P.next = Math.floor(5 + P.level * 4.2 + P.level * P.level * .38); pending++; } // bigger waves drop more sparks, so levels cost a little more
 }
 function choices() {
+  // Only the first practice pick is free. Show just the action being taught after that.
+  if (tut) {
+    if (tut.offer) return [{ kind: tut.offer, id: ch.w }];
+    // Show both categories and save the first repeat for the next lesson.
+    const picks = BATCHES[0].filter(k => k !== ch.w).slice(0, 2).map(id => ({ kind: 'w', id }));
+    return [...picks, { kind: 'p', id: EVO[ch.w].req }];
+  }
   const ws = [], ps = [];
   const owned = Object.keys(wl).length, evs = [], slots = MAX_WEAPONS + Object.values(wl).filter(v => v >= 7).length;
   const evoAt = TR.overflow ? 5 : 6, nC = TR.fourth ? 4 : 3;
@@ -2317,8 +2340,6 @@ function choices() {
   for (const id of want) if (!run.evoHint.includes(id) && out.length < nC) { const i = pool.findIndex(c => c.kind === 'p' && c.id === id); if (i >= 0) { out.push(pool.splice(i, 1)[0]); run.evoHint.push(id); } }
   while (out.length < nC && pool.length) { let r = rnd() * pool.reduce((a, c) => a + wt(c), 0), i = 0; for (; i < pool.length - 1; i++) if ((r -= wt(pool[i])) < 0) break; out.push(pool.splice(i, 1)[0]); }
   while (out.length < nC) out.push({ kind: 'heal', id: 'heal' + out.length });
-  // the tutorial's second level-up makes sure your starting weapon is on offer, so you can level it
-  if (tut && tut.offer === 'own' && !out.some(c => c.kind === 'w' && c.id === ch.w) && (wl[ch.w] || 0) < 6) out[0] = { kind: 'w', id: ch.w };
   return sh(out);
 }
 let curChoices = [];
@@ -2595,7 +2616,7 @@ function update(dt) {
   const farR = viewR() * 2.1, pr = P.r - 2;
   for (const e of enemies) {
     if (e.dead) continue;
-    e.flash -= dt; if (e.hurt > -1) e.hurt -= dt; e.orbT -= dt; e.slowT -= dt; if (e.exposed > 0) e.exposed -= dt; if (e.guard) guardTick(e, dt);
+    e.flash -= dt; if (e.hurt > -1) e.hurt -= dt; e.orbT -= dt; e.slowT -= dt; if (e.guard) guardTick(e, dt);
     let dx = P.x - e.x, dy = P.y - e.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
     if (e.type === 'drone') { // drones ride a ring around their hive
       const h = e.hive; if (!h || h.dead) { e.dead = true; continue; }
@@ -2612,7 +2633,7 @@ function update(dt) {
       if (d < e.r + pr) hurtPlayer(e.dmg, 'drone');
       continue;
     }
-    if (d > farR && !e.boss && e.type !== 'jar') { const a = rand(0, TAU), R = viewR() + 50; e.x = P.x + Math.cos(a) * R; e.y = P.y + Math.sin(a) * R; continue; }
+    if (d > farR && !(tut && e.type === 'brute') && !e.boss && e.type !== 'jar') { const a = rand(0, TAU), R = viewR() + 50; e.x = P.x + Math.cos(a) * R; e.y = P.y + Math.sin(a) * R; continue; }
     const sp = e.speed * (e.slowT > 0 ? e.slowF : 1);
     let vx = dx * sp, vy = dy * sp;
     if (e.boss) {
@@ -2830,7 +2851,7 @@ const ACH = [
   ['fast', 'Before Sunrise', 'Beat the last boss within 40 seconds'],
   ['untouched', 'Untouchable', 'Beat a boss without being hit while it is alive'],
   ['bosses', 'Big Game', 'Beat all six bosses'],
-  ['ring10', 'Wildfire', 'Burn 10 enemies with one dash flare'],
+  ['ring10', 'Wildfire', 'Burn 10 enemies with one ring'],
   ['flight30', 'Full Flight', 'Rescue 40 fireflies in one run'],
   ['freed', 'Jailbreak', 'Free a firefly from a nightjar'],
   ['evo1', 'Metamorphosis', 'Evolve a weapon'],
@@ -2891,7 +2912,7 @@ const BESTIARY = [
   ['drone', 'Hive Wasp', "Every wasp is loyal to the Hive, mostly because it can't picture anything else.", 'On its own, not much.', 'When the Hive walls itself in, hunt down the marked wasps out in the field.'],
   ['gloom', 'The Gloom', 'The dark between the trees, grown tired of being flown through.', 'Its marked side. While guarded, it only feels hits from there.', 'Dash through its shockwaves instead of running from them.'],
   ['maw', 'The Maw', 'A mouth that found a body and never quite stopped being hungry.', 'Its back. When it clamps shut, get behind it.', 'Stay out of its breath, or it eats the fireflies off your trail.'],
-  ['eclipse', 'The Eclipse', 'Some nights the moon goes out. This is where it goes.', 'Dash flares. Catch it in three to crack its corona.', 'Every beam shows a thin warning line first. Read the lines, not the light.'],
+  ['eclipse', 'The Eclipse', 'Some nights the moon goes out. This is where it goes.', 'Catch it in 3 rings to break its guard.', 'Every beam shows a thin warning line first. Read the lines, not the light.'],
   ['weaver', 'The Weaver', "It's been spinning the same web since before the Haven, and it's nearly finished.", 'Dashes. Go straight through its cocoon three times.', 'Webs slow you to a crawl, so dash out the moment you stick.'],
   ['shade', 'The Shade', 'Your own shadow, grown tired of following you.', 'Standing still. When it fades out, it only feels hits up close.', 'It walks the trail you leave, so never double back.'],
   ['hive', 'The Hive', 'A whole kingdom in one paper ball, and all of it cross.', 'Its wasps. Clear them and the shield comes down.', 'The wasps only grow back a while after you clear every one.'],
@@ -3063,7 +3084,7 @@ function openBook() {
 }
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
-  save.ach[id] = Date.now(); if (state !== 'menu') evNote('ach', id); persist(); toast('★ ' + a[1] + ': ' + a[2] + '. Claim ' + achAmber(id) + ' amber in Stats'); sfx('level');
+  save.ach[id] = Date.now(); if (state !== 'menu') evNote('ach', id); persist(); toast('★ ' + a[1] + (id === 'first' ? ' · ' : ': ' + a[2] + '. ') + 'Claim ' + achAmber(id) + ' amber in Stats'); sfx('level');
   if (id !== 'all' && ACH.every(x => x[0] === 'all' || save.ach[x[0]])) award('all');
   if (typeof buildStart === 'function' && state === 'menu' && where === 'menu') buildStart();
 }
@@ -3086,7 +3107,7 @@ function recordRun(win) {
 }
 function showStats() {
   const st = save.stats, tiles = [[st.runs, 'runs'], [st.wins, 'dawns seen'], [(st.runs ? Math.round(st.wins / st.runs * 100) : 0) + '%', 'win rate'], [num(best.score || 0), 'best score'], [fmt(best.time), 'best time'],
-    [num(st.kills), 'squashed'], [num(st.rings), 'flares landed'], [num(st.rescued), 'fireflies rescued'], [st.bestFlight, 'biggest flight'], [save.daily.streak || 0, 'daily streak']];
+    [num(st.kills), 'squashed'], [num(st.rings), 'rings landed'], [num(st.rescued), 'fireflies rescued'], [st.bestFlight, 'biggest flight'], [save.daily.streak || 0, 'daily streak']];
   $('statTiles').innerHTML = tiles.map(t => '<div><b>' + t[0] + '</b>' + t[1] + '</div>').join('');
   $('trophyCount').textContent = trophyCount() + ' of ' + BOSSES.length * DIFFS.length; $('trophyList').innerHTML = trophyHTML();
   const owed = claimTotal(), cl = save.claimed || {};
@@ -3114,80 +3135,77 @@ function tutSpawn(n, type, speed) {
 // a guarded toad for the vulnerabilities step: it sits still while its weak side creeps round
 function tutGuard() {
   for (const e of enemies) e.dead = true;
-  const a = rand(.5, Math.PI - .5), e = spawn('brute', P.x + Math.cos(a) * 200, P.y + Math.sin(a) * 200); e.speed = 0; e.hp = e.maxhp = 500; guardUp(e, 'side', 70); // below you, clear of the tutorial box
+  const e = spawn('brute', P.x + (VH <= 500 ? 180 : 65), P.y + (VH <= 500 ? 0 : 140)); e.speed = 0; e.hp = e.maxhp = 500; guardUp(e, 'side', 70); // below you, clear of the tutorial box
 }
 function tutDummies() {
-  const a = rand(0, TAU), cx = P.x + Math.cos(a) * 220, cy = P.y + Math.sin(a) * 220;
+  const cx = P.x + 130, cy = P.y + 90;
   for (let i = 0; i < 3; i++) { const b = i / 3 * TAU, e = spawn('brute', cx + Math.cos(b) * 20, cy + Math.sin(b) * 20); e.speed = 0; e.hp = e.maxhp = 600; }
 }
-// Each step shows its line, waits until you've done the thing, then gives you a few seconds to play with it
-// (the gold bar counts that time down) before the next line types in. Levels only come when a step hands one out.
+// Practice pauses can be shortened with Next, but the action itself is required.
 const chW = () => WEAPONS[ch.w].name, partner = () => PASSIVES[EVO[ch.w].req].name;
 function tutLevel(offer) { tut.lvl = true; tut.offer = offer || null; P.xp = 0; P.level++; P.next = Math.floor(5 + P.level * 4 + P.level * P.level * .35); pending = 1; }
 const TUT = [
-  { text: () => isTouch() ? 'Drag anywhere on the screen to fly around.' : 'Fly around with <b>WASD</b> or the arrow keys. Clicking and dragging works too.',
-    done: t => t.moved > 240, after: 10, then: () => 'Good. The meadow goes on forever, so fly wherever you like.' },
-  { text: () => 'You attack on your own. You just steer. Squash 3 of these and fly over the <b>blue sparks</b> they drop.',
-    enter: () => tutSpawn(4, 'wisp', 40), keep: ['wisp', 40, 4], done: t => kills - t.k0 >= 3 && P.level * 1e4 + P.xp > t.x0,
-    after: 10, then: () => 'Sparks fill the bar at the top of the screen. Keep squashing for a few seconds.' },
-  { text: () => (isTouch() ? 'Tap <b>DASH</b> to dash.' : 'Press <b>Space</b> to dash.') + ' Nothing can hurt you mid-dash, and you damage whatever you fly through.',
-    keep: ['wisp', 55, 5], done: t => t.dashed, after: 10, then: () => 'Dash straight through a few of them. It\'s also how you get out of a tight spot.' },
-  { text: () => 'A stray firefly is lost in the dark. Follow the <b>gold arrow</b> and touch it to rescue it.',
-    enter: () => { const a = rand(0, TAU); strays.push({ x: P.x + Math.cos(a) * 460, y: P.y + Math.sin(a) * 460, ph: 0 }); }, done: t => flight.length > t.f0,
-    after: 10, then: () => 'Every firefly you save joins your trail and is worth points, even if you spend it later.' },
-  { text: () => 'Your fireflies trail behind you. Fly a curve around these sleeping brutes, then <b>dash</b>. Whatever is between you and your trail burns.',
-    enter: () => { while (flight.length < 16) flight.push({ x: P.x, y: P.y, fl: .4 }); tutDummies(); }, dummies: true, done: t => ringsMade > t.r0,
-    after: 10, then: () => 'That\'s a ring. It\'s your strongest move when a crowd closes in.' },
-  { text: () => 'All bosses have <b>vulnerabilities</b>. When one is guarded, nothing hurts it until you do what its ' + iconImg(cross(), 2) + ' <b>crosshair</b> asks. This toad only feels hits from the marked side, so fly round to it.',
-    enter: () => tutGuard(), guardDummy: true, done: t => t.broke,
-    after: 9, then: () => 'Guard broken! It\'s stunned and takes extra damage for a moment. Every boss guards its own way, and the crosshair and the line under its health bar always show you how.' },
-  { text: () => 'When the bar fills, you <b>level up</b> and pick an upgrade. Weapons attack on their own, and boosts make everything you have better. Pick one.',
-    enter: () => { tut.lvlAfterRead = 'any'; }, done: t => t.picked, keep: ['wisp', 45, 5], after: 10, then: () => 'That\'s yours now. Give it a few seconds on these.' },
-  { text: () => 'Picking something you already own <b>levels it up</b>, and the things you own come up more often. Level up your ' + chW() + ' this time.',
-    enter: () => { tut.lvlAfterRead = 'own'; }, done: t => t.picked, keep: ['wisp', 45, 5], after: 10, then: () => 'Every weapon goes up to <b>level 6</b> and gets stronger each time.' },
-  { text: () => 'Every weapon has a <b>partner boost</b>. Get a weapon to level 6 while you own its partner and it <b>evolves</b>. Your ' + chW() + ' is ready, and ' + partner() + ' is its partner, so pick the evolution.',
-    enter: () => { wl[ch.w] = 6; pl[EVO[ch.w].req] = Math.max(1, pv(EVO[ch.w].req)); recompute(); tut.lvlAfterRead = 'any'; }, done: t => t.picked,
-    keep: ['wisp', 50, 8], after: 10, then: () => isTouch() ? 'Evolutions are a big jump, so it pays to plan your picks around each weapon and its partner.' : 'Evolutions are a big jump. When you pick upgrades, hover a card and its partner lights up, so you can plan ahead.' },
-  { text: () => 'That\'s everything. Play around for a bit before the real night starts.',
-    keep: ['wisp', 55, 10], done: () => true, after: 20 },
+  { text: () => isTouch() ? 'Drag anywhere to fly.' : 'Use <b>WASD</b>, the <b>arrow keys</b> or click and drag to fly.',
+    done: t => t.moved > 160 },
+  { text: () => 'You attack automatically. Defeat <b>3 enemies</b> and collect a <b>blue spark</b>.',
+    enter: () => tutSpawn(4, 'wisp', 40), keep: ['wisp', 40, 4], done: t => kills - t.k0 >= 3 && P.xp > t.x0,
+    after: 3, then: () => 'Blue sparks fill your experience bar.' },
+  { text: () => isTouch() ? 'Tap <b>DASH</b> to dash through enemies.' : 'Press <b>Space</b> to dash through enemies.',
+    keep: ['wisp', 55, 5], done: t => t.dashed, after: 4, then: () => "You deal damage while dashing and can't get hurt." },
+  { text: () => 'Touch the <b>lost firefly</b> to rescue it. The gold arrow points the way.',
+    enter: () => { strays.push({ x: P.x + VW / (2 * zoom) + 60, y: P.y + 50, ph: 0 }); }, done: t => flight.length > t.f0 },
+  { text: () => 'Your fireflies trail behind you. Circle the toads, then ' + (isTouch() ? 'tap <b>DASH</b>!' : 'press <b>Space</b> to dash!'),
+    enter: () => { for (const e of enemies) e.dead = true; while (flight.length < 16) flight.push({ x: P.x, y: P.y, fl: .4 }); tutDummies(); }, dummies: true, done: t => ringsMade > t.r0,
+    after: 4, then: () => "That's a <b>ring</b>! It burns every enemy inside." },
+  { text: () => "Stay on the toad's <b>marked side</b> until your attacks break its guard.",
+    enter: tutGuard, guardDummy: true, done: t => t.broke,
+    after: 5, then: () => 'You broke its guard! For boss guards, follow the ' + iconImg(cross(), 2) + ' <b>crosshair</b> tip under the health bar.' },
+  { text: () => 'When your experience bar fills, you <b>level up</b>! Pick 1 of 3 weapons or boosts.',
+    offer: 'any', done: t => t.picked, keep: ['wisp', 45, 5], after: 4, then: () => 'Try it out!' },
+  { text: () => 'Pick an upgrade you own to <b>level it up</b>. Try it on <b>' + chW() + '</b>!',
+    offer: 'w', done: t => t.picked, keep: ['wisp', 45, 5], after: 3, then: () => chW() + ' is now <b>level ' + wl[ch.w] + '</b>!' },
+  { text: () => 'At <b>level 6</b>, ' + chW() + ' can <b>evolve</b> with its partner boost, <b>' + partner() + '</b>. Pick ' + EVO[ch.w].name + '!',
+    enter: () => { wl[ch.w] = 6; pl[EVO[ch.w].req] = Math.max(1, pv(EVO[ch.w].req)); recompute(); },
+    offer: 'e', done: t => t.picked, keep: ['wisp', 50, 8], after: 4, then: () => 'Each weapon card shows its partner boost.' },
+  { text: () => "That's everything! Enjoy the game!" },
 ];
-// types a line into the box letter by letter; the box is already sized for the whole line, so it never grows
-let tutTypeT = 0;
-function tutType(html) {
-  const el = $('tutText'), letters = []; clearInterval(tutTypeT); el.innerHTML = html;
-  if (tut) tut.readAt = performance.now() + (reduceMotion ? 0 : el.textContent.length * 14) + Math.max(4400, el.textContent.length * 50);
-  const walk = n => { for (const c of [...n.childNodes]) { if (c.nodeType === 3) { const f = document.createDocumentFragment(); for (const q of c.textContent) { const sp = document.createElement('span'); sp.className = 'u'; sp.textContent = q; f.appendChild(sp); letters.push(sp); } c.replaceWith(f); } else if (c.tagName === 'IMG') { c.classList.add('u'); letters.push(c); } else walk(c); } };
-  if (reduceMotion) return; walk(el);
-  let i = 0; tutTypeT = setInterval(() => { for (let k = 0; k < 2 && i < letters.length; k++) letters[i++].classList.remove('u'); if (i >= letters.length) clearInterval(tutTypeT); }, 28);
+function tutLine(html) {
+  const el = $('tutText'); el.innerHTML = html;
+  tut.readAt = performance.now() + Math.max(1000, el.textContent.length * 42);
 }
 function tutNext() {
-  tut.step++; tut.broke = false; tut.dashed = false; tut.moved = 0; tut.time = 0; tut.hold = null; tut.picked = null; tut.met = false; tut.lvlAfterRead = null; tut.k0 = kills; tut.x0 = P.level * 1e4 + P.xp; tut.f0 = flight.length; tut.r0 = ringsMade;
+  tut.step++; tut.broke = false; tut.dashed = false; tut.moved = 0; tut.hold = null; tut.picked = null;
+  tut.k0 = kills; tut.x0 = P.xp; tut.f0 = flight.length; tut.r0 = ringsMade;
   $('tutGo').classList.remove('on');
-  if (tut.step >= TUT.length) {
-    tut.end = 4; save.tut = true; persist(); sfx('win'); award('first');
-    $('tutStep').textContent = 'Done'; tutType(save.stats.runs ? "That's the tutorial done. Good luck out there." : "That's the tutorial done. Now for a real night: stay alive until dawn."); $('tutSkip').classList.add('hidden'); return;
-  }
+  $('tutSkip').classList.toggle('hidden', tut.step >= 2);
   const st = TUT[tut.step];
-  $('tutStep').textContent = 'Step ' + (tut.step + 1) + ' of ' + TUT.length; tutType(st.text()); $('tutSkip').classList.remove('hidden');
-  if (st.enter) st.enter(); if (tut.step) sfx('pick');
+  $('tutStep').textContent = (tut.step + 1) + '/' + TUT.length;
+  if (st.dummies) milestone('tutorialRingReached');
+  if (st.enter) st.enter();
+  tutLine(st.text());
+  if (tut.step === TUT.length - 1) {
+    tut.end = 3; save.tut = true; persist(); sfx('win'); award('first'); milestone('tutorialFinished');
+  } else if (tut.step) sfx('pick');
 }
 function tutorialUpdate(dt) {
   if (tut.end) { tut.end -= dt; if (tut.end <= 0) { if (save.stats.runs) toMenu(); else start(false); } return; }
-  const st = TUT[tut.step]; tut.time += dt;
+  const st = TUT[tut.step];
   if (st.keep && enemies.length < st.keep[2]) tutSpawn(1, st.keep[0], st.keep[1]);
-  if (st.dummies && !enemies.length && tut.hold == null) tutDummies();
+  if (tut.hold != null) {
+    tut.hold -= dt;
+    if (tut.hold <= 0) tutNext();
+    return;
+  }
+  if (st.dummies && !enemies.length && ringsMade === tut.r0) tutDummies();
   if (st.guardDummy && !tut.broke && !enemies.some(e => e.guard && !e.dead)) tutGuard();
-  const read = performance.now() >= tut.readAt; // nothing new appears until the current line has been read
-  if (tut.lvlAfterRead && read) { tutLevel(tut.lvlAfterRead === 'own' ? 'own' : null); tut.lvlAfterRead = null; }
-  if (tut.hold != null) { // practice time after the goal
-    tut.hold -= dt; $('tutGo').classList.toggle('on', read);
-    if (tut.hold <= 0 && read) tutNext(); return;
-  }
-  if (!tut.met && st.done(tut)) tut.met = true;
-  if (tut.met && read) {
-    if (!st.after) { tutNext(); return; }
-    tut.hold = st.after; if (st.then) { tutType(st.then()); sfx('pick'); }
-  }
+  if (performance.now() < tut.readAt) return;
+  if (st.offer && !tut.picked && !tut.lvl) tutLevel(st.offer === 'any' ? null : st.offer);
+  if (!st.done(tut)) return;
+  if (st.dummies) milestone('tutorialRingMade');
+  if (st.guardDummy) milestone('tutorialGuardBroken');
+  if (!st.then) { tutNext(); return; }
+  tut.hold = st.after; tutLine(st.then()); sfx('pick');
+  $('tutGo').classList.add('on');
 }
 
 /* ---------- screens ---------- */
@@ -3203,7 +3221,7 @@ function saveBest() {
 }
 function bestLine() { return best.time > 0 ? 'Best: ' + (best.score ? num(best.score) + ' pts · ' : '') + fmt(best.time) + ' · ' + num(best.kills) + ' squashed' + (best.won ? ' ★ saw the dawn' : '') : ''; }
 const DMG_GROUP = { flare: 'dashAll', dash: 'dashAll', flight: 'dashAll' };
-const DMG_SRC = { dashAll: ['Dash & fireflies', '#ffd76a'], flare: ['Dash flare', '#ffe9a0'], dash: ['Dash', '#ffd76a'], flight: ['Firefly flash', '#fff3b0'], power: ['Pickups', '#ff9a4d'], ember: ['Ember Dash', '#ff8a3a'], swarm: ['Trail Shots', '#fff3b0'] };
+const DMG_SRC = { dashAll: ['Dash & fireflies', '#ffd76a'], flare: ['Ring', '#ffe9a0'], dash: ['Dash', '#ffd76a'], flight: ['Firefly flash', '#fff3b0'], power: ['Pickups', '#ff9a4d'], ember: ['Ember Dash', '#ff8a3a'], swarm: ['Trail Shots', '#fff3b0'] };
 // bars for every source of damage this run, biggest first
 function dmgHTML() {
   // Firefly flash, Dash and Dash flare are small, so they share one row
@@ -3229,6 +3247,11 @@ function finish(win) {
   dropRun();
   if (win) wonW = scoreParts(true).w; // kept so an endless run after the win still counts its dawn bonus
   if (win) { award('dawn'); if (nm) award('nm'); if (Object.keys(wl).length <= 3) award('mini'); if (Object.keys(wl).some(k => BATCHES[BATCHES.length - 1].includes(k))) award('late'); }
+  // End run and Restart also call finish(false), but only a lethal hit sets killer.
+  if (run.firstAttempt && !endless && (win || run.ev.killer)) {
+    if (win) milestone('firstRunFinished', 'firstRunWon');
+    else milestone('firstRunFinished');
+  }
   if (!endless) { recordRun(win); pondGain(); roadGain(win); }
   else if (save.runs[0] && save.runs[0].ev && run.ev) { const e = save.runs[0].ev; for (const k of ['evo', 'lit', 'ach']) e[k] = [...new Set([...(e[k] || []), ...run.ev[k]])]; persist(); }
   const firstWin = win && !save.won, firstNm = win && nm && !save.nmWon; let darkUp = 0;
@@ -3314,6 +3337,10 @@ window.addEventListener('pagehide', snapRun);
 function start(d, tutorial, rushOpt) {
   if (!tutorial && !rushOpt) dropRun(); // a boss rush leaves your saved run alone
   initAudio(); mStep = 0; tut = tutorial === true ? { step: -1 } : null; daily = d === true && !tut; if (daily) beginDaily(); reset(); rush = rushOpt || null; state = 'play';
+  if (!rush && save.onboarding && !save.onboarding.includes('firstRunStarted')) {
+    if (tut) milestone('tutorialStarted');
+    else { run.firstAttempt = true; milestone('firstRunStarted'); }
+  }
   if (tut) { banner = null; tutNext(); } $('tutBox').classList.toggle('hidden', !tut);
   for (const id of ['start', 'over', 'pause', 'levelup', 'shrine', 'haven']) $(id).classList.add('hidden'); if (hollow) hollow.active(false); where = 'run';
   $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch());
@@ -3327,7 +3354,7 @@ function toggleMute() {
   $('muteBtn').style.opacity = muted ? .4 : 1; try { localStorage.setItem('firefliers.muted', muted ? '1' : '0'); } catch (e) {}
 }
 $('muteBtn').style.opacity = muted ? .4 : 1;
-$('againBtn').onclick = again; $('restartBtn').onclick = () => { if (tut) { start(daily); return; } die('restart'); };
+$('againBtn').onclick = again; $('restartBtn').onclick = () => { if (tut) { start(false, true); return; } die('restart'); };
 $('endBtn').onclick = () => { if (tut) { toMenu(); return; } die('over'); }; $('shareBtn').onclick = copyResult;
 $('resumeBtn').onclick = () => togglePause(false);
 $('dmgBtn').onclick = () => { const h = $('overDmg').classList.toggle('hidden'); $('dmgBtn').textContent = h ? 'Damage' : 'Hide damage'; };
@@ -3361,7 +3388,7 @@ function chipCard(key, r, c) {
   if (kind === 'w' && wl[id] >= 7) { d = { name: EVO[id].name, col: '#ffe066' }; lv = 'Evolved ' + WEAPONS[id].name; ds = EVO[id].desc; icv = ART.EVOLVED_ICONS[id]; evo = true; }
   else if (kind === 'w') {
     d = WEAPONS[id]; const l = wl[id] || 0, have = pv(EVO[id].req) > 0; lv = l >= d.max ? 'Level ' + l + ', max' : 'Level ' + l + ' of ' + d.max; icv = ART.WEAPON_ICONS[id];
-    ds = d.desc(1) + (l < d.max ? '<br>Next level: ' + d.desc(l + 1).replace(/^./, s => s.toLowerCase()) : '') + '<br><span class="ev' + (have ? ' have' : '') + '">' + (l >= d.max ? 'Evolves' : 'Evolves at max level') + ' with ' + PASSIVES[EVO[id].req].name + (have ? ' ✓ in your build' : '') + '</span>';
+    ds = (l > 1 ? 'Level 1: ' : '') + d.desc(1) + (l < d.max ? '<br>Next level: ' + d.desc(l + 1).replace(/^./, s => s.toLowerCase()) : '') + '<br><span class="ev' + (have ? ' have' : '') + '">' + (l >= d.max ? 'Evolves' : 'Evolves at max level') + ' with ' + PASSIVES[EVO[id].req].name + (have ? ' ✓ in your build' : '') + '</span>';
   } else {
     d = PASSIVES[id]; const l = pv(id); lv = l >= d.max ? 'Level ' + l + ', max' : 'Level ' + l + ' of ' + d.max; icv = ART.PASSIVE_ICONS[id]; ds = 'Each level: ' + d.desc;
     const mine = Object.keys(EVO).filter(k => EVO[k].req === id && wl[k] && wl[k] < 7).map(k => WEAPONS[k].name); if (mine.length) ds += '<br><span class="ev have">Evolves your ' + mine.join(' and ') + '</span>';
@@ -3385,8 +3412,8 @@ addEventListener('pointermove', e => {
 });
 // the screens rebuild or close under the pointer, so drop the card once its chip is gone
 (function chipWatch() { if (chipCard.hud && state !== 'play') chipCardHide(); if (chipCard.on && !chipCard.on.isConnected || chipCard.on && chipCard.on.offsetParent === null) chipCardHide(); requestAnimationFrame(chipWatch); })();
-const tutSkipHold = () => { if (tut && !tut.end && tut.hold != null && state === 'play' && performance.now() >= tut.readAt) tutNext(); };
-$('tutGo').onclick = tutSkipHold; $('tutSkip').onclick = () => { save.tut = true; persist(); start(false); };
+const tutSkipHold = () => { if (tut && !tut.end && tut.hold != null && state === 'play') tutNext(); };
+$('tutGo').onclick = tutSkipHold; $('tutSkip').onclick = () => { if (!tut || tut.step >= 2 || state !== 'play') return; save.tut = true; persist(); milestone('tutorialSkipped'); start(false); };
 $('pauseBtn').onclick = () => togglePause(); $('muteBtn').onclick = toggleMute;
 $('endlessBtn').onclick = () => { daily = false; /* the daily score was locked in at the win */ run.baseAtWin = amberBase(); endless = true; endT = 0; state = 'play'; $('over').classList.add('hidden'); $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch()); say('Endless night', '', 3); last = performance.now(); };
 $('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dash(); });
@@ -4431,7 +4458,7 @@ const TREE = [
   ['wings', 'wing', 'wings', 'Quick Wings', 'Dash recharges in 1.35s, not 1.6s', 50, 0, -1.3, ['first']],
   ['ember', 'wing', 'ember', 'Ember Dash', 'Dashes leave fire for 2.2s', 145, -.6, -2.5, ['wings']],
   ['trail', 'wing', 'trail', 'Long Trail', 'Start with 5 fireflies, not 3', 85, .7, -2.5, ['wings']],
-  ['kindle', 'wing', 'kindle', 'Kindling', 'A flare that catches 5+ enemies reloads your weapons', 180, .1, -3.6, ['ember', 'trail']],
+  ['kindle', 'wing', 'kindle', 'Kindling', 'Catch 5+ enemies in a ring to reload your weapons', 180, .1, -3.6, ['ember', 'trail']],
   ['double', 'wing', 'double', 'Double Dash', '2 dash charges', 240, -.8, -4.6, ['kindle']],
   ['swarm', 'wing', 'swarm', 'Trail Shots', 'Up to 5 fireflies shoot every 1.6s', 380, .8, -4.8, ['kindle']],
   ['bearers', 'wing', 'bearers', 'Lantern Bearers', '+1% damage per firefly paid to a shrine', 95, 1, -1.6, ['wings', 'shell']],
@@ -4490,6 +4517,62 @@ function treeArt(state) {
 // (the Lantern Gate and the Moonstone) shares the plaza, so there's one obvious place to go to fly out.
 // Places that aren't built yet are paths fading into soft mist at the edges of the map.
 const WARM = [255, 200, 110], AMBERL = [255, 170, 60], MINT = [127, 214, 194], ROSE = [255, 150, 170];
+// Overlapping crowns with a cool shadow layer, lit leaf tips and hanging vines.
+// Bake the whole fringe once onto the ground so it stays behind the player.
+function paintWoods(c, w, h) {
+  reseed(641);
+  const deep = ['#040e10', '#071918', '#0b2420', '#12352c', '#215040'];
+  const moss = ['#071812', '#10291a', '#1d432a', '#35623a', '#558650'];
+  const crown = i => {
+    const g = pg(52, 40);
+    ell(g, 26, 16, 20, 10, 'L');
+    for (let j = 0; j < 14; j++) {
+      const a = TAU * j / 14, r = 5 + rnd() * 6;
+      ell(g, 26 + Math.cos(a) * 16, 16 + Math.sin(a) * 8, r, r * .76, j < 7 ? 'L' : 'M');
+    }
+    for (let j = 0; j < 5; j++) {
+      const x = 6 + (rnd() * 39 | 0), end = 25 + (rnd() * 14 | 0);
+      for (let y = 21; y < end; y++) if (g[y][x] === '.') {
+        put(g, x, y, 'v');
+        if (y % 3 === 0) put(g, x + (y % 2 ? 1 : -1), y, 'l');
+      }
+    }
+    for (let j = 0; j < 80; j++) {
+      const x = rnd() * 52 | 0, y = rnd() * 30 | 0;
+      if ('LM'.includes(g[y][x])) { put(g, x, y, 'd'); if (j % 3 === 0) put(g, x + 1, y - 1, 'l'); }
+    }
+    const leaves = i % 2 ? moss : deep;
+    return bake({ L: deep, M: leaves, v: '#16412c', l: leaves[4], d: leaves[1] }, g, '#050d0c');
+  };
+  const crowns = Array.from({ length: 8 }, (_, i) => crown(i));
+  // Keep the stone path through the south edge open.
+  c.fillStyle = '#061411';
+  c.fillRect(0, 0, w, 20);
+  c.fillRect(0, h - 16, 382, 16);
+  c.fillRect(450, h - 16, w - 450, 16);
+  const draw = (img, x, y) => c.drawImage(img, Math.round(x - img.width / 2), Math.round(y - img.height / 2));
+  const foliage = (x, y) => draw(crowns[rnd() * crowns.length | 0], x, y);
+  const floor = (x, y) => draw(rnd() < .72 ? FERN : GLOW_SHROOMS[rnd() * 3 | 0], x, y);
+  for (let x = 0; x < w + 25; x += 24 + rnd() * 22) {
+    draw(TREES[rnd() * 3 | 0], x, 5 + rnd() * 12);
+    if (x < 570) floor(x + 8, 42 + rnd() * 9);
+  }
+  for (let x = 0; x < w + 20; x += 15 + rnd() * 14) {
+    foliage(x, 14 + 6 * Math.sin(x / 32) + rnd() * 8);
+    if (x < 365 || x > 466) foliage(x, h - 10 - rnd() * 9);
+  }
+  for (const side of [-1, 1]) {
+    const edge = side < 0 ? w : 0;
+    for (let y = 20; y < h + 30; y += 31 + rnd() * 26) {
+      draw(TREES[rnd() * 3 | 0], edge + side * (9 + rnd() * 9), y);
+      if (side > 0 || y > 180) floor(edge + side * 32, y + 18);
+    }
+    for (let y = 0; y < h + 30; y += 12 + rnd() * 12) {
+      foliage(edge + side * (9 + 8 * Math.sin(y / 41) + rnd() * 9), y);
+    }
+  }
+  for (let x = 26; x < w; x += 20 + rnd() * 32) if (x < 366 || x > 466) floor(x, h - 34 + rnd() * 9);
+}
 function makeHaven() {
   const TW = 52, TH = 34, W = TW * 16, H = TH * 16;
   reseed(4242);
@@ -4508,6 +4591,7 @@ function makeHaven() {
   const gc = ground.getContext('2d');
   for (let i = 0; i < 70; i++) { const x = 40 + rnd() * (W - 80), y = 56 + rnd() * (H - 100), t = T[(y / 16) | 0][(x / 16) | 0]; if (t === 'g') gc.drawImage(rnd() < .75 ? FLOWERS[(rnd() * 3) | 0] : GLOW_SHROOMS[(rnd() * 3) | 0], x | 0, y | 0); }
   for (const [x, y] of [[38, 5], [41, 7], [45, 4], [47, 8], [43, 9]]) gc.drawImage(LILY, x * 16, y * 16);
+  paintWoods(gc, W, H);
   // things that stand up: a picture, a position (its feet), an optional solid footprint, station and light
   const props = [];
   const add = (frames, fx, fy, o = {}) => { frames = Array.isArray(frames) ? frames : [frames]; const w = frames[0].width, h = frames[0].height; const p = { frames, x: Math.round(fx * 16 - w / 2), y: Math.round(fy * 16 - h), w, h, foot: fy * 16, ms: o.ms || 400, ...o }; if (o.solid !== false) p.box = o.box || [p.x + w * .2, p.foot - 7, w * .6, 7]; props.push(p); return p; };
@@ -5418,7 +5502,6 @@ function drawBoss(e, left) {
   }
   if (k === 3 && e.mode === 'crouch') { ctx.strokeStyle = 'rgba(125,224,192,.85)'; ctx.lineWidth = 3; ctx.setLineDash([8, 7]); ctx.beginPath(); ctx.arc(e.tx, e.ty, 105, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   if (k === 5 && e.shield && !e.guard) { ctx.strokeStyle = 'rgba(255,220,120,' + (.5 + Math.sin(T * 6) * .2).toFixed(2) + ')'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, r * 1.38, 0, TAU); ctx.stroke(); }
-  if (e.exposed > 0 && !e.guard) { ctx.strokeStyle = 'rgba(242,193,78,' + (.4 + Math.sin(T * 12) * .25).toFixed(2) + ')'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, r * 1.3, 0, TAU); ctx.stroke(); }
   if (e.guard) drawGuard(e);
 }
 // boss beams, lobbed globs, and arrows at the screen edge pointing to swarm-wall drones you can't see
@@ -5696,12 +5779,14 @@ function render() {
   if (alive && P.hp / P.maxhp < .3) { ctx.strokeStyle = 'rgba(255,40,80,' + (.25 + Math.sin(T * 8) * .15) + ')'; ctx.lineWidth = 14; ctx.strokeRect(0, 0, VW, VH); }
   if (state === 'menu') return;
 
-  // arrows pointing at strays that are off screen
-  if (state === 'play') for (const st of strays) {
+  // A single pointer also leads back to the stationary practice targets.
+  const practice = tut && tut.hold == null && (TUT[tut.step].dummies || TUT[tut.step].guardDummy);
+  const targets = practice ? enemies.filter(e => !e.dead && e.type === 'brute').slice(0, 1) : strays;
+  if (state === 'play') for (const st of targets) {
     const sxp = (st.x - cam.x) * zoom + VW / 2, syp = (st.y - cam.y) * zoom + VH / 2;
     if (sxp > 0 && sxp < VW && syp > 0 && syp < VH) continue;
     const pl = .5 + .5 * Math.sin(T * 6);
-    ctx.save(); ctx.translate(clamp(sxp, 42, VW - 42), clamp(syp, VW < 520 ? 170 : 150, VH - 60)); // kept clear of the HUD rows at the top and bottom
+    ctx.save(); ctx.translate(clamp(sxp, 42, VW - 42), clamp(syp, tut ? (VH <= 500 ? 120 : 240) : VW < 520 ? 170 : 150, VH - (tut && VH <= 500 ? 125 : 60))); // kept clear of the HUD rows at the top and bottom
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 + pl * .4; ctx.drawImage(glow('#ffd76a'), -46, -46, 92, 92);
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.rotate(Math.atan2(syp - VH / 2, sxp - VW / 2)); ctx.translate(pl * 7, 0);
@@ -5724,7 +5809,8 @@ function render() {
   // ---- HUD: xp across the top, health and inventory top left, timer in the middle, score under the buttons ----
   const F = '"Jersey 20", system-ui', narrow = VW < 520;
   const txt = (t, x, y, col, o) => { ctx.fillStyle = 'rgba(3,4,5,.92)'; ctx.fillText(t, x, y + (o === undefined ? 2 : o)); ctx.fillStyle = col; ctx.fillText(t, x, y); }; // a hard pixel shadow under every label
-  xpShow += (P.xp / P.next - xpShow) * .2;
+  const demoFill = tut && TUT[tut.step].offer === 'any' && !tut.picked && !tut.lvl && performance.now() > tut.readAt - 600;
+  xpShow += ((demoFill ? 1 : P.xp / P.next) - xpShow) * .2;
   ctx.fillStyle = 'rgba(5,7,8,.92)'; ctx.fillRect(0, 0, VW, 16);
   { const xw = VW * clamp(xpShow, 0, 1), xg = ctx.createLinearGradient(0, 0, VW, 0); xg.addColorStop(0, '#3d79c9'); xg.addColorStop(1, '#6fd0c0');
     ctx.fillStyle = xg; ctx.fillRect(0, 2, xw, 12); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(0, 2, xw, 2); }
@@ -5835,7 +5921,7 @@ function buildStart() {
   const lock = (id, on, why) => { const b = $(id); b.disabled = !on; b.title = on ? '' : why; };
   lock('dailyBtn', !first, 'Finish your first run to open this'); lock('nmBtn', save.won, first ? 'Finish your first run to open this' : 'See the dawn once to open Nightmare');
   lock('havenBtn', !first, 'Finish your first run to open the Haven');  lock('statsBtn', !first, 'Finish your first run first');
-  $('modeNote').textContent = first ? 'Your first flight starts with a short lesson. You can skip it.' : save.won ? "Nightmare mode is harder, and your Root Tree's boosts can't help you." + nmDarkNote() : '';
+  $('modeNote').textContent = first ? (save.tut ? '' : 'Your first flight starts with a short tutorial.') : save.won ? "Nightmare mode is harder, and your Root Tree's boosts can't help you." + nmDarkNote() : '';
   { const db = $('darkBox'); db.innerHTML = save.dark.max && !first ? darkHTML(true) : ''; wireDark(db, buildStart); }
   $('havenAmber').innerHTML = first ? iconImg(ART.ICO.lock, 2) : amberTag(save.amber);
   $('havenBtn').classList.toggle('calling', !first && !save.met);
@@ -5845,6 +5931,7 @@ function buildStart() {
   { const r = first ? null : loadRun(); $('contBox').classList.toggle('hidden', !r);
     if (r) $('contInfo').textContent = (r.daily ? 'Daily' : r.nm ? 'Nightmare' : r.endless ? 'Endless night' : 'Night') + ' as the ' + (CHARS[r.ch] || CHARS.glow).name + (r.dk ? ' at Darkness ' + r.dk : '') + ', level ' + r.P.level + ' at ' + fmt(r.RT) + '. Starting a new run ends it.'; }
   $('whoLine').textContent = save.name ? 'Flying as ' + save.name : '';
+  if (save.name) $('whoLine').append(nameSharing(true));
 }
 // the Darkness picker. full adds the pips and the picked level's rule (the menu); the Gate lists every rule underneath instead.
 function darkHTML(full) {
@@ -6150,7 +6237,7 @@ function openPond() {
 // except the "in one run" ones. Tutorial and boss rush runs don't count. Each errand pays when you claim it at the board.
 const ERRANDS = {
   kills:  { sum: 1, tiers: [700, 1500, 3000], text: n => 'Squash ' + num(n) + ' enemies' },
-  rings:  { sum: 1, tiers: [4, 10, 20], text: n => 'Land ' + n + ' dash flares' },
+  rings:  { sum: 1, tiers: [4, 10, 20], text: n => 'Land ' + n + ' rings' },
   rescue: { sum: 1, tiers: [2, 5, 10], text: n => 'Rescue ' + n + ' stray fireflies' },
   spins:  { sum: 1, tiers: [1, 3, 6], text: n => 'Spin a Lantern Shrine ' + (n === 1 ? 'once' : n + ' times') },
   mins:   { sum: 1, tiers: [6, 12, 20], text: n => 'Fly for ' + n + ' minutes in all' },
@@ -6356,9 +6443,9 @@ const LINES = [
   // Shellby's reactions: gossip tailored to whatever got you, and the rest
   L('sh_k_gloom', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Gloom', say: ["The Gloom got you? Those rings, sweetheart. You dash THROUGH the rings. I've told everyone. I'm telling you twice, at no extra charge."] }),
   L('sh_k_maw', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Maw', say: ["The Maw? Everyone says the same thing after the Maw. 'It just kept breathing.' Get behind it when it clamps shut. That's the whole trick. I normally sell that trick."] }),
-  L('sh_k_eclipse', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Eclipse', say: ["The Eclipse? Did you wrap a flare round it? The corona cracks. A moth swore that to me on its own mother, and its mother was standing right there, agreeing."] }),
+  L('sh_k_eclipse', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Eclipse', say: ["The Eclipse? Did you catch it in a ring? The corona cracks. A moth swore that to me on its own mother, and its mother was standing right there, agreeing."] }),
   L('sh_k_weaver', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Weaver', say: ["The Weaver got you. Dash out of the webs, sweetheart, don't wriggle. Wriggling is how it knows you're delicious."] }),
-  L('sh_k_hive', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Hive', say: ["The Hive? You've got to flare those drones off before you can touch it. I'd charge a moth for that tip. You, I like."] }),
+  L('sh_k_hive', 'shellby', 'react', { if: () => evHas('killer') && lastEv().killer === 'The Hive', say: ["The Hive? Take out those drones and its shield drops. I'd charge a moth for that tip. You, I like."] }),
   L('sh_r_fast', 'shellby', 'react', { if: () => { const r = save.runs[0]; return !!(r && !r.win && r.T < 120); }, say: [() => "Over in " + fmt(save.runs[0].T) + "? I've had customers take longer to pick a mushroom. Still, you went. That counts."] }),
   L('sh_r_zap', 'shellby', 'react', { if: () => evHas('evo', 'zap'), say: ["It rained on my awning all night, and the sky was CLEAR. Was that you? Thunderhead? I'm sending you the bill for the awning. And for my mood."] }),
   L('sh_r_thorn', 'shellby', 'react', { if: () => evHas('evo', 'thorn'), say: ["Something blew my sign clean off last night. Razor Wind, Wick says. I'm billing you. Well, I'm writing the bill. I'll decide later about sending it."] }),
@@ -6689,11 +6776,23 @@ function dlgChoices(list) {
 }
 // swap what's left of the conversation for a new branch
 function dlgGo(steps) { dlg.steps = steps; dlg.i = -1; dlgNext(); }
+// Names stay local unless the player explicitly shares their nickname.
+function nameSharing(immediate) {
+  const label = document.createElement('label'), input = document.createElement('input');
+  label.className = 'shareName'; input.type = 'checkbox'; input.checked = !!save.shareName;
+  label.append(input, "Share my nickname with the developer");
+  if (immediate) input.onchange = () => setNameSharing(input.checked);
+  return label;
+}
+function setNameSharing(share) {
+  if (share || save.shareName) save.pendingNickname = share ? save.name : '';
+  save.shareName = share; persist(); countMe();
+}
 function dlgAsk(s) {
   $('dlg').classList.add('choosing'); const box = $('dlgOpts');
-  box.innerHTML = '<form class="ask"><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Your name" aria-label="Your name" value="' + esc(save.name || '') + '"><button class="btn small">That\'s me</button></form>';
-  const f = box.querySelector('form'), inp = box.querySelector('input');
-  f.onsubmit = e => { e.preventDefault(); if (!dlg || !dlg.wait) return; const v = inp.value.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); toast('A name needs at least two letters'); return; } save.name = v; persist(); dlg.wait = false; dlgNext(); };
+  box.innerHTML = '<form class="ask"><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Nickname" aria-label="Nickname" value="' + esc(save.name || '') + '"><button class="btn small">That\'s me</button></form>';
+  const f = box.querySelector('form'), inp = box.querySelector('input'), sharing = nameSharing(false); f.append(sharing);
+  f.onsubmit = e => { e.preventDefault(); if (!dlg || !dlg.wait) return; const v = inp.value.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); toast('A name needs at least two letters'); return; } save.name = v; setNameSharing(sharing.firstChild.checked); dlg.wait = false; dlgNext(); };
 }
 function dlgFeedback() {
   $('dlg').classList.add('choosing'); const box = $('dlgOpts');
@@ -6722,18 +6821,40 @@ async function sendOutbox() {
   for (const p of save.outbox) if (!(await postFeedback(p))) left.push(p);
   save.outbox = left; persist();
 }
-// the maker's player count: each browser gets a random id and says hello once (no name or stats, just the id).
-// Skipped when running locally, in automated browsers, and in any browser that has opened the game with ?nocount
-// (or #dev) once, so test runs don't count. If the server can't take it, it tries again next visit.
+// Only new browsers join the onboarding cohort. Send cumulative milestones so retries
+// and out-of-order deliveries are safe. Local previews, automation and opted-out browsers stay silent.
+function milestone(...names) {
+  const m = save.onboarding;
+  if (!m || names.every(name => m.includes(name))) return;
+  if (names[0].startsWith('tutorial') && (m.includes('firstRunStarted') || m.includes('tutorialFinished') || m.includes('tutorialSkipped'))) return;
+  for (const name of names) if (!m.includes(name)) m.push(name);
+  persist(); countMe();
+}
+let sendingCount = false;
 async function countMe() {
-  try { if (/\b(nocount|dev)\b/.test(location.search + location.hash)) localStorage.setItem('firefliers.nocount', '1'); } catch (e) {}
-  let off = false; try { off = localStorage.getItem('firefliers.nocount') === '1'; } catch (e) {}
-  if (off || navigator.webdriver || save.counted || !/^https?:$/.test(location.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
-  if (!save.pid) { save.pid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); persist(); }
+  if (sendingCount) return;
+  const skip = /\b(nocount|dev)\b/.test(location.search + location.hash);
   try {
-    const r = await fetch('/api/players', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: save.pid }) });
-    if (r.ok) { save.counted = true; persist(); }
-  } catch (e) {}
+    if (skip) localStorage.setItem('firefliers.nocount', '1');
+    if (skip || navigator.webdriver || localStorage.getItem('firefliers.nocount') === '1' || location.origin !== 'https://firefliers.vercel.app') return;
+    if (!save.pid && !save.counted) {
+      save.pid = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+      if (!save.stats.runs && !save.tut && !loadRun()) save.onboarding = ['opened'];
+      persist();
+    }
+    const milestones = (save.onboarding || []).slice();
+    const nickname = save.pendingNickname;
+    if (save.counted && (save.sentCount || 0) >= milestones.length && nickname === undefined) return;
+    sendingCount = true;
+    const r = await fetch('/api/players', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: save.pid, milestones, nickname }) });
+    if (!r.ok) return;
+    save.counted = true; save.sentCount = milestones.length;
+    if (save.pendingNickname === nickname) delete save.pendingNickname;
+    persist();
+    // A player can change the name or finish another step while the request is in flight.
+    if (save.pendingNickname !== undefined || (save.onboarding || []).length > milestones.length) queueMicrotask(countMe);
+  } catch (e) {} // retry any unsent changes on the next visit
+  finally { sendingCount = false; }
 }
 countMe();
 
@@ -6808,10 +6929,10 @@ function talkShellby() {
 const SHELLBY_GOSSIP = [
   "The Gloom's been throwing those shockwave rings again. Dash straight through them. The ones who try to outrun them? Don't ask.",
   "A moth told me the Maw goes soft when it breathes in. That's when you hit it. Assuming you're not the thing it's breathing in.",
-  "Word at the pond: catch the Eclipse's corona in a dash flare and it cracks. Then the whole thing just hangs there. Stunned. Lovely.",
+  "Word at the pond: catch the Eclipse's corona in a ring and it cracks. Then the whole thing just hangs there. Stunned. Lovely.",
   "The Weaver's webs slow you to a crawl. Dash and you'll rip right out. That's straight from bugs who came back with all six legs.",
   "The Shade walks where you've already been. Keep doubling back and you're holding the door open for it.",
-  "The Hive hides behind its drones. Flare them off and the shield goes too. Better than my awning manages in a storm.",
+  "The Hive hides behind its drones. Knock them out and the shield goes too. Better than my awning manages in a storm.",
   "This one's free: the boss clock stops while a boss is up. Kill it fast, you walk off with more points. Don't get used to free.",
   "After a boss falls, an old stone lantern lights up out in the meadow. Feed it fireflies and it spins. Each spin costs more, mind. I'd charge the same.",
   "Three moons in that lantern's windows and your lost fireflies come home. I've seen it once. I tell everyone it was twice.",
