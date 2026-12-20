@@ -970,7 +970,7 @@ const WLV = {
   sun:   ['Plants a sunflower that shoots seeds at enemies', 'Shoots faster · more damage', '+1 sunflower · more damage', 'Shoots faster · more damage', 'Shoots faster · more damage', 'Shoots faster · more damage'],
   pill:  ['A pillbug rolls around, grows with every hit, then bursts', 'Hits and bursts harder', '+1 pillbug · hits harder', 'Hits and bursts harder', 'Hits and bursts harder', 'Hits and bursts harder'],
   cone:  ['Lobs a pinecone into a crowd that bursts into scales', 'Bigger blast · +1 scale', 'Bigger blast · +1 scale', 'Bigger blast · +1 scale', 'Bigger blast · +1 scale', 'Bigger blast · +1 scale'],
-  lance: ['Strikes the toughest enemy, harder each time in a row', 'Strikes faster · more damage', 'Strikes faster · more damage', 'Strikes faster · more damage', 'Strikes faster · more damage', 'Strikes faster · more damage'],
+  lance: ['Strikes the toughest enemy, harder each time in a row', '+1 target · more damage', 'Strikes faster · more damage', '+1 target · more damage', 'Strikes faster · more damage', '+1 target · more damage'],
   bram:  ['Snares enemies so everything hits them harder', 'Snared enemies take even more damage', 'Snared enemies take even more damage', 'Snared enemies take even more damage', 'Snared enemies take even more damage', 'Snared enemies take even more damage'],
   ward:  ['Bark blocks a hit, then bursts into splinters', 'Regrows sooner · +1 splinter', 'Regrows sooner · +1 splinter', 'Regrows sooner · +1 splinter', 'Regrows sooner · +1 splinter', 'Regrows sooner · +1 splinter'],
 };
@@ -1019,7 +1019,7 @@ const EVO = {
   sun:   { name: 'Sun Garden', req: 'long', desc: '3 sunflowers, each shooting 3 seeds at a time' },
   pill:  { name: 'Roly-Poly King', req: 'haste', desc: 'Every full-grown pillbug splits into up to 3 more' },
   cone:  { name: 'Cone Storm', req: 'plenty', desc: '3 pinecones, each scattering exploding scales' },
-  lance: { name: 'Moonfall', req: 'crit', desc: 'Strikes 3 enemies at once, and its repeat bonus never stops growing' },
+  lance: { name: 'Moonfall', req: 'crit', desc: 'Strikes 6 enemies at once, and its repeat bonus never stops growing' },
   bram:  { name: 'Briar Patch', req: 'long', desc: 'Each bramble branches into 3, and snares hit a little harder' },
   ward:  { name: 'Heartwood', req: 'vigor', desc: 'Blocks 2 hits and heals you as the bark breaks' },
 };
@@ -1029,13 +1029,13 @@ const MAX_WEAPONS = 5;
 const LIT = {
   bolt:  { name: 'Lantern Sparks', desc: 'Every fourth volley also fires a ring of sparks all round you' },
   orbit: { name: 'Lantern Moon', desc: 'Your scythes cut enemy shots out of the air' },
-  nova:  { name: 'Lantern Pulse', desc: 'Each pulse heals 2 for every enemy it hits, up to 12' },
+  nova:  { name: 'Lantern Pulse', desc: 'Each pulse heals a little for every enemy it hits' },
   zap:   { name: 'Lantern Zap', desc: 'Everything it strikes freezes for a moment (bosses just slow down)' },
   fly:   { name: 'Lantern Fireflies', desc: 'Now and then a firefly that lands a hit brings a lost firefly home' },
   frost: { name: 'Lantern Frost', desc: 'Enemy shots inside your aura slow to half speed' },
   thorn: { name: 'Lantern Thorn', desc: 'Thorns scoop up the sparks they pass on the way back to you' },
   spore: { name: 'Lantern Spores', desc: 'Anything that dies in a cloud bursts into a new one' },
-  halo:  { name: 'Lantern Halo', desc: 'Enemy shots that cross the ring fizzle out' },
+  halo:  { name: 'Lantern Halo', desc: 'Enemy shots crossing the ring have a 30% chance to fizzle out' },
   beam:  { name: 'Lantern Beam', desc: 'Anything that dies in the beam bursts and burns its neighbours' },
   flail: { name: 'Lantern Flail', desc: 'The acorn swats enemy shots out of the air' },
   bee:   { name: 'Lantern Bees', desc: 'Bees with nothing to sting fly home and heal you a little' },
@@ -1973,13 +1973,14 @@ function kill(e) {
 }
 let dmgLog = {}, godMode = false;
 function hurtPlayer(d, src) {
-  if (P.inv > 0 || state !== 'play' || tut || winT > 0) return;
+  if (P.inv > 0 || state !== 'play' || (tut && !tut.hurt) || winT > 0) return;
   if (wl.ward && P.ward > 0) { wardShatter(); return; } // the bark takes it
   d *= endK() * (1 + dkAt(4, DK.dmg)); // everything hits harder deeper into the endless night, and from Sharp Teeth on
   if (boss) run.bossHurt = true;
   const dealt = Math.max(2, d - P.armor); dmgLog[src || 'other'] = (dmgLog[src || 'other'] || 0) + dealt; // per-source totals, used when tuning balance
   P.hp -= dealt; P.inv = .6; shake(9);
   if (flight.length) { const f = flight.pop(), a = rand(0, TAU), R = rand(90, 140); strays.push({ x: f.x + Math.cos(a) * R, y: f.y + Math.sin(a) * R, ph: rand(0, TAU), back: true, taper: !!f.taper }); } flashT = .3; sfx('hurt'); burst(P.x, P.y, '#ff5f8f', 14, 200);
+  if (DEMO && P.hp < 1) P.hp = 1; // the Glowworks' hurt test refills you instead
   if (P.hp <= 0 && TR.wind && !run.wind) { // Second Wind: get up once per run
     run.wind = true; P.hp = Math.round(P.maxhp * .3 * healK()); P.inv = 2.5; ebullets.length = 0; shocks = []; beams = []; lobs = [];
     for (const e of enemies) { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 300 && !e.boss) { e.kx += dx / d * 700; e.ky += dy / d * 700; } }
@@ -2114,9 +2115,9 @@ function fireBolt() {
   sfx('shoot'); return true;
 }
 function fireNova() {
-  const l = wl.nova, ev = l >= 7, R = (ev ? 300 : 110 + 26 * l) * S.area, dmg = (ev ? 88 : 16 + 9 * l) * heavyK('nova'), kb = 430 * heavyKB('nova');
+  const l = wl.nova, ev = l >= 7, R = (ev ? 240 : 100 + 16 * l) * S.area, dmg = (ev ? 55 : 10 + 5 * l) * heavyK('nova'), kb = 430 * heavyKB('nova');
   let got = 0; src = 'nova'; near(P.x, P.y, R + 50, e => { const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < R + e.r) { hit(e, dmg, dx / d * kb, dy / d * kb); got++; } });
-  if (isLit('nova') && got && P.hp > 0) P.hp = Math.min(P.maxhp, P.hp + Math.min(12, got * 2) * healK());
+  if (isLit('nova') && got && P.hp > 0) P.hp = Math.min(P.maxhp, P.hp + Math.min(1.2, got * .2) * healK()); // a tenth of what it was
   rings.push({ x: P.x, y: P.y, r0: 10, r1: R, life: .35, max: .35, col: '#ff7ad9', w: 7 }); sfx('nova'); shake(3);
 }
 function fireZap() {
@@ -2179,7 +2180,7 @@ function haloUpdate(dt) {
       e.slowT = Math.max(e.slowT || 0, .3); e.slowF = e.boss ? .9 : .7;
       tickNum(e, hit(e, dps * .25 * (1 + e.haloT * .6), undefined, undefined, true), 'ha', '#ffb83a');
     });
-    if (isLit('halo')) for (const b of ebullets) if (b.life > 0 && Math.abs(Math.hypot(b.x - P.x, b.y - P.y) - rg.R) < rg.W / 2 + b.r) { b.life = 0; burst(b.x, b.y, '#ffb83a', 4, 90); }
+    if (isLit('halo')) for (const b of ebullets) if (b.life > 0 && !b.haloChk && Math.abs(Math.hypot(b.x - P.x, b.y - P.y) - rg.R) < rg.W / 2 + b.r) { b.haloChk = true; if (Math.random() < .3) { b.life = 0; burst(b.x, b.y, '#ffb83a', 4, 90); } } // each shot gets one 30% roll
   }
 }
 // Glowbeam: a beam that turns slowly toward the nearest enemy and burns everything along it
@@ -2321,19 +2322,20 @@ function coneUpdate(dt) {
   cones = cones.filter(c => !c.dead);
 }
 // Moonlance: a column of moonlight on the toughest thing on screen, harder every time it lands on the same one
+const lanceN = l => l >= 7 ? 6 : [1, 2, 2, 3, 3, 4][l - 1], lanceDmg = l => l >= 7 ? 240 : 50 + 22 * l, lanceCd = l => l >= 7 ? 1.2 : [1.8, 1.8, 1.6, 1.6, 1.4, 1.4][l - 1];
 function lanceStrike(e, dmg) {
-  if (e.dead) return; strikes.push({ x: e.x, y: e.y, t: .4, max: .4 }); rings.push({ x: e.x, y: e.y, r0: 6, r1: 46, life: .3, max: .3, col: '#cfe4ff', w: 5 }); burst(e.x, e.y, '#cfe4ff', 8, 160);
-  src = 'lance'; const x = e.x, y = e.y; hit(e, dmg); near(x, y, 90, o => { if (o !== e && (o.x - x) ** 2 + (o.y - y) ** 2 < (46 + o.r) ** 2) hit(o, dmg * .35, undefined, undefined, true); }); sfx('zap');
+  if (e.dead) return; strikes.push({ x: e.x, y: e.y, t: .4, max: .4 }); rings.push({ x: e.x, y: e.y, r0: 6, r1: 60, life: .3, max: .3, col: '#cfe4ff', w: 5 }); burst(e.x, e.y, '#cfe4ff', 8, 160);
+  src = 'lance'; const x = e.x, y = e.y; hit(e, dmg); near(x, y, 110, o => { if (o !== e && (o.x - x) ** 2 + (o.y - y) ** 2 < (60 + o.r) ** 2) hit(o, dmg * .5, undefined, undefined, true); }); sfx('zap');
   if (e.dead && isLit('lance') && strays.length < 5 && flight.length + strays.length < MAX_FLIGHT) strays.push({ x: e.x, y: e.y, ph: rand(0, TAU) });
 }
 function lanceUpdate(dt) {
   for (const q of lances) if ((q.t -= dt) <= 0) { lanceStrike(q.e, q.dmg); q.done = true; } lances = lances.filter(q => !q.done);
   if (cds.lance > 0) return;
-  const l = wl.lance, ev = l >= 7, R = viewR(), tg = focus && !focus.dead ? [focus] : [];
-  if (!tg.length) { const c = enemies.filter(e => !e.dead && !e.under && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < R * R); c.sort((a, b) => b.hp - a.hp); tg.push(...c.slice(0, ev ? 3 : 1)); }
+  const l = wl.lance, ev = l >= 7, R = viewR(), n = lanceN(l), tg = focus && !focus.dead ? [focus] : [];
+  { const c = enemies.filter(e => !e.dead && !e.under && !tg.includes(e) && (e.x - P.x) ** 2 + (e.y - P.y) ** 2 < R * R); c.sort((a, b) => b.hp - a.hp); tg.push(...c.slice(0, n - tg.length)); }
   if (!tg.length) { cds.lance = .3; return; }
-  cds.lance = Math.max(.5, (ev ? 1.3 : 1.9 - .08 * l) * S.cd);
-  for (const e of tg) { e.lanceN = Math.min(ev ? 99 : 8, (e.lanceN || 0) + 1); const dmg = (ev ? 110 : 40 + 16 * l) * (1 + .2 * (e.lanceN - 1)); lanceStrike(e, dmg); if (echoes()) lances.push({ e, dmg, t: .2 }); }
+  cds.lance = Math.max(.5, lanceCd(l) * S.cd);
+  for (const e of tg) { e.lanceN = Math.min(ev ? 99 : 8, (e.lanceN || 0) + 1); const dmg = lanceDmg(l) * (1 + .2 * (e.lanceN - 1)); lanceStrike(e, dmg); if (echoes()) lances.push({ e, dmg, t: .2 }); }
 }
 // Bramble: a line of thorny brambles grows toward an enemy. Anything caught in it is snared and takes more from everything
 function bramUpdate(dt) {
@@ -2434,10 +2436,9 @@ function inPoly(x, y, poly) {
   }
   return inside;
 }
-const ropeLen = () => 260 + flight.length * 45;
+const ropeLen = () => 260 + Math.max(3, flight.length) * 45; // never shorter than three fireflies' worth, so a flare (and the Eclipse's corona) is always in reach
 // Dash flare: when a dash ends, the shape made by the player and the trail of fireflies behind them burns a little.
-function flare() {
-  if (!flight.length) return;
+function flare() { // works with no fireflies too: the trail keeps its three-firefly minimum
   const maxLen = ropeLen(), poly = [[P.x, P.y]]; let acc = 0, px = P.x, py = P.y;
   for (let i = path.length - 1; i >= 0; i--) { const q = path[i]; acc += Math.hypot(px - q.x, py - q.y); if (acc > maxLen) break; poly.push([q.x, q.y]); px = q.x; py = q.y; }
   if (poly.length < 4) return;
@@ -3290,7 +3291,7 @@ const gwS = v => +(+v).toFixed(2) + 's', gwN = v => +(+v).toFixed(1);
 const GW_STATS = {
   bolt:  [['Sparks', 'Damage', 'Every', 'Pierces'], l => [SPARK_COUNT[l], SPARK_DAMAGE[l], gwS(SPARK_DELAY[l]), [1, 1, 2, 2, 2, 2, 2][l - 1]]],
   orbit: [['Scythes', 'Damage', 'Reach'], l => l >= 7 ? [5, 58, 190] : [2 + ((l - 1) >> 1), 14 + 6 * (l - 1), 100 + 8 * l]],
-  nova:  [['Damage', 'Every', 'Radius'], l => l >= 7 ? [88, gwS(1.5), 300] : [16 + 9 * l, gwS(3.3 - .3 * l), 110 + 26 * l]],
+  nova:  [['Damage', 'Every', 'Radius'], l => l >= 7 ? [55, gwS(1.5), 240] : [10 + 5 * l, gwS(3.3 - .3 * l), 100 + 16 * l]],
   zap:   [['Targets', 'Damage', 'Every'], l => l >= 7 ? [12, 46, gwS(1)] : [3 + l, 17 + 7 * l, gwS(1.25)]],
   fly:   [['Fireflies', 'Damage', 'Burst'], l => l >= 7 ? [7, 44, 'Yes'] : [FLY_COUNT[l], gwN(16 + 4.5 * l), l >= 2 ? 'Yes' : 'No']],
   frost: [['Slow', 'Damage/s', 'Radius'], l => l >= 7 ? ['60%', 60, 190] : [(25 + 5 * l) + '%', 8 + 6 * l, 85 + 14 * l]],
@@ -3303,7 +3304,7 @@ const GW_STATS = {
   sun:   [['Flowers', 'Seed', 'Shoots', 'Lasts'], l => l >= 7 ? [3, '24 ×3', gwS(.5), gwS(9)] : [l >= 3 ? 2 : 1, 12 + 4 * l, gwS(.6 - .03 * l), gwS(6 + .6 * l)]],
   pill:  [['Pillbugs', 'Hit', 'Burst'], l => l >= 7 ? [2, 50, 82] : [l >= 3 ? 2 : 1, 18 + 6 * l, 26 + 8 * l]],
   cone:  [['Blast', 'Scales', 'Per scale', 'Every'], l => l >= 7 ? ['110 ×3', 9, 22, gwS(2.2)] : [28 + 12 * l, 4 + l, 7 + 2 * l, gwS(2.8 - .12 * l)]],
-  lance: [['Damage', 'Every', 'Targets'], l => l >= 7 ? [110, gwS(1.3), 3] : [40 + 16 * l, gwS(Math.max(.5, 1.9 - .08 * l)), 1]],
+  lance: [['Damage', 'Every', 'Targets'], l => [lanceDmg(l), gwS(lanceCd(l)), lanceN(l)]],
   bram:  [['Bonus', 'Damage/s', 'Length', 'Lasts'], l => l >= 7 ? ['+50%', 22, 260, gwS(5)] : ['+' + (20 + 4 * l) + '%', 7 + 3 * l, 170 + 14 * l, gwS(3 + .2 * l)]],
   ward:  [['Layers', 'Regrows', 'Splinters', 'Damage'], l => l >= 7 ? [2, gwS(4), 14, 50] : [1, gwS(7.5 - .45 * l), 6 + l, 16 + 6 * l]],
 };
@@ -3324,89 +3325,148 @@ const GW_LORE = {
   sun:   ['Every few seconds you plant a sunflower where you are. It stays put for a while and shoots seeds at anything nearby.', 'Plant them where you mean to fight, then circle back past them.', ['haste', 'plenty']],
   pill:  ["A pillbug rolls off and bounces around the screen, growing a little with every enemy it squashes. Once it's too big or out of time, it bursts.", 'It does best in a crowd, where it grows fast.', ['reach', 'power']],
   cone:  ['Lobs a pinecone into the thickest part of the crowd. It bursts where it lands and throws scales out in every direction.', "Good for clearing crowds you can't get to.", ['haste', 'reach']],
-  lance: ['Strikes the enemy with the most health on screen, with a smaller splash around it. Each strike in a row on the same enemy hits a fifth harder.', 'Made for bosses and big enemies.', ['haste', 'power']],
+  lance: ['Strikes the enemies with the most health on screen, each with a splash around it that hits for half. Each strike in a row on the same enemy hits a fifth harder, and it picks up more targets as it levels.', 'Made for bosses and big enemies, and from level 2 it thins out a crowd too.', ['haste', 'power']],
   bram:  ['A line of brambles grows toward an enemy. Anything caught in it takes a little damage, and takes more from all your other weapons while it stays snared.', "It's a helper. It makes everything else hit harder, so pair it with something strong.", ['reach', 'haste']],
   ward:  ['A layer of bark grows around you and takes the next hit for you, then shatters into splinters that fly outward. It grows back after a while.', 'A free mistake every few seconds. Great while you learn a boss.', ['haste', 'plenty']],
 };
 const gwKnown = k => wpnHas(k) || !!save.armoryKnown;
 const gwArrive = k => { const b = BATCHES.findIndex(q => q.includes(k)); return !b ? 'From the start' : b === 1 ? 'After your first night' : 'Batch ' + (b + 1); };
 const gwWhen = k => { const b = BATCHES.findIndex(q => q.includes(k)); return b === save.wpn.batch + 1 ? (save.stats.runs ? "It turns up with the next batch, once you've seen everything in the newest one on your level-up cards." : 'It turns up after your first night.') : 'Still out there somewhere. A few more batches first.'; };
-let gwSel = null, gwLvl = 1, gwLit = false, gwOff = null;
+// what the test window flies for each boost (two weapons at level 4), how it plays there, and its numbers level by level
+const GW_BOOST = {
+  vigor:  [['orbit', 'nova'], 'hurt', 'Max health', l => '+' + 25 * l, "Each pick also heals you 25 on the spot, so it doubles as a top-up when you're low."],
+  swift:  [['bolt', 'orbit'], '', 'Speed', l => '+' + 9 * l + '%', 'Speed is your best way out from under a boss that aims where you are.'],
+  magnet: [['bolt', 'nova'], '', 'Pickup range', l => '+' + 40 * l + '%', 'Sparks come to you, so you can level up without flying into the crowd for them.'],
+  power:  [['bolt', 'thorn'], '', 'Damage', l => '+' + 5 * l + '%', "It raises every weapon at once, so it's worth more the more weapons you carry."],
+  haste:  [['bolt', 'zap'], '', 'Wait between attacks', l => '-' + Math.round((1 - .96 ** l) * 100) + '%', "It shortens every weapon's wait at once, so it's worth more the more weapons you carry."],
+  reach:  [['halo', 'nova'], '', 'Area and range', l => '+' + 9 * l + '%', 'Rings, blasts and clouds grow, and aimed weapons reach farther.'],
+  crit:   [['lance', 'bolt'], '', 'Crit chance', l => 5 + 5 * l + '%', 'Every crit bursts into stars, so weapons that hit often get the most out of it.'],
+  regen:  [['orbit', 'frost'], 'hurt', 'Healing', l => (.7 * l).toFixed(1) + ' a second', 'It heals while you fly, so small hits stop adding up over a long night.'],
+  wise:   [['bolt', 'nova'], 'xp', 'Experience', l => '+' + 15 * l + '%', 'More experience from every spark means more level-ups, so it pays off most when picked early.'],
+  long:   [['spore', 'sun'], '', 'How long things last', l => '+' + 15 * l + '%', 'Clouds, sunflowers and anything else you leave behind stay out longer.'],
+  plenty: [['bolt', 'thorn'], '', 'More of everything', l => '+' + l, 'Only two levels, but each adds one more of whatever your weapons send out, like sparks, thorns or bees.'],
+};
+let gwSel = null, gwLvl = 1, gwLit = false, gwPL = 0, gwOff = null;
+const gwBoost = s => s && s.startsWith('p:') && PASSIVES[s.slice(2)] ? s.slice(2) : null;
+// the boost's own pair if you've found them, otherwise the first weapons you have
+const gwShowWith = k => { const pick = GW_BOOST[k][0].filter(gwKnown); for (const w of ['bolt', 'orbit', 'nova', 'zap', ...ARMORY]) if (pick.length < 2 && gwKnown(w) && !pick.includes(w)) pick.push(w); return pick.slice(0, 2); };
 function openArmory() {
-  if (!gwSel || !ARMORY.includes(gwSel)) gwSel = ARMORY.find(gwKnown) || ARMORY[0];
+  if (!gwSel || !(ARMORY.includes(gwSel) || gwBoost(gwSel))) gwSel = ARMORY.find(gwKnown) || ARMORY[0];
   const found = ARMORY.filter(wpnHas).length;
-  const tile = k => { const kn = gwKnown(k), ic = ART.WEAPON_ICONS[k], z = Math.max(2, Math.floor(36 / Math.max(ic.width, ic.height)));
-    return '<button class="gw-tile' + (kn ? wpnHas(k) ? '' : ' far' : ' unk') + '" data-w="' + k + '" style="--wc:' + WEAPONS[k].col + '" aria-label="' + (kn ? WEAPONS[k].name : 'Unknown weapon') + '"><img alt="" width="' + ic.width * z + '" height="' + ic.height * z + '" src="' + ic.toDataURL() + '"></button>'; };
-  const rack = '<nav class="gw-rack" aria-label="Weapons"><div class="gw-got">' + found + ' of ' + ARMORY.length + ' found</div>' +
-    GW_FAMS.map(f => '<div class="gw-fam">' + f + '</div><div class="gw-tiles">' + ARMORY.filter(k => TAG[k] === f).map(tile).join('') + '</div>').join('') + '</nav>';
-  const lv = '<div class="gw-lv" role="group" aria-label="Level">' + [1, 2, 3, 4, 5, 6, 7].map(l => '<button class="btn ghost small" data-l="' + l + '" aria-label="' + (l === 7 ? 'Evolved' : 'Level ' + l) + '">' + (l === 7 ? '★' : l) + '</button>').join('') +
-    '<button class="btn ghost small gw-litb" data-lit>Lantern-lit</button></div>';
-  const stage = '<div class="gw-stage"><div class="gw-win"><iframe title="Test meadow" tabindex="-1" sandbox="allow-scripts" src="' + location.pathname + '?demo"></iframe><span class="gw-glow"></span><div class="gw-cloth"><span>?</span></div></div>' + lv + '<p class="gw-cap" aria-live="polite"></p></div>';
+  const tileImg = (ic, n) => { const z = Math.max(2, Math.floor(n / Math.max(ic.width, ic.height))); return '<img alt="" width="' + ic.width * z + '" height="' + ic.height * z + '" src="' + ic.toDataURL() + '">'; };
+  const tile = k => { const kn = gwKnown(k);
+    return '<button class="gw-tile' + (kn ? wpnHas(k) ? '' : ' far' : ' unk') + '" data-w="' + k + '" style="--wc:' + WEAPONS[k].col + '" aria-label="' + (kn ? WEAPONS[k].name : 'Unknown weapon') + '">' + tileImg(ART.WEAPON_ICONS[k], 36) + '</button>'; };
+  const ptile = k => '<button class="gw-tile" data-w="p:' + k + '" style="--wc:' + PASSIVES[k].col + '" aria-label="' + PASSIVES[k].name + '">' + tileImg(ART.PASSIVE_ICONS[k], 36) + '</button>';
+  const rack = '<nav class="gw-rack" aria-label="Weapons and boosts"><div class="gw-got">' + found + ' of ' + ARMORY.length + ' found</div>' +
+    GW_FAMS.map(f => '<div class="gw-fam">' + f + '</div><div class="gw-tiles">' + ARMORY.filter(k => TAG[k] === f).map(tile).join('') + '</div>').join('') +
+    '<div class="gw-fam">Boosts</div><div class="gw-tiles">' + Object.keys(PASSIVES).map(ptile).join('') + '</div></nav>';
+  const stage = '<div class="gw-stage"><div class="gw-win"><iframe title="Test meadow" tabindex="-1" sandbox="allow-scripts" src="' + location.pathname + '?demo"></iframe><span class="gw-glow"></span><div class="gw-cloth"><span>?</span></div></div><div class="gw-lv" role="group" aria-label="Level"></div><p class="gw-cap" aria-live="polite"></p></div>';
   const ov = hubPanel('armory', 'The Glowworks', '<div class="gw">' + rack + stage + '<div class="gw-info" tabindex="0"></div></div>', 'big armoryPanel');
-  const panel = ov.querySelector('.armoryPanel'), win = ov.querySelector('.gw-win'), frame = win.querySelector('iframe'), info = ov.querySelector('.gw-info'), cap = ov.querySelector('.gw-cap');
+  const panel = ov.querySelector('.armoryPanel'), win = ov.querySelector('.gw-win'), frame = win.querySelector('iframe'), info = ov.querySelector('.gw-info'), cap = ov.querySelector('.gw-cap'), lvBox = ov.querySelector('.gw-lv');
   let ready = false;
-  const send = () => { if (ready && gwKnown(gwSel)) frame.contentWindow.postMessage({ gw: 'show', w: gwSel, l: gwLvl, lit: gwLit }, '*'); };
+  const send = () => { if (!ready) return; const b = gwBoost(gwSel);
+    if (b) frame.contentWindow.postMessage({ gw: 'show', ws: gwShowWith(b).map(w => [w, 4]), p: b, pl: gwPL, mode: GW_BOOST[b][1] }, '*');
+    else if (gwKnown(gwSel)) frame.contentWindow.postMessage({ gw: 'show', ws: [[gwSel, gwLvl]], lit: gwLit, mode: gwSel === 'ward' ? 'ward' : '' }, '*'); };
   const onMsg = e => { if (!panel.isConnected) { removeEventListener('message', onMsg); return; } if (e.source !== frame.contentWindow || !e.data || e.data.gw !== 'ready') return; ready = true; send(); setTimeout(() => win.classList.add('ready'), 120); };
   if (gwOff) gwOff(); addEventListener('message', onMsg); gwOff = () => removeEventListener('message', onMsg);
+  const chip = (img, t) => '<span class="gw-chip">' + iconImg(img, 1) + t + '</span>';
+  const btn = (attr, t, label) => '<button class="btn ghost small" ' + attr + (label ? ' aria-label="' + label + '"' : '') + '>' + t + '</button>';
+  // the buttons under the window: levels 1 to 6, evolved and Lantern-lit for a weapon; off and each level for a boost
+  const levels = b => { const key = b ? 'p' + PASSIVES[b].max : 'w'; if (lvBox.dataset.k === key) return; lvBox.dataset.k = key;
+    lvBox.innerHTML = b ? btn('data-pl="0"', 'Off', 'Without it') + Array.from({ length: PASSIVES[b].max }, (_, i) => btn('data-pl="' + (i + 1) + '"', i + 1, 'Level ' + (i + 1))).join('')
+      : [1, 2, 3, 4, 5, 6, 7].map(l => btn('data-l="' + l + '"', l === 7 ? '★' : l, l === 7 ? 'Evolved' : 'Level ' + l)).join('') + '<button class="btn ghost small gw-litb" data-lit>Lantern-lit</button>'; };
+  const head = (ic, name, sub) => '<div class="gw-head">' + tileImg(ic, 44) + '<div><h3 class="gw-name">' + name + '</h3><div class="gw-sub">' + sub + '</div></div></div>';
+  const fillBoost = b => {
+    const d = PASSIVES[b], [, , stat, val, tip] = GW_BOOST[b], mates = Object.keys(EVO).filter(w => EVO[w].req === b);
+    lvBox.querySelectorAll('[data-pl]').forEach(t => t.setAttribute('aria-pressed', +t.dataset.pl === gwPL));
+    win.classList.remove('cloth'); win.style.setProperty('--wc', d.col);
+    cap.innerHTML = '<b>' + d.name + (gwPL ? ' ×' + gwPL + ':</b> ' + stat + ' ' + val(gwPL) : ' off:</b> the same weapons without it') + '<br>' + gwShowWith(b).map(w => WEAPONS[w].name).join(' and ') + ', level 4';
+    const tab = '<table class="gw-tab"><thead><tr><th scope="col">Lv</th><th scope="col">' + stat + '</th></tr></thead><tbody>' +
+      Array.from({ length: d.max }, (_, i) => '<tr data-pl="' + (i + 1) + '"' + (i + 1 === gwPL ? ' class="on"' : '') + '><th scope="row">' + (i + 1) + '</th><td>' + val(i + 1) + '</td></tr>').join('') + '</tbody></table>';
+    info.innerHTML = head(ART.PASSIVE_ICONS[b], d.name, 'Boost · up to ' + d.max + ' levels') + '<p>Each level: ' + d.desc + '.</p>' + tab +
+      (mates.length ? '<h4>Partner boost for</h4><div class="gw-chips">' + mates.map(w => gwKnown(w) ? chip(ART.EVOLVED_ICONS[w], WEAPONS[w].name + ' → ' + EVO[w].name) : '<span class="gw-chip">A weapon you haven\'t found</span>').join('') + '</div>' : '') +
+      '<h4>Tip</h4><p>' + tip + '</p>';
+    info.querySelectorAll('tr[data-pl]').forEach(r => r.onclick = () => pickPL(+r.dataset.pl));
+  };
   const fill = () => {
+    const b = gwBoost(gwSel);
+    ov.querySelectorAll('.gw-tile').forEach(t => t.setAttribute('aria-pressed', t.dataset.w === gwSel));
+    levels(b); if (b) return fillBoost(b);
     const k = gwSel, w = WEAPONS[k], kn = gwKnown(k), E = EVO[k];
-    ov.querySelectorAll('.gw-tile').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === k));
-    ov.querySelectorAll('.gw-lv [data-l]').forEach(b => { b.setAttribute('aria-pressed', +b.dataset.l === gwLvl); b.disabled = !kn; });
-    const lb = ov.querySelector('[data-lit]'); lb.setAttribute('aria-pressed', gwLit); lb.disabled = !kn;
+    lvBox.querySelectorAll('[data-l]').forEach(t => { t.setAttribute('aria-pressed', +t.dataset.l === gwLvl); t.disabled = !kn; });
+    const lb = lvBox.querySelector('[data-lit]'); lb.setAttribute('aria-pressed', gwLit); lb.disabled = !kn;
     win.classList.toggle('cloth', !kn); win.style.setProperty('--wc', w.col);
-    cap.innerHTML = !kn ? '' : (gwLit ? '<b>' + LIT[k].name + ':</b> ' + LIT[k].desc + '. ' : '') + (gwLvl === 7 ? '<b>' + E.name + ':</b> ' + E.desc : '<b>Level ' + gwLvl + ':</b> ' + wDesc(k, gwLvl));
+    cap.innerHTML = !kn ? '' : (gwLvl === 7 ? '<b>' + E.name + ':</b> ' + E.desc : '<b>Level ' + gwLvl + ':</b> ' + wDesc(k, gwLvl)) + (gwLit ? '<br><br><b>Lantern-lit:</b> ' + LIT[k].desc : '');
     if (!kn) { info.innerHTML = '<div class="gw-head"><div><h3 class="gw-name">???</h3><div class="gw-sub">' + TAG[k] + ' · not found yet</div></div></div><p>' + gwWhen(k) + '</p>'; return; }
-    const [cols, row] = GW_STATS[k], [how, tip, good] = GW_LORE[k], ic = ART.WEAPON_ICONS[k], z = Math.max(2, Math.floor(44 / Math.max(ic.width, ic.height)));
+    const [cols, row] = GW_STATS[k], [how, tip, good] = GW_LORE[k];
     const tab = '<table class="gw-tab"><thead><tr><th scope="col">Lv</th>' + cols.map(c => '<th scope="col">' + c + '</th>').join('') + '</tr></thead><tbody>' +
       [1, 2, 3, 4, 5, 6, 7].map(l => '<tr data-l="' + l + '"' + (l === gwLvl ? ' class="on"' : '') + '><th scope="row">' + (l === 7 ? '★' : l) + '</th>' + row(l).map(v => '<td>' + v + '</td>').join('') + '</tr>').join('') + '</tbody></table>';
-    const chip = (img, t) => '<span class="gw-chip">' + iconImg(img, 1) + t + '</span>';
-    info.innerHTML = '<div class="gw-head"><img alt="" width="' + ic.width * z + '" height="' + ic.height * z + '" src="' + ic.toDataURL() + '"><div><h3 class="gw-name">' + w.name + '</h3><div class="gw-sub">' + TAG[k] + ' · ' + gwArrive(k) + (wpnHas(k) ? '' : ' · not found yet') + '</div></div></div>' +
+    info.innerHTML = head(ART.WEAPON_ICONS[k], w.name, TAG[k] + ' · ' + gwArrive(k) + (wpnHas(k) ? '' : ' · not found yet')) +
       '<p>' + how + '</p>' + tab +
-      '<h4>' + iconImg(ART.EVOLVED_ICONS[k], 1) + ' ' + E.name + '</h4><p>Pick it at level ' + (save.tree.includes('overflow') && !save.off.includes('overflow') ? 5 : 6) + ' while you have ' + iconImg(ART.PASSIVE_ICONS[E.req], 1) + ' <b>' + PASSIVES[E.req].name + '</b>, its partner boost. ' + E.desc + '.' + ((save.evos || []).includes(k) ? ' You\'ve done it before.' : '') + '</p>' +
+      '<h4>' + iconImg(ART.EVOLVED_ICONS[k], 1) + ' ' + E.name + '</h4><p><b>Partner Boost:</b> ' + iconImg(ART.PASSIVE_ICONS[E.req], 1) + ' ' + PASSIVES[E.req].name + '<br>' + E.desc + '.' + ((save.evos || []).includes(k) ? ' You\'ve done it before.' : '') + '</p>' +
       '<h4>' + LIT[k].name + '</h4><p>' + LIT[k].desc + '. Only a Lantern Shrine can light it.</p>' +
       '<h4>Works well with</h4><div class="gw-chips">' + good.map(p => chip(ART.PASSIVE_ICONS[p], PASSIVES[p].name)).join('') + (k === 'thorn' ? '' : chip(ART.WEAPON_ICONS[k], GW_NODE[TAG[k]] + ' on the Root Tree')) + '</div>' +
       '<h4>Tip</h4><p>' + tip + '</p>';
     info.querySelectorAll('tr[data-l]').forEach(r => r.onclick = () => pickL(+r.dataset.l));
   };
-  const pickW = k => { if (k === gwSel) return; gwSel = k; sfx('select'); fill(); send(); };
+  const pickW = k => { if (k === gwSel) return; gwSel = k; const b = gwBoost(k); if (b) gwPL = PASSIVES[b].max; sfx('select'); fill(); send(); };
   const pickL = l => { if (!gwKnown(gwSel)) return; gwLvl = l; sfx('select'); fill(); send(); };
-  ov.querySelectorAll('.gw-tile').forEach(b => b.onclick = () => pickW(b.dataset.w));
-  ov.querySelectorAll('.gw-lv [data-l]').forEach(b => b.onclick = () => pickL(+b.dataset.l));
-  ov.querySelector('[data-lit]').onclick = () => { if (!gwKnown(gwSel)) return; gwLit = !gwLit; sfx('select'); fill(); send(); };
+  const pickPL = l => { gwPL = l; sfx('select'); fill(); send(); };
+  ov.querySelectorAll('.gw-tile').forEach(t => t.onclick = () => pickW(t.dataset.w));
+  lvBox.onclick = e => { const t = e.target.closest('button'); if (!t || t.disabled) return;
+    if ('lit' in t.dataset) { gwLit = !gwLit; sfx('select'); fill(); send(); } else if (t.dataset.pl != null) pickPL(+t.dataset.pl); else pickL(+t.dataset.l); };
   panel.addEventListener('keydown', e => {
     const t = e.target.closest('.gw-tile');
     if (t) { const bs = [...ov.querySelectorAll('.gw-tile')], cols = getComputedStyle(t.parentElement).gridTemplateColumns.split(' ').length, i = bs.indexOf(t);
       const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols }[e.key]; if (d) { e.preventDefault(); const b = bs[Math.max(0, Math.min(bs.length - 1, i + d))]; b.focus(); pickW(b.dataset.w); return; } }
-    if (/^[1-7]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); pickL(+e.key); }
+    if (!/^[0-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const b = gwBoost(gwSel), n = +e.key;
+    if (b ? n <= PASSIVES[b].max : n >= 1 && n <= 7) { e.preventDefault(); b ? pickPL(n) : pickL(n); }
   });
   fill();
   (ov.querySelector('.gw-tile[aria-pressed="true"]') || ov.querySelector('.gw-tile')).focus();
 }
 
 /* ---------- ?demo: the Glowworks' test window ----------
-   One weapon on a quiet patch of meadow: your firefly drifts in slow loops, ticks and toads keep wandering in, nothing
-   can hurt you, there are no level-ups, no pickups, no HUD and no sound. The view is zoomed to fit the weapon's reach. */
-const DEMO_VIEW = { bolt: 220, orbit: [150, 220], nova: [170, 320], zap: 220, fly: 220, frost: [140, 210], thorn: 240, spore: 200, halo: [280, 340], beam: [300, 380], flail: [220, 270], bee: 200, sun: 220, pill: 260, cone: 240, lance: 220, bram: [240, 300], ward: 170 };
-let demoT = 0, demoAcc = 0, demoBT = 0;
+   A weapon (or a boost with two weapons) on a patch of meadow: your firefly drifts in slow loops while ticks and toads
+   keep wandering in, more of them the higher the level. Nothing can hurt you except in the 'hurt' and 'ward' tests,
+   which creep slowly, bring spitters, show a health bar and refill it before it runs out (Bark Ward's starts with its
+   bark up and only a few attackers, so you see it break, take a hit or two, then regrow). No level-ups, no pickups,
+   no HUD and no sound. The view is zoomed to fit the weapons' reach. */
+const DEMO_VIEW = { bolt: 220, orbit: [150, 220], nova: [160, 260], zap: 220, fly: 220, frost: [140, 210], thorn: 240, spore: 200, halo: [280, 340], beam: [300, 380], flail: [220, 270], bee: 200, sun: 220, pill: 260, cone: 240, lance: 220, bram: [240, 300], ward: 170 };
+let demoT = 0, demoAcc = 0, demoBT = 0, demoST = 0, demoCfg = { tW: 14, tB: 2, tS: 0, hp: 420, mode: '' };
 function demoBoot() {
   document.body.classList.add('demo'); state = 'menu'; where = 'run';
-  addEventListener('message', e => { if (e.source !== parent) return; const d = e.data || {}; if (d.gw === 'show' && WEAPONS[d.w]) demoRun(d.w, Math.max(1, Math.min(7, d.l | 0)), !!d.lit); });
+  addEventListener('message', e => { if (e.source !== parent) return; const d = e.data || {}; if (d.gw !== 'show' || !Array.isArray(d.ws)) return;
+    const ws = d.ws.filter(q => Array.isArray(q) && WEAPONS[q[0]]).slice(0, 3).map(q => [q[0], Math.max(1, Math.min(7, q[1] | 0))]);
+    if (ws.length) demoRun(ws, !!d.lit, PASSIVES[d.p] ? d.p : null, d.pl | 0, ['hurt', 'ward', 'xp'].includes(d.mode) ? d.mode : ''); });
   parent.postMessage({ gw: 'ready' }, '*');
 }
-function demoRun(w, l, lit) {
-  tut = { demo: true, step: 0 }; daily = false; rush = null; reset(); state = 'play'; where = 'run';
-  wl = { [w]: l }; pl = {}; recompute(); P.hp = P.maxhp; P.next = 1e9; banner = null; if (lit) run.lit[w] = true;
-  const v = DEMO_VIEW[w]; demoView = Array.isArray(v) ? v[l >= 7 ? 1 : 0] : v; resize();
-  demoT = 0; demoAcc = 0; demoBT = 0; for (let i = 0; i < 9; i++) demoSpawn('wisp', .45 + i * .06); demoSpawn('brute', .6); demoSpawn('brute', .8);
+function demoRun(ws, lit, boost, boostL, mode) {
+  tut = { demo: true, step: 0, hurt: mode === 'hurt' || mode === 'ward' }; daily = false; rush = null; reset(); state = 'play'; where = 'run';
+  wl = {}; for (const [w, l] of ws) { wl[w] = l; if (lit) run.lit[w] = true; }
+  pl = boost && boostL > 0 ? { [boost]: Math.min(PASSIVES[boost].max, boostL) } : {}; recompute(); P.hp = P.maxhp; P.next = 1e9; banner = null;
+  // a boost's view stays put whatever its level, so turning it up shows the difference
+  const top = Math.min(7, Math.max(...ws.map(q => q[1]))), v = ws.map(([w, l]) => { const r = DEMO_VIEW[w]; return Array.isArray(r) ? r[l >= 7 ? 1 : 0] : r; });
+  demoView = Math.max(...v) * (boost ? 1.15 : 1); resize();
+  demoCfg = mode === 'ward' ? { tW: 3, tB: 0, tS: 2, hp: 260, mode } : { tW: top >= 7 ? 40 : 8 + 4 * top, tB: top >= 7 ? 5 : 1 + Math.ceil(top / 2), tS: mode === 'hurt' ? 2 : 0, hp: top >= 7 ? 900 : 300 + 60 * top, mode };
+  demoT = 0; demoAcc = 0; demoBT = 0; demoST = 0;
+  if (mode === 'ward') { P.ward = wardMax(); P.wardT = wardRegrow(); } // starts with its bark up, and only a few attackers, so the breaks are spaced out
+  for (let i = 0, n = Math.round(demoCfg.tW * .6); i < n; i++) demoSpawn('wisp', .45 + i / n * .5);
+  for (let i = 0; i < demoCfg.tB; i++) demoSpawn('brute', .6 + .15 * i); for (let i = 0; i < demoCfg.tS; i++) demoSpawn('spit', .7);
 }
-function demoSpawn(t, near) { const a = rand(0, TAU), R = viewR() * (near || rand(.8, 1)), e = spawn(t, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); if (t === 'brute') { e.hp = e.maxhp = 420; e.speed = 32; } else e.speed = 48; }
+function demoSpawn(t, near) { const a = rand(0, TAU), R = viewR() * (near || rand(.8, 1)), e = spawn(t, P.x + Math.cos(a) * R, P.y + Math.sin(a) * R); if (t === 'brute') { e.hp = e.maxhp = demoCfg.hp; e.speed = 32; } else e.speed = t === 'spit' ? 40 : 48; }
 function demoTick(dt) {
-  demoT += dt; RT = 0; P.hp = P.maxhp; pickups.length = 0; strays.length = 0;
-  const a = demoT * .55 + Math.sin(demoT * .8) * .9; joy = { x0: 0, y0: 0, x: Math.cos(a) * 26, y: Math.sin(a) * 26 };
-  const R = viewR(); let nW = 0, nB = 0;
-  for (const e of enemies) { if (e.dead) continue; if ((e.x - P.x) ** 2 + (e.y - P.y) ** 2 > (R * 1.8) ** 2) { e.dead = true; continue; } if (e.type === 'brute') nB++; else nW++; }
-  if (nW < 14 && (demoAcc -= dt) <= 0) { demoAcc = .3; demoSpawn('wisp'); }
-  if (nB < 2 && (demoBT -= dt) <= 0) { demoBT = 2.5; demoSpawn('brute'); }
+  const c = demoCfg, hurt = tut.hurt;
+  demoT += dt; RT = 0; pickups.length = 0; strays.length = 0;
+  if (!hurt) P.hp = P.maxhp; else if (P.hp < P.maxhp * .35) { P.hp = P.maxhp; rings.push({ x: P.x, y: P.y, r0: 14, r1: 60, life: .5, max: .5, col: '#7dff9a', w: 5 }); }
+  if (c.mode === 'xp' && P.xp >= 40) P.xp -= 40;
+  const a = demoT * .55 + Math.sin(demoT * .8) * .9, m = hurt ? 12 : 26; joy = { x0: 0, y0: 0, x: Math.cos(a) * m, y: Math.sin(a) * m }; // creeps when it's there to take hits
+  const R = viewR(); let nW = 0, nB = 0, nS = 0;
+  for (const e of enemies) { if (e.dead) continue; if ((e.x - P.x) ** 2 + (e.y - P.y) ** 2 > (R * 1.8) ** 2) { e.dead = true; continue; } if (e.type === 'brute') nB++; else if (e.type === 'spit') nS++; else nW++; }
+  if (nW < c.tW && (demoAcc -= dt) <= 0) { demoAcc = Math.max(.06, 4 / c.tW); demoSpawn('wisp'); }
+  if (nB < c.tB && (demoBT -= dt) <= 0) { demoBT = 2.5; demoSpawn('brute'); }
+  if (nS < c.tS && (demoST -= dt) <= 0) { demoST = 2; demoSpawn('spit'); }
 }
 function award(id) {
   if (rush || save.ach[id]) return; const a = ACH.find(x => x[0] === id); if (!a) return;
@@ -5896,7 +5956,8 @@ function drawBoss(e, left) {
     const n = e.hp / e.maxhp < .5 ? 3 : 2; ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
     for (let i = 0; i < n; i++) {
       const an = e.ba + i / n * TAU, c = Math.cos(an), s2 = Math.sin(an); ctx.beginPath(); ctx.moveTo(x + c * r, y + s2 * r); ctx.lineTo(x + c * 620, y + s2 * 620);
-      if (e.beam === 1) { ctx.strokeStyle = 'rgba(255,179,71,.4)'; ctx.lineWidth = 3; ctx.stroke(); }
+      ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = 'rgba(14,4,8,.5)'; ctx.lineWidth = e.beam === 1 ? 8 : 30; ctx.stroke(); ctx.globalCompositeOperation = 'lighter'; // a dark shadow so it reads on a bright screen
+      if (e.beam === 1) { ctx.strokeStyle = 'rgba(255,179,71,.7)'; ctx.lineWidth = 4; ctx.stroke(); }
       else { ctx.strokeStyle = 'rgba(255,140,60,.7)'; ctx.lineWidth = 18; ctx.stroke(); ctx.strokeStyle = '#fff6dc'; ctx.lineWidth = 5; ctx.stroke(); }
     }
     ctx.lineCap = 'butt'; ctx.globalCompositeOperation = 'source-over';
@@ -5910,15 +5971,20 @@ function drawBossFx(L, R, U, D, vis) {
   ctx.save();
   for (const l of lobs) {
     const q = Math.min(1, l.t / l.max), x = l.x0 + (l.tx - l.x0) * q, y = l.y0 + (l.ty - l.y0) * q, h = Math.sin(q * Math.PI) * Math.min(170, 60 + Math.hypot(l.tx - l.x0, l.ty - l.y0) * .35);
-    ctx.globalAlpha = .35 + q * .5; ctx.strokeStyle = l.col; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -T * 30; ctx.beginPath(); ctx.arc(l.tx, l.ty, l.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.globalAlpha = .55 + q * .45; ctx.strokeStyle = l.col; ctx.lineWidth = 3.5; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -T * 30; ctx.beginPath(); ctx.arc(l.tx, l.ty, l.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
     ctx.globalAlpha = .15 + q * .25; ctx.fillStyle = l.col; ctx.beginPath(); ctx.arc(l.tx, l.ty, l.R * q, 0, TAU); ctx.fill();
     ctx.globalAlpha = .35; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y, 10, 5, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
     const es = ART.ENEMY_SHOTS[l.k], k = 3; ctx.imageSmoothingEnabled = false; ctx.drawImage(es, Math.round(x - es.width * k / 2), Math.round(y - h - es.height * k / 2), es.width * k, es.height * k);
   }
-  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  ctx.lineCap = 'round';
+  for (const b of beams) { // a dark shadow under each beam so it stands out on a bright screen
+    const c = Math.cos(b.a), s2 = Math.sin(b.a); ctx.beginPath(); ctx.moveTo(b.x + c * b.off, b.y + s2 * b.off); ctx.lineTo(b.x + c * (b.off + b.len), b.y + s2 * (b.off + b.len));
+    ctx.strokeStyle = 'rgba(14,4,8,' + (b.lit ? .55 : .35) + ')'; ctx.lineWidth = b.lit ? b.w * 1.7 : 8 + b.t / b.warn * b.w * .3; ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'lighter';
   for (const b of beams) {
     const c = Math.cos(b.a), s2 = Math.sin(b.a); ctx.beginPath(); ctx.moveTo(b.x + c * b.off, b.y + s2 * b.off); ctx.lineTo(b.x + c * (b.off + b.len), b.y + s2 * (b.off + b.len));
-    if (!b.lit) { const q = b.t / b.warn; ctx.strokeStyle = 'rgba(' + b.col + ',' + (.2 + q * .35 + Math.sin(T * 30) * .08).toFixed(2) + ')'; ctx.lineWidth = 2 + q * b.w * .3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -T * 60; ctx.stroke(); ctx.setLineDash([]); }
+    if (!b.lit) { const q = b.t / b.warn; ctx.strokeStyle = 'rgba(' + b.col + ',' + (.4 + q * .45 + Math.sin(T * 30) * .08).toFixed(2) + ')'; ctx.lineWidth = 2 + q * b.w * .3; ctx.setLineDash([12, 8]); ctx.lineDashOffset = -T * 60; ctx.stroke(); ctx.setLineDash([]); }
     else { const f = clamp((b.warn + b.live - b.t) / .12, 0, 1); ctx.strokeStyle = 'rgba(' + b.col + ',' + (.7 * f).toFixed(2) + ')'; ctx.lineWidth = b.w * 1.2; ctx.stroke(); ctx.strokeStyle = 'rgba(255,250,235,' + (.95 * f).toFixed(2) + ')'; ctx.lineWidth = b.w * .35; ctx.stroke(); }
   }
   ctx.restore();
@@ -6024,7 +6090,7 @@ function render() {
   ctx.globalAlpha = .3; // a faint glow under each creature; strong enough to find them in the dark, weak enough to keep the sprites crisp
   for (const e of enemies) if (vis(e.x, e.y, e.r * 3)) { const s = e.r * 2.2; ctx.drawImage(glow(e.col), e.x - s, e.y - s, s * 2, s * 2); }
   ctx.globalAlpha = 1;
-  ctx.globalAlpha = .6; for (const b of ebullets) ctx.drawImage(glow(SHOT_GLOW[b.k] || '#ff3a5a'), b.x - 16, b.y - 16, 32, 32); ctx.globalAlpha = 1;
+  ctx.globalAlpha = .9; for (const b of ebullets) { const g = Math.max(18, b.r * 2.6); ctx.drawImage(glow(SHOT_GLOW[b.k] || '#ff3a5a'), b.x - g, b.y - g, g * 2, g * 2); } ctx.globalAlpha = 1;
   for (const p of parts) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.col; const s = p.s * (p.life / p.max); ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s); }
   ctx.globalAlpha = 1;
   for (const r of rings) { const k = 1 - r.life / r.max; ctx.globalAlpha = 1 - k; ctx.strokeStyle = r.col; ctx.lineWidth = r.w * (1 - k * .6); ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(1, r.r0 + (r.r1 - r.r0) * (1 - (1 - k) * (1 - k))), 0, TAU); ctx.stroke(); }
@@ -6072,20 +6138,18 @@ function render() {
   }
   // boss charge telegraph
   if (boss && boss.mode === 'wind') { ctx.strokeStyle = '#ff3b5c66'; ctx.lineWidth = boss.r * 1.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(boss.x, boss.y); ctx.lineTo(boss.x + boss.cx * 300, boss.y + boss.cy * 300); ctx.stroke(); ctx.lineCap = 'butt'; }
-  // enemy bullets
-  drawBossFx(L, R, U, D, vis);
-  { ctx.imageSmoothingEnabled = false; for (const b of ebullets) { const es = ART.ENEMY_SHOTS[b.k] || ART.ENEMY_SHOTS['Generic shot'], k = b.r * 2.4 / es.width; ctx.drawImage(es, Math.round(b.x - es.width * k / 2), Math.round(b.y - es.height * k / 2), es.width * k, es.height * k); } }
-  // player bullets: a soft glow underneath, then the pixel sprite on top, pointed the way it flies
+  // player bullets: a soft glow underneath, then the pixel sprite on top, pointed the way it flies. Both a little
+  // softer than the enemy's shots, which are drawn over everything you fire (after drawAir2 below).
   ctx.globalCompositeOperation = 'lighter';
-  for (const b of bullets) { const r = b.k === 'thorn' ? b.r * 2.2 : b.k === 'fly' ? 16 : 10; ctx.globalAlpha = .7; ctx.drawImage(glow(SHOT_COL[b.k] || '#ffe066'), b.x - r, b.y - r, r * 2, r * 2); }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
+  for (const b of bullets) { const r = b.k === 'thorn' ? b.r * 2.2 : b.k === 'fly' ? 16 : 10; ctx.globalAlpha = .42; ctx.drawImage(glow(SHOT_COL[b.k] || '#ffe066'), b.x - r, b.y - r, r * 2, r * 2); }
+  ctx.globalAlpha = .85; ctx.globalCompositeOperation = 'source-over'; ctx.imageSmoothingEnabled = false;
   for (const b of bullets) {
     const sp = b.k === 'bolt' ? ART.PLAYER_SHOTS[wl.bolt >= 7 ? 'Starstorm' : 'Spark Shot'][0] : b.k === 'thorn' ? ART.PLAYER_SHOTS.Thorn[Math.floor(b.rot * 2) & 3] : SHOT_SPR[b.k] ? ART.PLAYER_SHOTS[SHOT_SPR[b.k]][0] : ART.PLAYER_SHOTS.Firefly[0];
     const k = b.k === 'thorn' ? b.r * 2.2 / sp.width : 2.2, a = b.k === 'thorn' ? 0 : b.k === 'fly' ? b.a : Math.atan2(b.vy, b.vx);
     ctx.save(); ctx.translate(Math.round(b.x), Math.round(b.y)); if (a) ctx.rotate(a); ctx.drawImage(sp, -sp.width * k / 2, -sp.height * k / 2, sp.width * k, sp.height * k); ctx.restore();
   }
-  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-  for (const a of arcs) { ctx.globalAlpha = a.life / a.max; ctx.strokeStyle = a.col || '#d9ccff'; ctx.lineWidth = 3; ctx.beginPath(); a.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+  for (const a of arcs) { ctx.globalAlpha = a.life / a.max * .75; ctx.strokeStyle = a.col || '#d9ccff'; ctx.lineWidth = 3; ctx.beginPath(); a.pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
   ctx.globalAlpha = 1; ctx.lineCap = 'butt';
   // moons
   if (wl.orbit && alive) {
@@ -6104,6 +6168,13 @@ function render() {
   }
   ctx.globalCompositeOperation = 'source-over';
   drawAir2(vis, alive);
+  // what can hurt you goes on top of everything you fire: boss beams and globs, then enemy shots, each on a dark rim
+  // with a pulsing red edge so it reads against your own light
+  drawBossFx(L, R, U, D, vis);
+  if (ebullets.length) { ctx.imageSmoothingEnabled = false; const pu = reduceMotion ? .75 : .6 + .3 * Math.sin(T * 14);
+    ctx.beginPath(); for (const b of ebullets) { const r = b.r * 1.5 + 3; ctx.moveTo(b.x + r, b.y); ctx.arc(b.x, b.y, r, 0, TAU); }
+    ctx.fillStyle = 'rgba(14,4,8,.55)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,70,90,' + pu.toFixed(2) + ')'; ctx.lineWidth = 2; ctx.stroke();
+    for (const b of ebullets) { const es = ART.ENEMY_SHOTS[b.k] || ART.ENEMY_SHOTS['Generic shot'], k = b.r * 2.4 / es.width; ctx.drawImage(es, Math.round(b.x - es.width * k / 2), Math.round(b.y - es.height * k / 2), es.width * k, es.height * k); } }
 
   // the flight: rings of light, the rope, followers, strays
   ctx.globalCompositeOperation = 'lighter';
@@ -6116,7 +6187,7 @@ function render() {
     ctx.fillStyle = 'rgba(' + flr[0] + ',' + (k * .4 * m).toFixed(3) + ')'; ctx.fill();
     ctx.strokeStyle = 'rgba(' + flr[1] + ',' + (k * m).toFixed(3) + ')'; ctx.lineWidth = 3 + k * 5; ctx.lineJoin = 'round'; ctx.stroke();
   }
-  if (alive && flight.length) {
+  if (alive) { // the rope shows even with no fireflies on it
     const maxLen = ropeLen(); let acc = 0, px = P.x, py = P.y;
     ctx.beginPath(); ctx.moveTo(px, py);
     for (let i = path.length - 1; i >= 0; i--) { const q = path[i]; if (q.s < ringSer) break; acc += Math.hypot(px - q.x, py - q.y); if (acc > maxLen) break; ctx.lineTo(q.x, q.y); px = q.x; py = q.y; }
@@ -6207,7 +6278,12 @@ function render() {
       ctx.restore();
     }
   }
-  if (DEMO) return; // the test window shows only the meadow
+  if (DEMO) { // the test window's only readouts: a health bar (longer with more max health) in the hurt tests, an experience bar for Bright Mind
+    const bar = (f, w, col) => { const x = Math.round(VW / 2 - w / 2), y = VH - 22; ctx.fillStyle = 'rgba(8,11,12,.75)'; ctx.fillRect(x - 2, y - 2, Math.round(w) + 4, 10); ctx.fillStyle = col; ctx.fillRect(x, y, Math.round(w * clamp(f, 0, 1)), 6); };
+    if (tut && tut.hurt) bar(P.hp / P.maxhp, Math.min(VW * .8, P.maxhp * 1.4), '#ff5f8f');
+    else if (demoCfg.mode === 'xp') bar(P.xp / 40, VW * .5, '#6fd3ff');
+    return;
+  }
   // ---- HUD: xp across the top, health and inventory top left, timer in the middle, score under the buttons ----
   const F = '"Jersey 20", system-ui', narrow = VW < 520;
   const txt = (t, x, y, col, o) => { ctx.fillStyle = 'rgba(3,4,5,.92)'; ctx.fillText(t, x, y + (o === undefined ? 2 : o)); ctx.fillStyle = col; ctx.fillText(t, x, y); }; // a hard pixel shadow under every label
@@ -7854,7 +7930,7 @@ addEventListener('keydown', e => {
   if (held) { e.preventDefault(); e.stopImmediatePropagation(); }
   if (k === 7) { devRoll = devHold = ''; devToggle(true); sfx('select'); }
 }, true);
-window.__glow = { sprite, SPRITES, openBook, openTree, openArmory, get dmgDone() { return dmgDone; }, get cards() { return curChoices; }, get w2() { return { bees, suns, pills, cones, brams, flails, strikes, gb }; }, get S() { return S; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
+window.__glow = { sprite, SPRITES, openBook, openTree, openArmory, get dmgDone() { return dmgDone; }, get cards() { return curChoices; }, get w2() { return { bees, suns, pills, cones, brams, flails, strikes, gb }; }, get S() { return S; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; }, get flight() { return flight; }, get ringFx() { return ringFx; },
   get kills() { return kills; }, get dk() { return dk; }, TREE_IDS: ART_TREE_IDS, set god(v) { godMode = !!v; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, storyWaiting, rollNight, cueOn, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });
 window.__glow.tunes = { get mood() { return mMood; }, get want() { return mWant; }, get held() { return mHeld; }, get now() { return nowPlaying(); }, get deck() { return mCur; }, get synthOn() { return synthOn; }, set synthOn(v) { synthOn = !!v; if (v && mDecks) for (const d of mDecks) d.el.pause(); else mMood = null; }, get filter() { return mFilt; }, get bus() { return mus; }, TRACKS, play: playTrack };

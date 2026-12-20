@@ -58,3 +58,7 @@ The green unlock line on the game-over screen is gone. When a night unlocks some
 ## Nickname sharing, 2026-12-20
 
 The "Share my nickname with the developer" checkbox is gone from the name box and the menu, and every nickname entered is now shared. The name box just says "Put in your nickname" (its placeholder), with no line about sharing, at William's request. Names from before this, including ones whose players had switched sharing off, are sent once on their next visit, with no toast.
+
+## Glowworks text, 2026-12-20
+
+Under the test window, a Lantern boon reads "Lantern-lit: ..." on its own line, a blank line below the level text, instead of repeating the boon's name. On the chalkboard, the evolution says "Partner Boost: [boost]" followed by what it does, without the "Pick it at level 6 while you have..." sentence. Boosts get a caption with their total at that level and the two weapons flying ("Big Heart ×5: Max health +125" over "Moon Guard and Pulse, level 4").
