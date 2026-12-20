@@ -46,6 +46,77 @@
   @keyframes calling{50%{box-shadow:0 4px 0 #000b,0 0 26px -4px var(--gold)}}
   @media (prefers-reduced-motion:reduce){.havenBtn.calling{animation:none;box-shadow:0 4px 0 #000b,0 0 20px -6px var(--gold)}}
   .who{font-size:18px;color:var(--dim);margin-top:2px}.who:empty{display:none}
+  /* new unlocks: the Haven button flashes until you go and see them */
+  .havenBtn.unlocks{position:relative;overflow:hidden;border-color:var(--gold);background:linear-gradient(90deg,rgba(242,193,78,.38),rgba(70,44,10,.94));animation:unlPulse 1.1s ease-in-out infinite}
+  .havenBtn.unlocks .hv-t{color:#fff3c8;text-shadow:0 0 14px #ffb83a,2px 2px 0 #5a2408;animation:unlBlink 1.1s steps(1) infinite}
+  .havenBtn.unlocks .hv-n{color:var(--ink)}
+  .havenBtn.unlocks::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,246,200,.42) 50%,transparent 65%);translate:-100% 0;animation:unlSweep 2.2s ease-in-out infinite;pointer-events:none}
+  @keyframes unlPulse{0%,100%{box-shadow:0 4px 0 #000b,0 0 18px -2px rgba(242,193,78,.6);scale:1}50%{box-shadow:0 4px 0 #000b,0 0 48px 8px rgba(255,184,58,.85);scale:1.035}}
+  @keyframes unlBlink{50%{color:var(--gold)}}
+  @keyframes unlSweep{0%{translate:-100% 0}60%,100%{translate:100% 0}}
+  @media (prefers-reduced-motion:reduce){.havenBtn.unlocks,.havenBtn.unlocks .hv-t,.havenBtn.unlocks::after{animation:none}.havenBtn.unlocks{box-shadow:0 4px 0 #000b,0 0 36px 4px rgba(255,184,58,.75)}}
+  /* dev mode: type /devmode anywhere to turn it on or off */
+  #devTag{position:fixed;left:8px;bottom:8px;z-index:11;padding:2px 10px;font:18px var(--px);letter-spacing:.12em;color:#0b0f0f;background:#7fd6c2;border:0;box-shadow:0 3px 0 #000;cursor:pointer}
+  #devTag.hidden,#dev.hidden{display:none}
+  #dev{position:fixed;inset:0;z-index:12;display:flex;justify-content:center;align-items:flex-start;padding-top:8vh;background:rgba(2,4,4,.55)}
+  .dev-box{width:min(620px,94vw);max-height:80vh;display:flex;flex-direction:column;background:#0d1112;border:2px solid #7fd6c2;box-shadow:0 6px 0 #000,0 0 40px -10px #7fd6c2}
+  .dev-in{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid #283030}.dev-in b{color:#7fd6c2;font-weight:400;font-size:22px}
+  #devCmd{flex:1;background:transparent;border:0;outline:none;color:var(--ink);font:24px var(--px);caret-color:#7fd6c2}
+  #devOut{padding:6px 14px;font-size:20px;color:#7fd6c2;min-height:0}#devOut:empty{display:none}#devOut.bad{color:#e8604c}
+  .dev-list{overflow:auto;padding:4px 0 8px}
+  .dev-list h4{margin:8px 14px 2px;font-weight:400;font-size:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+  .dev-list button{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:12px;width:100%;padding:3px 14px;background:none;border:0;text-align:left;font:20px var(--px);color:var(--ink);cursor:pointer}
+  .dev-list button:hover,.dev-list button.sel{background:rgba(127,214,194,.12)}.dev-list button span{color:var(--dim)}.dev-list button.off{opacity:.4}
+  /* the unlock reveal: one big moment per new thing, in the Haven */
+  #unl{position:fixed;inset:0;z-index:9;display:grid;place-items:center;overflow:hidden;cursor:pointer;touch-action:manipulation;
+    background:radial-gradient(ellipse at 50% 42%,rgba(18,26,22,.86),rgba(2,4,4,.97) 72%);animation:unlFade .35s ease-out}
+  #unl.hidden{display:none}
+  #unlFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .unl-rays{position:absolute;left:50%;top:40%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;border-radius:50%;pointer-events:none;opacity:0;
+    background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--uc) 30%,transparent) 0 5deg,transparent 5deg 15deg);
+    -webkit-mask:radial-gradient(circle,#000 0,transparent 50%);mask:radial-gradient(circle,#000 0,transparent 50%)}
+  .unl-glow{position:absolute;left:50%;top:40%;width:620px;height:620px;margin:-310px 0 0 -310px;border-radius:50%;pointer-events:none;opacity:0;
+    background:radial-gradient(circle,color-mix(in srgb,var(--uc) 45%,transparent),transparent 62%)}
+  .unl-flash{position:absolute;left:50%;top:40%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff,#fff8 30%,transparent 68%)}
+  .unl-ring{position:absolute;left:50%;top:40%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;pointer-events:none;opacity:0;border:6px solid var(--uc);box-shadow:0 0 30px var(--uc),inset 0 0 30px var(--uc)}
+  .unl-card{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;width:min(600px,92vw);text-align:center;margin-top:-4vh}
+  .unl-kick{font-size:24px;letter-spacing:.32em;text-transform:uppercase;color:var(--uc);text-shadow:0 0 12px var(--uc),2px 2px 0 #000;opacity:0}
+  .unl-art{position:relative;height:210px;width:100%;display:grid;place-items:center;margin:4px 0}
+  .unl-art img{image-rendering:pixelated;opacity:0;scale:.2;filter:brightness(0)}
+  #unl h2{font-size:clamp(46px,9vw,76px);line-height:1;margin:2px 0 6px;color:#fff8e0;letter-spacing:.04em;text-shadow:4px 4px 0 #000,0 0 26px var(--uc);opacity:0}
+  .unl-desc{font-size:24px;line-height:1.25;color:var(--ink);max-width:520px;margin:0;opacity:0}
+  .unl-more{font-size:20px;color:var(--dim);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;margin-top:6px;opacity:0}.unl-more:empty{display:none}
+  .unl-more b{color:var(--uc);font-weight:400}.unl-more .pxi{vertical-align:middle}
+  .unl-foot{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:14px;opacity:0}
+  .unl-pips{display:flex;gap:6px}.unl-pips:empty{display:none}.unl-pips i{width:10px;height:10px;background:#2c3434;box-shadow:0 2px 0 #000}.unl-pips i.on{background:var(--uc);box-shadow:0 0 8px var(--uc),0 2px 0 #000}
+  #unl.go .unl-rays{animation:raysIn 1s cubic-bezier(.2,.8,.2,1) .5s forwards,raysSpin 30s linear infinite}
+  #unl.go .unl-glow{animation:glowIn 1.2s ease-out .55s forwards}
+  #unl.go .unl-flash{animation:flash .7s ease-out .55s}
+  #unl.go .unl-ring{animation:ring .9s cubic-bezier(.1,.7,.3,1) .55s}
+  #unl.go .unl-kick{animation:kickIn .5s ease-out .1s forwards}
+  #unl.go .unl-art img{animation:artDrop .5s cubic-bezier(.3,1.7,.5,1) .05s forwards,artLit .35s ease-out .55s forwards,artBob 2.6s ease-in-out 1.4s infinite}
+  #unl.go h2{animation:nameIn .55s cubic-bezier(.2,1.4,.4,1) .7s forwards}
+  #unl.go .unl-desc{animation:upIn .45s ease-out 1s forwards}
+  #unl.go .unl-more{animation:upIn .45s ease-out 1.15s forwards}
+  #unl.go .unl-foot{animation:upIn .4s ease-out 1.35s forwards}
+  #unl.shk .unl-card{animation:unlShake .32s linear .55s}
+  @keyframes unlFade{from{opacity:0}}
+  @keyframes raysIn{from{opacity:0;scale:.2}to{opacity:1;scale:1}}
+  @keyframes raysSpin{to{rotate:360deg}}
+  @keyframes glowIn{0%{opacity:0;scale:.3}40%{opacity:1;scale:1.15}100%{opacity:.85;scale:1}}
+  @keyframes flash{0%{opacity:0;scale:.2}15%{opacity:1}100%{opacity:0;scale:3.4}}
+  @keyframes ring{0%{opacity:1;scale:.3}100%{opacity:0;scale:4.5}}
+  @keyframes kickIn{from{opacity:0;letter-spacing:.9em}to{opacity:1;letter-spacing:.32em}}
+  @keyframes artDrop{0%{opacity:0;scale:.2;translate:0 -60px}100%{opacity:1;scale:1;translate:0 0}}
+  @keyframes artLit{from{filter:brightness(0) drop-shadow(0 0 0 transparent)}50%{filter:brightness(3) drop-shadow(0 0 30px var(--uc))}to{filter:brightness(1) drop-shadow(0 0 18px var(--uc))}}
+  @keyframes artBob{0%,100%{translate:0 0}50%{translate:0 -8px}}
+  @keyframes nameIn{from{opacity:0;scale:1.7;filter:blur(5px)}to{opacity:1;scale:1;filter:blur(0)}}
+  @keyframes upIn{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+  @keyframes unlShake{0%,100%{translate:0 0}20%{translate:-7px 3px}40%{translate:6px -4px}60%{translate:-4px 2px}80%{translate:3px -1px}}
+  @media (prefers-reduced-motion:reduce){
+    #unl.go .unl-rays,#unl.go .unl-glow{animation:upIn .3s ease-out forwards}#unl.go .unl-flash,#unl.go .unl-ring,#unl.shk .unl-card{animation:none}
+    #unl.go .unl-kick,#unl.go h2,#unl.go .unl-desc,#unl.go .unl-more,#unl.go .unl-foot{animation:upIn .3s ease-out forwards}
+    #unl.go .unl-art img{animation:none;opacity:1;scale:1;filter:drop-shadow(0 0 18px var(--uc))}}
   /* the Haven: a walkable place you visit from the menu */
   #haven{position:fixed;inset:0;z-index:5;background:#06090a;overflow:hidden;outline:none;touch-action:none}
   #haven>canvas{position:absolute;inset:auto;left:50%;top:50%;transform:translate(-50%,-50%);image-rendering:pixelated}
@@ -399,6 +470,13 @@
 </div>
 <button id="dashBtn" class="hidden" aria-label="Dash">DASH</button>
 <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+<button id="devTag" class="hidden" aria-label="Open dev commands">DEV</button>
+<div id="dev" class="hidden" role="dialog" aria-label="Dev commands"><div class="dev-box"><div class="dev-in"><b>&gt;</b><input id="devCmd" autocomplete="off" spellcheck="false" aria-label="Command"></div><div id="devOut" role="status"></div><div class="dev-list" id="devList"></div></div></div>
+<div id="unl" class="hidden" role="dialog" aria-modal="true" aria-labelledby="unlName" aria-describedby="unlDesc">
+  <canvas id="unlFx"></canvas><div class="unl-rays"></div><div class="unl-glow"></div><div class="unl-flash"></div><div class="unl-ring"></div>
+  <div class="unl-card" aria-live="polite"><div class="unl-kick" id="unlKick"></div><div class="unl-art" id="unlArt"></div><h2 id="unlName"></h2><p class="unl-desc" id="unlDesc"></p><div class="unl-more" id="unlMore"></div>
+    <div class="unl-foot"><div class="unl-pips" id="unlPips"></div><button class="btn" id="unlNext">Next</button></div></div>
+</div>
 <div id="stats" class="screen hidden"><div class="panel wide">
   <h2>Your stats</h2>
   <div class="stats" id="statTiles"></div>
@@ -499,7 +577,6 @@
   <div class="amberGot" id="amberLine"></div>
   <button class="havenBtn over-haven" id="havenOver"><span class="hv-t" id="ohTitle">Visit the Haven</span><span class="hv-a" id="ohAmber"></span><span class="hv-n" id="ohNote"></span></button>
   <p id="overSub"></p>
-  <div class="best" id="unlockLine" style="color:#7dff9a"></div>
   <div id="overDmg" class="dmg hidden"></div>
   <div class="row">
     <button class="btn" id="againBtn">Play again</button>
@@ -605,6 +682,7 @@ function sfx(n) {
     case 'thud': noise(.22, .16, 420); tone(70, .3, 'sine', .22, -30); break;
     case 'reel': tone(980, .05, 'square', .04, -300); noise(.04, .05, 4200); break;
     case 'gutter': tone(300, .3, 'triangle', .07, -140); break;
+    case 'unlock': noise(.45, .1, 5200); tone(160, .4, 'sawtooth', .05, 700); [523, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, .55, 'triangle', .1, 0, .12 + i * .06)); tone(2093, .8, 'sine', .05, 0, .45); break;
   }
 }
 /* ---------- music ----------
@@ -900,8 +978,10 @@ const CHARS = {
 };
 // weapons arrive in batches as you play: the first batch after your first night, then each next one once every weapon
 // in the batch before has been offered at least twice (picking one counts as both). The daily ignores all this.
-const BATCHES = [['bolt', 'orbit', 'nova', 'fly'], ['zap', 'frost'], ['thorn', 'spore', 'halo'], ['beam', 'bee', 'flail'], ['ward', 'cone', 'sun'], ['pill', 'lance', 'bram']];
-const SEEN_N = 2, DAILY_W = 10;
+// 2026-12-20: Boomerang Thorn, Spore Trail, Halo, Glowbeam, Honeybees and Acorn Flail moved into the starting pool, and a batch
+// now counts as seen once each of its weapons has been on a level-up card once
+const BATCHES = [['bolt', 'orbit', 'nova', 'fly', 'thorn', 'spore', 'halo', 'beam', 'bee', 'flail'], ['zap', 'frost'], ['ward', 'cone', 'sun'], ['pill', 'lance', 'bram']];
+const SEEN_N = 1, DAILY_W = 10;
 const PASSIVES = {
   vigor:  { name: 'Big Heart', icon: '♥', col: '#ff6b8a', max: 5, desc: '+25 max health, and heal 25 right now' },
   swift:  { name: 'Quick Wings', icon: '»', col: '#8affd4', max: 5, desc: '+9% move speed' },
@@ -1007,8 +1087,8 @@ if (!Array.isArray(save.tree)) save.tree = ['first'];
 // back and keeps what it unlocked. save.wpn: weapons that have arrived, how often each has been offered, and which batch is out.
 if (!save.wpn) {
   const OLD = { twin: 110, chain: 85, thorn: 130, moth: 120, beetle: 120, spores: 95, chill: 95 }, OLD_W = { chain: 'zap', thorn: 'thorn', spores: 'spore', chill: 'frost' };
-  save.wpn = { got: BATCHES[0].slice(), seen: {}, batch: 0, news: [] }; let back = 0;
-  for (const id of save.tree) if (OLD[id]) { back += OLD[id]; if (OLD_W[id]) { save.wpn.got.push(OLD_W[id]); save.wpn.seen[OLD_W[id]] = SEEN_N; } if (id === 'moth' || id === 'beetle') save.unlocked[id] = true; }
+  save.wpn = { got: BATCHES[0].slice(), seen: {}, batch: 0, news: [], v: 2 }; let back = 0;
+  for (const id of save.tree) if (OLD[id]) { back += OLD[id]; if (OLD_W[id]) { if (!save.wpn.got.includes(OLD_W[id])) save.wpn.got.push(OLD_W[id]); save.wpn.seen[OLD_W[id]] = SEEN_N; } if (id === 'moth' || id === 'beetle') save.unlocked[id] = true; }
   if (back) { save.amber += back; save.refund = back; }
 }
 save.tree = save.tree.filter(id => ART_TREE_IDS.includes(id));
@@ -1057,6 +1137,32 @@ save.lift = Object.assign({}, save.lift); // places whose mist you've already wa
 if (!save.hv) { if (save.met) for (const k of ['meet:wick', 'meet:pell', 'roost']) { save.lift[k] = 1; save.seen['told_' + k] = 1; save.seen[k.replace(':', '_')] = 1; } if (save.met) save.seen.meet_shellby = 1; save.hv = 1; }
 // 2026-12-19: Shellby stands by her stall from the start now. Anyone who already had her (the Market was open) has met her.
 if (!save.hv2) { if (save.met && (save.stats.runs >= 3 || save.seen.market)) { save.seen['told_meet:shellby'] = 1; save.seen.meet_shellby = 1; } save.hv2 = 1; }
+// ---- unlocks ----
+// Anything new (a weapon, a bug, a place, a mode, a Darkness level) waits in save.unl until you next walk into the Haven, where
+// each gets its own reveal. save.unlDone remembers what has been queued already, so nothing is shown twice.
+function unlocksNow() {
+  const out = save.wpn.got.map(k => 'w:' + k);
+  for (const id of ['moth', 'beetle']) if (hasBug(id)) out.push('bug:' + id);
+  for (const k of ['roost', 'market', 'pond', 'road']) if (placeOpen(k)) out.push('place:' + k);
+  if (save.stats.runs) out.push('mode:daily');
+  if (save.won) out.push('mode:nightmare');
+  for (let n = 1; n <= save.dark.max; n++) out.push('dark:' + n);
+  if (save.nmWon && save.dark.max) out.push('mode:nmdark');
+  return out;
+}
+function unlockCheck() {
+  let any = false;
+  for (const u of unlocksNow()) if (!save.unlDone[u]) { save.unlDone[u] = 1; save.unl.push(u); any = true; }
+  if (any) persist();
+}
+if (!Array.isArray(save.unl)) save.unl = [];
+if (!save.unlDone) { save.unlDone = {}; for (const u of unlocksNow()) save.unlDone[u] = 1; } // a save from before the reveals: what it has is old news
+// saves from before 2026-12-20 get the six weapons that moved into the starting pool, and their reveals. Batch numbers shift to match.
+if (save.wpn.v !== 2) {
+  for (const k of BATCHES[0]) if (!save.wpn.got.includes(k)) save.wpn.got.push(k);
+  save.wpn.batch = [0, 1, 1, 1, 2, 3][save.wpn.batch] ?? BATCHES.length - 1; save.wpn.v = 2;
+}
+unlockCheck();
 // how many more nights until something that opens after night k: 'your next night', 'two more nights', ...
 const NUMW = ['no', 'one', 'two', 'three', 'four', 'five'];
 const nightsTo = k => { const n = Math.max(1, k - save.stats.runs); return n === 1 ? 'your next night' : (NUMW[n] || n) + ' more nights'; };
@@ -2353,7 +2459,7 @@ function choices() {
   // a weapon at its top level still waiting on its boost: that boost is offered for sure the first time, then stays three times as likely
   const want = new Set(Object.keys(wl).filter(k => wl[k] >= evoAt && wl[k] < 7 && !pv(EVO[k].req)).map(k => EVO[k].req));
   // anything you already own is four times as likely to be offered as something new, so builds fill out before they spread.
-  // A weapon that's arrived but hasn't been offered twice yet is three times as likely, so new batches actually get tried.
+  // A weapon that's arrived but hasn't been offered yet is three times as likely, so new batches actually get tried.
   const fresh = c => c.kind === 'w' && !wl[c.id] && !daily && !tut && (save.wpn.seen[c.id] || 0) < SEEN_N;
   const wt = c => (c.kind === 'p' && want.has(c.id) ? 3 : 1) * ((c.kind === 'w' ? (wl[c.id] || 0) : pv(c.id)) > 0 ? 4 : 1) * (fresh(c) ? 3 : 1), pool = ws.concat(ps), out = [];
   if (evs.length) out.push(sh(evs).pop());
@@ -3276,17 +3382,17 @@ function finish(win) {
   }
   if (!endless) { recordRun(win); pondGain(); roadGain(win); }
   else if (save.runs[0] && save.runs[0].ev && run.ev) { const e = save.runs[0].ev; for (const k of ['evo', 'lit', 'ach']) e[k] = [...new Set([...(e[k] || []), ...run.ev[k]])]; persist(); }
-  const firstWin = win && !save.won, firstNm = win && nm && !save.nmWon; let darkUp = 0;
   if (win) { save.won = true; if (nm) save.nmWon = true; persist(); }
   if (win && !daily && !tut) {
     const D = save.dark; if (nm) D.nmWon = Math.max(D.nmWon, dk); else D.won = Math.max(D.won, dk);
-    if (dk >= D.max && D.max < DARK.length) { D.max = dk + 1; D.sel = D.max; darkUp = D.max; } // like climbing a ladder: the next rung is picked for you
+    if (dk >= D.max && D.max < DARK.length) { D.max = dk + 1; D.sel = D.max; } // like climbing a ladder: the next rung is picked for you
     persist(); if (dk >= 5) award('dark5'); if (dk >= 10) award('dark10'); if (nm && dk >= 10) award('moonless');
   }
   state = win ? 'win' : 'over'; const nb = saveBest();
-  { const fresh = tut || rush ? [] : wpnAdvance(); // a new batch of weapons, if this run earned it
-    const bugs = tut || rush ? [] : ['moth', 'beetle'].filter(id => hasBug(id) && !save.unlocked[id]); bugs.forEach(id => save.unlocked[id] = true); if (bugs.length) persist(); // a bug that's just arrived
-    $('unlockLine').textContent = [firstWin ? 'Unlocked: Nightmare mode, at the Lantern Gate' : '', darkUp ? 'Unlocked: Darkness ' + darkUp + ', ' + DARK[darkUp - 1][0] : '', firstNm && save.dark.max ? 'Unlocked: the Darkness on Nightmare' : '', fresh.length ? 'New weapons: ' + fresh.map(k => WEAPONS[k].name).join(', ') : '', ...bugs.map(id => 'The ' + CHARS[id].name + ' has joined the Roost')].filter(Boolean).join(' · '); }
+  if (!tut && !rush) { // a new batch of weapons or a bug that's just arrived; everything new waits for its reveal in the Haven
+    wpnAdvance(); const bugs = ['moth', 'beetle'].filter(id => hasBug(id) && !save.unlocked[id]); bugs.forEach(id => save.unlocked[id] = true); if (bugs.length) persist();
+    unlockCheck();
+  }
   { const a = payAmber(); $('amberLine').innerHTML = a ? iconImg(ART.AMBER_PILE, 3) + '+' + num(a) + ' amber' + (won ? ' <small>(half again for the dawn)</small>' : '') : ''; }
   $('overTitle').textContent = win ? 'Dawn breaks. You made it!' : 'The night got you';
   $('overSub').textContent = win ? ''
@@ -3316,7 +3422,8 @@ function finish(win) {
       : owed ? num(owed) + ' amber is waiting for you in Stats'
       : next ? num(next.cost - save.amber) + ' more amber grows ' + next.name
       : '';
-    $('havenOver').classList.remove('hidden'); $('havenOver').classList.toggle('calling', call); $('againBtn').classList.toggle('ghost', call);
+    const nu = save.unl.length > 0; if (nu) { $('ohTitle').textContent = 'New unlocks!'; if (!$('ohNote').textContent) $('ohNote').textContent = 'Waiting in the Haven'; }
+    $('havenOver').classList.remove('hidden'); $('havenOver').classList.toggle('calling', call && !nu); $('havenOver').classList.toggle('unlocks', nu); $('againBtn').classList.toggle('ghost', call || nu);
   }
   $('over').classList.remove('hidden'); $('topbtns').classList.add('hidden'); $('dashBtn').classList.add('hidden');
   if (win) sfx('win');
@@ -4966,7 +5073,8 @@ const NPC_ART = { glim: GLIM, shellby: SHELLBY, wick: WICK, pell: PELL, taper: T
 
 const MOON = I(14, 14, g => { ell(g, 7, 7, 6.6, 6.6, 'M'); ell(g, 8.6, 8.4, 1.6, 1.4, 'c'); ell(g, 4.6, 9.8, 1.1, 1, 'c'); put(g, 9, 4, 'c'); }, { M: ['#3e3a5e', '#6e6a96', '#bcb6dc', '#e4e0f4', '#fffdf4'], c: '#9a94c0' });
 
-return { MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES, TROPHY, RELICS, BOOK, bookCSS, GLIM };
+const PLACE_ART = { roost: BIG_SHROOMS[1], market: MARKET_OPEN[0], pond: JETTY, road: ERRAND_BOARD, daily: MOONSTONE[0] };
+return { PLACE_ART, MOON, BUGS, BUGS_JOY, FIREFLY, TRAILS, FLARES, HATS, HAT_AT, BUBBLE, trailOf, trailAt, WEAPON_ICONS, EVOLVED_ICONS, PASSIVE_ICONS, PICKUPS, SPARKS, ICO, PLAYER_SHOTS, ENEMY_SHOTS, RUN_TILES, STUMP, STANDING, DEAD_LAMP, flipX, px, halo, pg, ell, bake, kitCSS, AMBER, AMBER_SMALL, AMBER_PILE, BR, TREE, NODE, badge, treeArt, treeAt, TREE_W, TREE_H, mountHaven, NPC_ART, SILHOUETTE, BUG_NAMES, TROPHY, RELICS, BOOK, bookCSS, GLIM };
 })();
 /* ART:END */
 const shadeCache = {};
@@ -5976,8 +6084,9 @@ function buildStart() {
   $('modeNote').textContent = first ? (save.tut ? '' : 'Your first flight starts with a short tutorial.') : save.won ? "Nightmare mode is harder, and your Root Tree's boosts can't help you." + nmDarkNote() : '';
   { const db = $('darkBox'); db.innerHTML = save.dark.max && !first ? darkHTML(true) : ''; wireDark(db, buildStart); }
   $('havenAmber').innerHTML = first ? iconImg(ART.ICO.lock, 2) : amberTag(save.amber);
-  $('havenBtn').classList.toggle('calling', !first && !save.met);
-  $('havenNote').textContent = first ? 'Opens after your first run' : !save.met ? "Someone's waiting for you there" : '';
+  const nu = !first && save.unl.length > 0; $('havenBtn').classList.toggle('calling', !first && !save.met && !nu); $('havenBtn').classList.toggle('unlocks', nu);
+  $('havenBtn').querySelector('.hv-t').textContent = nu ? 'New unlocks!' : 'The Haven';
+  $('havenNote').textContent = first ? 'Opens after your first run' : nu ? 'Waiting in the Haven' : !save.met ? "Someone's waiting for you there" : '';
   { const owed = claimTotal(), sb = $('statsBtn'); sb.classList.toggle('notify', owed > 0 && !first); sb.dataset.n = owed ? '+' + owed : ''; sb.setAttribute('aria-label', owed ? 'Stats, ' + owed + ' amber to claim' : 'Stats'); }
   $('bestStart').textContent = bestLine();
   { const r = first ? null : loadRun(); $('contBox').classList.toggle('hidden', !r);
@@ -6050,9 +6159,96 @@ function toHaven(at) {
   const t = $('hubTitle'); t.lastChild.textContent = '';
   t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
   sendOutbox();
-  if (!save.met) setTimeout(() => { if (where === 'haven' && !dlg) glimIntro(); }, 900);
-  else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k] && !save.seen['told_' + k]); if (fresh.length) { const k = fresh[fresh.length - 1]; save.seen['told_' + k] = 1; persist(); setTimeout(() => toast(ARRIVED[k] || PLACE_NAME[k] + ' is open'), 1100); } }
+  const arrive = () => {
+    if (!save.met) setTimeout(() => { if (where === 'haven' && !dlg) glimIntro(); }, 900);
+    else { const fresh = Object.keys(PLACES).filter(k => placeOpen(k) && !save.lift[k] && !save.seen['told_' + k]); if (fresh.length) { const k = fresh[fresh.length - 1]; save.seen['told_' + k] = 1; persist(); setTimeout(() => toast(ARRIVED[k] || PLACE_NAME[k] + ' is open'), 1100); } }
+  };
+  // anything new gets its reveal first, once the circle of light has opened
+  if (save.unl.length) setTimeout(() => { if (where === 'haven' && !dlg && !hubOpen) showUnlocks(arrive); else arrive(); }, 700); else arrive();
 }
+// ---- the unlock reveal: one big moment for each new thing, with what it does ----
+const UNL_PLACE = {
+  roost: ['The Roost', '#ff96aa', 'Choose which bug flies out tonight. Each one sleeps on its own mushroom.'],
+  market: ["Shellby's Market", '#ffb83a', 'Spend amber on hats, trail colours and flares. They change how you look, never how you play.'],
+  pond: ['The Pond', '#7fd6c2', "Fish for reflected stars with Pell. Every night you fly earns {casts} casts, and a finished constellation wins a look you can't buy."],
+  road: ['The Old Road', '#f2c14e', 'Three errands on the board, new every day. Whatever you do on your nights counts toward them, and each one pays amber.'],
+};
+function unlInfo(u) {
+  const [t, id] = u.split(':');
+  if (t === 'w' && WEAPONS[id]) { const w = WEAPONS[id], e = EVO[id];
+    return { kick: 'New weapon', name: w.name, col: w.col, art: ART.WEAPON_ICONS[id], desc: w.desc(1) + '.',
+      more: 'Evolves into ' + iconImg(ART.EVOLVED_ICONS[id], 2) + '<b>' + e.name + '</b> with ' + iconImg(ART.PASSIVE_ICONS[e.req], 2) + '<b>' + PASSIVES[e.req].name + '</b>' }; }
+  if (t === 'bug' && CHARS[id]) { const c = CHARS[id], sp = c.sp ? Math.round((c.sp - 1) * 100) : 0;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 176; const g = cv.getContext('2d'); g.translate(88, 92); g.scale(4.4, 4.4); drawBug(g, c, 1.1, 1.05, true); // no glow: the reveal brings its own
+    return { kick: 'New bug', name: 'The ' + c.name, col: c.col, art: cv, more: 'Pick it at the Roost.',
+      desc: c.role + '. ' + c.hp + ' health' + (sp ? ', ' + Math.abs(sp) + '% ' + (sp > 0 ? 'faster' : 'slower') : '') + (c.armor ? ', and takes ' + c.armor + ' less damage from every hit' : '') + '. Starts with ' + WEAPONS[c.w].name + '.' }; }
+  if (t === 'place' && UNL_PLACE[id]) { const [name, col, desc] = UNL_PLACE[id]; return { kick: 'New place', name, col, art: ART.PLACE_ART[id], desc: desc.replace('{casts}', POND_PER_RUN) }; }
+  if (u === 'mode:daily') return { kick: 'New mode', name: 'Daily run', col: '#7fd6c2', art: ART.PLACE_ART.daily, desc: 'One run a day with the same bug, cards and waves for everyone. Fly it from the Moonstone.' };
+  if (u === 'mode:nightmare') return { kick: 'New mode', name: 'Nightmare', col: '#e8604c', art: ART.ICO.nightmare, more: 'Pick it at the Lantern Gate.',
+    desc: 'Creatures are tougher and faster and come in bigger waves, and the Root Tree stays home. Scores count half again.' };
+  if (u === 'mode:nmdark') return { kick: 'Nightmare', name: 'Nightmare Darkness', col: '#e8604c', art: ART.ICO.nightmare, desc: 'The Darkness comes to Nightmare now, with every rule at a third of its strength.' };
+  if (t === 'dark' && DARK[id - 1]) { const [name, rule] = DARK[id - 1];
+    return { kick: 'Darkness ' + id, name, col: '#b89cff', art: ART.MOON, desc: rule + '.' + (id > 1 ? ' Every rule below it still applies, and scores' : ' Scores') + ' are worth ' + id * 10 + '% more.',
+      more: +id === Math.min(save.dark.sel, save.dark.max) ? 'Your next night flies at it. Turn it down at the Lantern Gate.' : '' }; }
+  return null;
+}
+let unlQ = null; // the reveal in progress: { next, skip }
+function showUnlocks(done) {
+  const list = save.unl.filter(unlInfo); save.unl = list.slice();
+  if (!list.length) { done(); return; }
+  const el = $('unl'), fx = unlFx(); let i = -1, lockT = 0, timers = [];
+  hollow.pause(true); $('hubHint').classList.add('hidden'); el.classList.remove('hidden');
+  const show = () => {
+    const u = list[i], d = unlInfo(u); timers.forEach(clearTimeout); timers = [];
+    save.unl = list.slice(i + 1); if (u.startsWith('place:')) save.seen['told_' + u.slice(6)] = 1; persist(); // the reveal says it, so the arrival toast doesn't
+    el.style.setProperty('--uc', d.col);
+    $('unlKick').textContent = d.kick; $('unlName').textContent = d.name; $('unlDesc').textContent = d.desc; $('unlMore').innerHTML = d.more || '';
+    const box = $('unlArt'), im = new Image(), src = d.img || d.art;
+    if (typeof src === 'string') { im.src = src; im.width = im.height = 176; }
+    else { const z = Math.max(1, Math.floor(Math.min(176 / src.width, 190 / src.height))); im.src = iconURI(src); im.width = src.width * z; im.height = src.height * z; }
+    im.alt = ''; box.replaceChildren(im);
+    $('unlPips').innerHTML = list.length > 1 ? list.map((_, k) => '<i' + (k <= i ? ' class="on"' : '') + '></i>').join('') : '';
+    $('unlNext').textContent = i < list.length - 1 ? 'Next' : 'Continue';
+    el.classList.remove('go', 'shk'); void el.offsetWidth; el.classList.add('go'); if (save.set.shake && !reduceMotion) el.classList.add('shk');
+    lockT = performance.now() + 650;
+    timers.push(setTimeout(() => { sfx('unlock'); const r = box.getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, d.col); }, reduceMotion ? 0 : 520));
+    $('unlNext').focus({ preventScroll: true });
+  };
+  const close = () => { timers.forEach(clearTimeout); fx.stop(); el.classList.add('hidden'); el.classList.remove('go', 'shk'); unlQ = null; if (!hubOpen && !dlg) hollow.pause(false); done(); };
+  const next = () => { if (performance.now() < lockT) return; if (++i < list.length) show(); else close(); };
+  unlQ = { next, skip: () => { save.unl = []; persist(); close(); } };
+  el.onclick = e => { e.stopPropagation(); next(); };
+  lockT = 0; next();
+}
+// sparks for the reveal: a burst when the picture lights up, and slow motes drifting up the whole time
+function unlFx() {
+  const cv = $('unlFx'), c = cv.getContext('2d'), parts = []; let raf = 0, last = performance.now(), col = '#ffe7a0';
+  const size = () => { const r = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * r; cv.height = innerHeight * r; c.setTransform(r, 0, 0, r, 0, 0); };
+  size(); addEventListener('resize', size);
+  const loop = now => {
+    const dt = Math.min(.05, (now - last) / 1000); last = now; c.clearRect(0, 0, innerWidth, innerHeight);
+    if (!reduceMotion && Math.random() < dt * 16) parts.push({ x: Math.random() * innerWidth, y: innerHeight + 8, vx: (Math.random() - .5) * 20, vy: -30 - Math.random() * 50, g: 0, t: 0, life: 5 + Math.random() * 4, s: 2 + (Math.random() * 2 | 0), col: Math.random() < .5 ? col : '#ffe7a0', tw: Math.random() * TAU });
+    c.globalCompositeOperation = 'lighter';
+    for (let k = parts.length - 1; k >= 0; k--) {
+      const p = parts[k]; p.t += dt; if (p.t >= p.life) { parts.splice(k, 1); continue; }
+      p.vy += p.g * dt; p.vx *= 1 - dt * (p.g ? 1.6 : 0); p.x += p.vx * dt; p.y += p.vy * dt;
+      const f = 1 - p.t / p.life; c.globalAlpha = p.g ? f : Math.min(1, p.t) * f * (.6 + .4 * Math.sin(p.t * 5 + p.tw));
+      c.fillStyle = p.col; c.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    raf = requestAnimationFrame(loop);
+  };
+  raf = requestAnimationFrame(loop);
+  return {
+    burst(x, y, cl) { col = cl; if (reduceMotion) return; const pal = [cl, cl, '#ffe7a0', '#fff8e0', '#f2c14e'];
+      for (let k = 0; k < 90; k++) { const a = Math.random() * TAU, v = 140 + Math.random() * 420; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 260, t: 0, life: .7 + Math.random() * .9, s: 2 + (Math.random() * 4 | 0), col: pal[k % pal.length] }); } },
+    stop() { cancelAnimationFrame(raf); removeEventListener('resize', size); c.clearRect(0, 0, innerWidth, innerHeight); },
+  };
+}
+addEventListener('keydown', e => { // while a reveal is up it takes the keys, so nothing behind it moves
+  if (!unlQ) return; e.preventDefault(); e.stopImmediatePropagation();
+  if (e.repeat) return; if (e.key === 'Escape') unlQ.skip(); else if (e.key === 'Enter' || e.key === ' ' || e.key === 'e' || e.key === 'E') unlQ.next();
+}, true);
 const PLACE_NAME = { market: "Shellby's Market", pond: 'The Pond', road: 'The Old Road', roost: 'The Roost' };
 const ARRIVED = { 'meet:wick': "Someone's moved in just east of the plaza. Go and say hi.", 'meet:shellby': "Someone's set up outside the Market. Go and say hi.", 'meet:pell': 'Someone is sitting out by the pond. Go and say hi.' };
 function hubRefresh() { $('hubAmber').innerHTML = amberTag(save.amber); hollow.setBug(BUG_OF[save.char]); }
@@ -7214,6 +7410,7 @@ let last = performance.now();
 function frame(now) {
   let dt = Math.min(.034, (now - last) / 1000); last = now; if (dt < 0) dt = 0;
   if (state === 'play') {
+    dt *= devSpeed;
     if (hitstop > 0) { hitstop -= dt; dt *= .15; }
     update(dt);
   } else if (state === 'dying') dieUpdate(dt);
@@ -7262,7 +7459,7 @@ function rushDirector(dt) {
 }
 function rushFinish(win) {
   state = win ? 'win' : 'over'; const beat = run.bosses.length;
-  $('unlockLine').textContent = ''; $('amberLine').innerHTML = '';
+  $('amberLine').innerHTML = '';
   $('overTitle').textContent = win ? 'Boss rush cleared' : 'The boss rush got you';
   $('overSub').textContent = 'Dev run with ' + rush.ups + ' random upgrades. Beat ' + beat + ' of ' + rush.n + (beat ? ': ' + run.bosses.join(', ') : '') + '. Nothing here counts toward your save.';
   $('stTime').textContent = fmt(T); $('stKills').textContent = kills; $('stLevel').textContent = P.level; $('stFlight').textContent = flight.length;
@@ -7272,6 +7469,100 @@ function rushFinish(win) {
   $('over').classList.remove('hidden'); $('topbtns').classList.add('hidden'); $('dashBtn').classList.add('hidden');
   if (win) sfx('win');
 }
+/* ---------- dev mode ----------
+   Type /devmode anywhere (outside a text box) to turn it on or off. It's remembered in this browser only, apart from the save.
+   While it's on, / or the DEV tag opens a command line with everything below. Commands marked run only work during a run. */
+let devSpeed = 1, devOn = localStorage.getItem('firefliers.dev') === '1', devBuf = '', devBufT = 0, devHeld = false;
+const inRun = () => ['play', 'levelup', 'pause', 'devpause'].includes(state) && !!run;
+const findOne = (q, table) => { q = (q || '').toLowerCase().replace(/[^a-z]/g, ''); if (!q) return null; const ks = Object.keys(table);
+  return ks.find(k => k === q) || ks.find(k => table[k].name.toLowerCase().replace(/[^a-z]/g, '') === q) || ks.find(k => table[k].name.toLowerCase().replace(/[^a-z]/g, '').startsWith(q)) || ks.find(k => table[k].name.toLowerCase().replace(/[^a-z]/g, '').includes(q)) || null; };
+const devRefresh = () => { if (where === 'menu' && state === 'menu') buildStart(); else if (where === 'haven' && hollow) hubRefresh(); };
+const DEV = [ // [name, args, what it does, run only, action(args) -> message]
+  ['help', '', 'List every command', false, () => 'Click a command or type it. Esc closes this.'],
+  ['unlockall', '', 'Unlock every weapon, bug, place, mode and Darkness level', false, () => {
+    const w = save.wpn; for (const k of ARMORY) { if (!w.got.includes(k)) w.got.push(k); w.seen[k] = Math.max(SEEN_N, w.seen[k] || 0); } w.batch = BATCHES.length - 1;
+    save.unlocked.moth = save.unlocked.beetle = true; save.stats.runs = Math.max(save.stats.runs, 5);
+    if (!Object.keys(save.stats.bossKills).length) { save.stats.bossKills[BOSSES[0].name] = 1; save.trophies[BOSSES[0].name] = { normal: Date.now() }; }
+    save.won = save.nmWon = true; save.dark.max = DARK.length; const n = save.unl.length; unlockCheck(); devRefresh();
+    return 'Everything is unlocked. ' + (save.unl.length - n) + ' new reveals are waiting in the Haven.'; }],
+  ['reveals', '[n]', 'Replay the reveal for everything unlocked (or n random ones)', false, a => {
+    let all = unlocksNow().filter(unlInfo); const n = +a[0]; if (n > 0) all = all.sort(() => Math.random() - .5).slice(0, n);
+    save.unl = all; persist(); devRefresh();
+    if (where === 'haven' && !dlg) { devAfter = () => { hubClose(); showUnlocks(() => {}); }; return 'Playing ' + all.length + ' reveals.'; }
+    return all.length + ' reveals are waiting in the Haven.'; }],
+  ['amber', '[n]', 'Add amber (1000 if you leave n out)', false, a => { save.amber += +a[0] || 1000; persist(); devRefresh(); return 'You have ' + num(save.amber) + ' amber.'; }],
+  ['nights', 'n', 'Set how many nights you have flown (Market at 3, Pond at 5)', false, a => { const n = Math.max(0, +a[0] | 0); save.stats.runs = n; persist(); unlockCheck(); devRefresh(); return 'Nights flown: ' + n + '.'; }],
+  ['dark', 'n', 'Open the Darkness up to level n and pick it', false, a => { const n = Math.max(0, Math.min(DARK.length, +a[0] | 0)); save.dark.max = Math.max(save.dark.max, n); save.dark.sel = n; if (n) save.won = true; persist(); unlockCheck(); devRefresh(); return 'Darkness ' + n + ' picked.'; }],
+  ['bossrush', '', 'Fly the dev boss rush: every boss in a row with a random build', false, () => { devAfter = () => startRush(); return 'Starting the boss rush.'; }],
+  ['speed', 'x', 'Run the game at x speed, from 0.25 to 4', false, a => { devSpeed = Math.max(.25, Math.min(4, +a[0] || 1)); return 'Game speed ' + devSpeed + 'x.'; }],
+  ['reset', 'yes', 'Wipe this browser\'s save and start over', false, a => { if (inRun()) return '!Leave the run first.'; if (a[0] !== 'yes') return '!Type /reset yes to wipe the save.'; for (const k of ['firefliers.save', 'firefliers.best', RUN_KEY]) localStorage.removeItem(k); persist = () => {}; location.reload(); return 'Wiping the save.'; }],
+  ['devmode', '', 'Turn dev mode off', false, () => { devToggle(false); return 'Dev mode off.'; }],
+  ['levelup', '[n]', 'Level up n times (1 if you leave n out)', true, a => { const n = Math.max(1, Math.min(50, +a[0] | 0 || 1)); for (let i = 0; i < n; i++) { P.level++; P.next = Math.floor(5 + P.level * 4.2 + P.level * P.level * .38); pending++; } P.xp = 0; return n + ' level-up' + (n > 1 ? 's' : '') + ' coming.'; }],
+  ['weapon', 'name [level]', 'Give yourself a weapon, even a locked one (level 7 is evolved)', true, a => { const k = findOne(a[0], WEAPONS); if (!k) return '!No weapon called ' + (a[0] || '(nothing)') + '. Try ' + Object.values(WEAPONS).slice(0, 3).map(w => w.name.toLowerCase()).join(', ') + '...';
+    wl[k] = Math.max(1, Math.min(7, +a[1] | 0 || (wl[k] || 0) + 1)); return (wl[k] >= 7 ? EVO[k].name : WEAPONS[k].name + ' level ' + wl[k]) + '.'; }],
+  ['boost', 'name [n]', 'Give yourself a boost, n times over', true, a => { const k = findOne(a[0], PASSIVES); if (!k) return '!No boost called ' + (a[0] || '(nothing)') + '.'; pl[k] = Math.max(1, Math.min(PASSIVES[k].max, +a[1] | 0 || pv(k) + 1)); recompute(); return PASSIVES[k].name + ' x' + pl[k] + '.'; }],
+  ['evolve', '', 'Evolve every weapon you carry', true, () => { const ks = Object.keys(wl); ks.forEach(k => wl[k] = 7); return ks.length ? 'Evolved ' + ks.length + ' weapons.' : '!You have no weapons yet.'; }],
+  ['god', '', 'Turn dying off or on', true, () => { godMode = !godMode; return godMode ? 'You can\'t die now.' : 'You can die again.'; }],
+  ['heal', '', 'Full health', true, () => { P.hp = P.maxhp; return 'Healed.'; }],
+  ['clear', '', 'Squash everything on screen except bosses', true, () => { let n = 0; for (const e of enemies) if (!e.boss && !e.dead) { e.hp = 0; kill(e); n++; } return 'Squashed ' + n + '.'; }],
+  ['boss', '', 'Summon the next boss now', true, () => { if (rush) return '!The boss rush brings its own bosses.'; if (boss) return '!A boss is already out.'; nextBoss = RT; return 'Here it comes.'; }],
+  ['time', 'm:ss', 'Jump the clock (bosses still come one at a time)', true, a => { const m = /^(\d+)(?::(\d\d?))?$/.exec(a[0] || ''); if (!m) return '!Use /time 5:30 or /time 330.'; RT = m[2] === undefined ? +m[1] : +m[1] * 60 + +m[2]; return 'The clock reads ' + fmt(RT) + '.'; }],
+  ['fireflies', '[n]', 'Add fireflies to your trail (10 if you leave n out)', true, a => { const n = Math.max(1, +a[0] | 0 || 10); let k = 0; while (k < n && flight.length < MAX_FLIGHT) { flight.push({ x: P.x, y: P.y, fl: 0 }); k++; } return 'Trail: ' + flight.length + ' fireflies.'; }],
+  ['win', '', 'See the dawn right now', true, () => { if (rush) return '!Not in the boss rush.'; devAfter = () => { won = true; finish(true); }; return 'Dawn breaks.'; }],
+  ['die', '', 'End the run with a death', true, () => { devAfter = () => die(); return 'Ouch.'; }],
+];
+let devAfter = null, devSel = -1;
+function devToggle(on) {
+  devOn = on; if (on) localStorage.setItem('firefliers.dev', '1'); else localStorage.removeItem('firefliers.dev');
+  $('devTag').classList.toggle('hidden', !on); if (!on) { devClose(); devSpeed = 1; godMode = false; }
+}
+function devList(q) {
+  q = (q || '').replace(/^\//, '').split(' ')[0].toLowerCase();
+  const rows = DEV.filter(d => d[0].startsWith(q)), run = inRun(), row = d => '<button data-c="' + d[0] + '" class="' + (d[3] && !run ? 'off' : '') + '"><b>/' + d[0] + (d[1] ? ' ' + d[1] : '') + '</b><span>' + d[2] + '</span></button>';
+  const any = rows.filter(d => !d[3]), ru = rows.filter(d => d[3]);
+  $('devList').innerHTML = (any.length ? '<h4>Anywhere</h4>' + any.map(row).join('') : '') + (ru.length ? '<h4>In a run</h4>' + ru.map(row).join('') : '');
+  devSel = -1;
+  for (const b of $('devList').querySelectorAll('[data-c]')) b.onclick = () => { const d = DEV.find(x => x[0] === b.dataset.c); const inp = $('devCmd'); if (d[1] && !/^\[/.test(d[1])) { inp.value = '/' + d[0] + ' '; inp.focus(); devList(inp.value); } else devRun('/' + d[0]); };
+}
+function devOpen() {
+  if (unlQ) return; const d = $('dev'); if (!d.classList.contains('hidden')) return;
+  if (state === 'play') { state = 'devpause'; devHeld = true; }
+  if (hollow && where === 'haven') hollow.pause(true);
+  d.classList.remove('hidden'); const inp = $('devCmd'); inp.value = '/'; devList(''); $('devOut').textContent = ''; inp.focus();
+}
+function devClose() {
+  const d = $('dev'); if (d.classList.contains('hidden')) return; d.classList.add('hidden'); $('devCmd').blur();
+  if (devHeld && state === 'devpause') state = 'play'; devHeld = false;
+  if (hollow && where === 'haven' && !hubOpen && !dlg) hollow.pause(false);
+  const f = devAfter; devAfter = null; if (f) f();
+}
+function devRun(line) {
+  const parts = line.trim().replace(/^\//, '').split(/\s+/), name = (parts.shift() || '').toLowerCase(), d = DEV.find(x => x[0] === name), out = $('devOut');
+  let msg; if (!d) msg = '!No command called /' + name + '. /help lists them all.'; else if (d[3] && !inRun()) msg = '!/' + name + ' only works during a run.'; else { try { msg = d[4](parts); } catch (e) { msg = '!' + e.message; } }
+  const bad = msg[0] === '!'; out.textContent = bad ? msg.slice(1) : msg; out.classList.toggle('bad', bad); sfx(bad ? 'gutter' : 'select');
+  $('devCmd').value = '/'; devList('');
+  if (devAfter) devClose(); // commands that leave this screen (a new run, the dawn, a reveal) go as soon as it closes
+}
+$('devTag').onclick = devOpen; $('devTag').classList.toggle('hidden', !devOn);
+$('dev').onclick = e => { if (e.target.id === 'dev') devClose(); };
+$('devCmd').addEventListener('keydown', e => {
+  e.stopPropagation(); const bs = [...$('devList').querySelectorAll('[data-c]')];
+  if (e.key === 'Escape') { e.preventDefault(); devClose(); }
+  else if (e.key === 'Enter') { e.preventDefault(); if (devSel >= 0 && bs[devSel]) bs[devSel].click(); else devRun(e.target.value); }
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!bs.length) return; devSel = (devSel + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('sel', i === devSel)); bs[devSel].scrollIntoView({ block: 'nearest' }); }
+});
+$('devCmd').addEventListener('keyup', e => e.stopPropagation());
+$('devCmd').addEventListener('input', e => devList(e.target.value));
+// typing /devmode: once a / starts it, the letters that follow are held back from the game, so the m doesn't mute and the d doesn't steer
+addEventListener('keydown', e => {
+  if (unlQ || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA)$/.test((e.target || {}).tagName || '')) return;
+  if (e.key === '/') { e.preventDefault(); e.stopImmediatePropagation(); if (devOn) devOpen(); else { devBuf = '/'; devBufT = performance.now(); } return; }
+  if (!devBuf || e.key.length !== 1) return;
+  const c = devBuf + e.key.toLowerCase();
+  if (performance.now() - devBufT > 4000 || !'/devmode'.startsWith(c)) { devBuf = ''; return; }
+  e.preventDefault(); e.stopImmediatePropagation(); devBuf = c; devBufT = performance.now();
+  if (c === '/devmode') { devBuf = ''; devToggle(true); toast('Dev mode on. Press / for commands.'); }
+}, true);
 window.__glow = { sprite, SPRITES, openBook, openTree, get dmgDone() { return dmgDone; }, get cards() { return curChoices; }, get w2() { return { bees, suns, pills, cones, brams, flails, strikes, gb }; }, get S() { return S; }, get state() { return state; }, get T() { return T; }, get P() { return P; }, get enemies() { return enemies; }, get ebullets() { return ebullets; },
   get kills() { return kills; }, get dk() { return dk; }, TREE_IDS: ART_TREE_IDS, set god(v) { godMode = !!v; }, get falls() { return falls; }, get wl() { return wl; }, get pl() { return pl; }, get gems() { return gems; }, get pickups() { return pickups; }, get flight() { return flight; }, get strays() { return strays; }, get shocks() { return shocks; }, get dmgLog() { return dmgLog; }, get webs() { return webs; }, get beams() { return beams; }, get lobs() { return lobs; }, get rush() { return rush; }, startRush, get bossOrder() { return bossOrder; }, setBosses: a => { bossOrder = a; }, award, showStats, get rings() { return ringsMade; }, scoreParts, get boss() { return boss; }, keys, update, choose, recompute, start, get tut() { return tut; }, tutNext, dash, render, save, reroll, toMenu, music, shareText, get hollow() { return hollow; }, get embers() { return embers; }, finish, die, dieUpdate, choices, ART, hub: { get endK() { return endK(); }, get endT() { return endT; }, get sitting() { return hollow.sitting; }, openGate, openTree, openRoost, openRecords, openMarket, openPond, pondState, openRoad, roadState, roadNews, storyWaiting, rollNight, cueOn, openBook, placeOpen, wearing, dealToday, openSettings, hubRefresh, payAmber, toHaven, toMenu, glimIntro, talkTo, endTalk, get dlg() { return dlg; }, get where() { return where; }, dlgAdvance, sendFeedback, get RT() { return RT; }, get TR() { return TR; } }, get lastDaily() { return lastDaily; }, get run() { return run; }, get zones() { return zones; }, togglePause: () => togglePause() };
 Object.defineProperty(window.__glow, 'shrine', { get: () => shrine }); Object.assign(window.__glow, { spinShrine, leaveShrine });

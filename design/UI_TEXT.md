@@ -41,4 +41,8 @@ Every screen in `index.html` was read for this. Removed:
 | In-run banners | The second lines of Dawn breaks, The nightjar got away with her, Endless night and Welcome back |
 | Haven toast | "Go and have a look." after "X is open" |
 
-Looked at and kept, because each tells the player something new: the menu's lesson and Nightmare notes, the daily line, the continue line ("Starting a new run ends it"), locked bug cards, the shrine rules line, the game-over tips and score breakdown, "half again for the dawn", the Nightmare unlock line, the Root Tree's Nightmare note, the Old Road footer, "Saved in this browser", the feedback note, the achievement and trophy toasts, and the Second Wind, shrine and blue-firefly banners.
+Looked at and kept, because each tells the player something new: the menu's lesson and Nightmare notes, the daily line, the continue line ("Starting a new run ends it"), locked bug cards, the shrine rules line, the game-over tips and score breakdown, "half again for the dawn", the Root Tree's Nightmare note, the Old Road footer, "Saved in this browser", the feedback note, the achievement and trophy toasts, and the Second Wind, shrine and blue-firefly banners.
+
+## Unlocks, 2026-12-20
+
+The green unlock line on the game-over screen is gone. When a night unlocks something, the Haven button there (and on the menu) flashes and says New unlocks!, and each new thing gets a full-screen reveal the next time you walk into the Haven: what kind of thing it is, its picture, its name, and one or two lines on what it does, which is new information the player can't see anywhere else.
