@@ -151,7 +151,6 @@
   .opt-btn{display:flex;gap:10px;align-items:center;text-align:left;font-size:20px;padding:7px 10px;background:#0c1011;border:1px solid var(--line);border-left:3px solid var(--line2);color:var(--ink)}
   .opt-btn:hover,.opt-btn:focus-visible{border-color:var(--gold);border-left-color:var(--gold);background:#1a1a12;outline:none}
   .opt-btn .k{font-size:15px;color:var(--mute);border:1px solid var(--line2);min-width:22px;height:22px;display:grid;place-items:center}
-  .shareName{font-size:18px;color:#b7bfbb;line-height:1.2}.ask .shareName{flex-basis:100%}
   .ask{display:flex;gap:8px;flex-wrap:wrap}.ask input,.ask textarea{flex:1;min-width:180px;font:inherit;font-size:20px;color:var(--ink);background:#06090a;border:1px solid var(--line2);padding:8px 10px;outline:none}
   .ask input:focus,.ask textarea:focus{border-color:var(--gold)}.ask.fb{flex-direction:column}.ask textarea{resize:vertical;min-height:84px}
   .fb-row{display:flex;gap:8px;justify-content:flex-end}.fb-note{margin:0;max-width:none;font-size:18px;color:var(--dim)}
@@ -478,7 +477,7 @@
   body:has(#dlg:not(.hidden)) #toast{top:68px;bottom:auto;width:max-content}
   @media(max-height:500px){body:has(#tutBox:not(.hidden)) #toast{top:82px;bottom:auto;width:max-content}}
   /* the tutorial box stays small and see-through so the meadow and your bug are never hidden behind it */
-  #tutBox{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:4;width:min(610px,calc(100% - 20px));padding:8px 12px;text-align:center;pointer-events:none;background:rgba(8,11,12,.5);border:1px solid rgba(70,81,80,.45);border-radius:2px;text-shadow:0 2px 0 #000}
+  #tutBox{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:4;width:min(610px,calc(100% - 20px));padding:8px 12px;text-align:center;cursor:pointer;background:rgba(8,11,12,.5);border:1px solid rgba(70,81,80,.45);border-radius:2px;text-shadow:0 2px 0 #000}
   #tutStep{font-size:clamp(18px,1.6vw,22px);letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:400}
   #tutText{font-size:clamp(22px,2.3vw,30px);line-height:1.12;margin-top:3px;text-wrap:balance}#tutText b{color:var(--gold);font-weight:400}
   #tutBox:not(.hidden) ~ #levelup .card .ds{font-size:clamp(20px,1.7vw,23px);line-height:1.15;color:#b7bfbb}
@@ -3544,7 +3543,7 @@ function tutorialUpdate(dt) {
   if (st.guardDummy) milestone('tutorialGuardBroken');
   if (!st.then) { tutNext(); return; }
   const ms = tutLine(st.then()); tut.hold = Math.max(st.after, ms / 1000); sfx('pick');
-  $('tutGo').classList.remove('on'); tut.goAt = tut.hold > ms / 1000 ? tut.readAt : 0; // Next tip once it's been read, when there's time left to skip
+  $('tutGo').classList.add('on'); tut.goAt = 0; // done: skip ahead whenever you like
 }
 
 /* ---------- screens ---------- */
@@ -3752,8 +3751,16 @@ addEventListener('pointermove', e => {
 });
 // the screens rebuild or close under the pointer, so drop the card once its chip is gone
 (function chipWatch() { if (chipCard.hud && state !== 'play') chipCardHide(); if (chipCard.on && !chipCard.on.isConnected || chipCard.on && chipCard.on.offsetParent === null) chipCardHide(); requestAnimationFrame(chipWatch); })();
-const tutSkipHold = () => { if (tut && !tut.end && state === 'play' && $('tutGo').classList.contains('on')) tutNext(); };
-$('tutGo').onclick = tutSkipHold; $('tutSkip').onclick = () => { if (!tut || tut.step >= 2 || state !== 'play') return; save.tut = true; persist(); milestone('tutorialSkipped'); start(false); };
+// Clicking the tip (or Enter) skips the wait on any text: a finished step moves on, a new step's text goes live at once
+// (a level-up appears straight away), and the last line ends the lesson. What a step asks you to do is still needed,
+// unless Next tip has turned up after 15 seconds stuck.
+const tutSkipHold = () => {
+  if (!tut || tut.demo || state !== 'play') return;
+  if (tut.end) { tut.end = .001; return; }
+  if (tut.hold != null || $('tutGo').classList.contains('on')) { tutNext(); return; }
+  if (performance.now() < tut.readAt) tut.readAt = performance.now();
+};
+$('tutGo').onclick = tutSkipHold; $('tutBox').onclick = e => { if (!e.target.closest('button')) tutSkipHold(); }; $('tutSkip').onclick = () => { if (!tut || tut.step >= 2 || state !== 'play') return; save.tut = true; persist(); milestone('tutorialSkipped'); start(false); };
 $('pauseBtn').onclick = () => togglePause(); $('muteBtn').onclick = toggleMute;
 $('endlessBtn').onclick = () => { daily = false; /* the daily score was locked in at the win */ run.baseAtWin = amberBase(); endless = true; endT = 0; state = 'play'; $('over').classList.add('hidden'); $('topbtns').classList.remove('hidden'); $('dashBtn').classList.toggle('hidden', !isTouch()); say('Endless night', '', 3); last = performance.now(); };
 $('dashBtn').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); dash(); });
@@ -7358,14 +7365,13 @@ function dlgChoices(list) {
 }
 // swap what's left of the conversation for a new branch
 function dlgGo(steps) { dlg.steps = steps; dlg.i = -1; dlgNext(); }
-// Every nickname is shared with the developer (since 2026-12-20; it used to be an opt-in checkbox), and the name box
-// says so. A player who turned sharing off before then keeps that choice until they enter a name again.
-function nameNotice() { const n = document.createElement('span'); n.className = 'shareName'; n.textContent = 'Your nickname is shared with the developer'; return n; }
+// Every nickname is shared with the developer (since 2026-12-20; it used to be an opt-in checkbox). Names saved
+// before then are queued once at startup (see countMe).
 function shareNickname() { save.pendingNickname = save.name; save.shareName = true; persist(); countMe(); }
 function dlgAsk(s) {
   $('dlg').classList.add('choosing'); const box = $('dlgOpts');
-  box.innerHTML = '<form class="ask"><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Nickname" aria-label="Nickname" value="' + esc(save.name || '') + '"><button class="btn small">That\'s me</button></form>';
-  const f = box.querySelector('form'), inp = box.querySelector('input'); f.append(nameNotice());
+  box.innerHTML = '<form class="ask"><input id="nameIn" maxlength="16" autocomplete="nickname" placeholder="Put in your nickname" aria-label="Nickname" value="' + esc(save.name || '') + '"><button class="btn small">That\'s me</button></form>';
+  const f = box.querySelector('form'), inp = box.querySelector('input');
   f.onsubmit = e => { e.preventDefault(); if (!dlg || !dlg.wait) return; const v = inp.value.replace(/[^\p{L}\p{N} _.'-]/gu, '').trim().slice(0, 16); if (v.length < 2) { inp.focus(); toast('A name needs at least two letters'); return; } save.name = v; shareNickname(); dlg.wait = false; dlgNext(); };
 }
 function dlgFeedback() {
@@ -7431,6 +7437,8 @@ async function countMe() {
   } catch (e) {} // retry any unsent changes on the next visit
   finally { sendingCount = false; }
 }
+// Nicknames from before sharing became the rule (2026-12-20), including ones that were opted out, go up once too.
+if (save.name && !save.shareName && !DEMO) { save.pendingNickname = save.name; save.shareName = true; persist(); }
 countMe();
 
 // ---- the residents ----

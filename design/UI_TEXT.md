@@ -49,7 +49,7 @@ Weapon cards used to mix a plain sentence at level 1 with stacks of figures afte
 
 ## Tutorial, 2026-12-20
 
-The Next button lost its Enter keycap and reads Next tip, styled as a slightly brighter version of Skip tutorial. It only appears once a tip has been on screen long enough to read, or after fifteen seconds stuck on a step. The guard step uses a real boss (the Gloom) and the partner-boost step names the pairing outright ("the partner boost for Spark Shot is Haste").
+The Next button lost its Enter keycap and reads Next tip, styled as a slightly brighter version of Skip tutorial. Clicking a tip (or Enter) skips its wait, so nobody has to sit through the reading time; Next tip shows as soon as a step is done, or after fifteen seconds stuck on one. The guard step uses a real boss (the Gloom) and the partner-boost step names the pairing outright ("the partner boost for Spark Shot is Haste").
 
 ## Unlocks, 2026-12-20
 
@@ -57,4 +57,4 @@ The green unlock line on the game-over screen is gone. When a night unlocks some
 
 ## Nickname sharing, 2026-12-20
 
-The "Share my nickname with the developer" checkbox is gone from the name box and the menu, and every nickname entered is now shared. The name box says so in one line ("Your nickname is shared with the developer"), since that's something the player can't see anywhere else. Players who switched sharing off before this keep that choice until they enter a name again.
+The "Share my nickname with the developer" checkbox is gone from the name box and the menu, and every nickname entered is now shared. The name box just says "Put in your nickname" (its placeholder), with no line about sharing, at William's request. Names from before this, including ones whose players had switched sharing off, are sent once on their next visit, with no toast.
